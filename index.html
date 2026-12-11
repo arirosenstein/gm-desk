@@ -143,6 +143,23 @@ table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:
 .tkbtn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tknum{display:flex;align-items:center;gap:4px;font-weight:600}.tknum input{width:6em;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:right}
 .inj .why{display:block;font-size:12px;line-height:1.35;white-space:nowrap}.inj .why b{font-weight:600}.rbar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:70px;overflow:hidden}.rbar i{display:block;height:100%}
 .tkst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.tkst div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.tkst span{font-size:13px;color:var(--mute)}.tkst b{font:700 26px/1.1 "Barlow Condensed",sans-serif}.tkst small{font-size:13px}
+/* GM terminal and front office calendar */
+.term{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
+.term .card{padding:4px 16px 14px}.term .card.wide{grid-column:1/-1}.term h3{margin:14px 0 8px}.term h4.sub{font:700 18px "Barlow Condensed",sans-serif;margin:14px 0 4px}
+.term .games{grid-template-columns:1fr}.term details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+table.inj td.wrap{white-space:normal;min-width:18em;text-align:left}
+.alert{border-left:4px solid var(--amber);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}.alert b{display:block}
+ul.news{list-style:none;padding:0;margin:0}ul.news li{padding:8px 0;border-bottom:1px solid var(--line)}ul.news li:last-child{border-bottom:0}ul.news a{color:var(--ink);font-weight:600}
+.kpi.mine{border-color:var(--amber);background:light-dark(#fff6e0,#2e2610)}
+.cal-m{border-top:2px solid var(--line);padding-top:14px;margin-top:20px}
+.cal-r{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.cal-r.past{opacity:.55}
+.cal-r.mine{background:light-dark(#fff6e0,#2e2610);border-radius:8px;padding:10px 8px;border-bottom:0;margin:4px 0}
+.cal-d{font-weight:600;font-variant-numeric:tabular-nums}.cal-mine{margin-top:4px;font-weight:500;color:light-dark(#7a5200,#ffcf70)}
+.cal-s{font-size:12px;border-radius:99px;padding:1px 8px;margin-left:4px;white-space:nowrap;background:var(--line);color:var(--ink)}
+.cal-s.s-cancelled,.cal-s.s-postponed{background:light-dark(#fde8e7,#4a1d1a);color:var(--hot)}.cal-s.s-delayed{background:light-dark(#fff0cc,#4a3a10);color:light-dark(#7a5200,#ffcf70)}
+.cal-s.s-sched{background:light-dark(#e3f4e6,#173a22);color:var(--good)}.cal-s.s-expected,.cal-s.s-tbd{background:transparent;border:1px dashed var(--mute);color:var(--mute)}.cal-s.s-api{background:var(--field);color:var(--chalk)}
+.cal-today{margin:16px 0 0;padding:6px 10px;border-radius:8px;background:var(--amber);color:#14201a;font-weight:700}
+@media(max-width:600px){.cal-r{grid-template-columns:6.5em minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -155,7 +172,7 @@ table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:
     </div>
   </div>
   <nav id="nav">
-    <a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
+    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -236,7 +253,7 @@ async function viewScores(){
   const shift=n=>{const d=parseYmd(scoreDate);d.setDate(d.getDate()+n);scoreDate=ymd(d);viewScores().catch(fail)};
   $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tod').onclick=()=>{scoreDate=ymd(today);viewScores().catch(fail)};
   $('#dpick').onchange=e=>{if(e.target.value){scoreDate=e.target.value;viewScores().catch(fail)}};
-  if(games.some(g=>g.status.abstractGameState==='Live'))liveTimer=setInterval(()=>{if(location.hash==='#scores'||!location.hash)viewScores().catch(()=>{})},30000);
+  if(games.some(g=>g.status.abstractGameState==='Live'))liveTimer=setInterval(()=>{if(location.hash==='#scores')viewScores().catch(()=>{})},30000);
 }
 function gameCard(g){
   const a=g.teams.away,h=g.teams.home,ls=g.linescore,st=g.status.abstractGameState;
@@ -2006,10 +2023,238 @@ async function viewTickets(){
   draw();
 }
 
+/* ---------- front office calendar ---------- */
+/* Every date below was checked on Dec 11, 2026 against the sources linked on each line. Dates marked "from MLB" are also read live
+   from MLB's own season calendar (statsapi /seasons) each time the page opens, so a change there shows up here by itself. */
+const CSRC={nbc:['NBC Sports','https://www.nbcsports.com/mlb/news/mlb-offseason-calendar-2026-27-key-dates-free-agency-and-lockout-questions-answered'],
+  jb:['Just Baseball','https://www.justbaseball.com/mlb/offseason-schedule-key-dates-lockout/'],
+  lock:['MLB.com','https://www.mlb.com/news/mlb-lockout-begins-december-2-2026'],
+  r5:['MLB Trade Rumors','https://www.mlbtraderumors.com/2026/12/rule-5-draft-postponed-indefinitely.html'],
+  talks:['The Source','https://thesource.com/2026/12/09/source-sports-mlb-mlbpa-to-resume-negotiations-december-10-as-lockout-forces-cancellation-of-winter-meetings/'],
+  cbs:['CBS Sports','https://www.cbssports.com/mlb/news/mlb-lockout-logistics-cba-negotiations-free-agency-2027-season/'],
+  st:['MLB.com','https://www.mlb.com/press-release/press-release-mlb-announces-2027-spring-training-schedule'],
+  stol:['Spring Training Online','https://www.springtrainingonline.com/2027-spring-training-reporting-dates/'],
+  w27:['Wikipedia','https://en.wikipedia.org/wiki/2027_Major_League_Baseball_season'],
+  asg:['MLB.com','https://www.mlb.com/news/2027-mlb-all-star-game-at-wrigley-field'],
+  asw:['MLB.com (2026 All-Star Week format)','https://www.mlb.com/news/mlb-all-star-week-undergoes-changes-in-2026'],
+  twins:['Twins Daily','https://twinsdaily.com/minnesota-twins-guides/offseason-2026-27/'],
+  ws:['MLB Stats API','https://statsapi.mlb.com/api/v1/schedule?sportId=1&season=2026&gameType=W'],
+  api:['MLB Stats API','https://statsapi.mlb.com/api/v1/seasons/2027?sportId=1']};
+const CCAT={roster:'Roster & contracts',fa:'Free agency & trades',amateur:'Draft & amateurs',games:'Games & events',labor:'Labor (CBA)',awards:'Awards & honors',mine:'My club'};
+const CSTAT={done:'Done',cancelled:'Cancelled',postponed:'Postponed',delayed:'On hold (lockout)',sched:'Scheduled',expected:'Expected, not announced',tbd:'Date not set'};
+/* d = date (YYYY-MM-DD), e = last day of a range, api = field in MLB's season calendar that confirms it, m = month for undated items */
+const FOC=[
+ {d:'2026-10-28',t:'World Series ends',c:'games',s:'done',n:'Brewers beat the Rays in five games.',src:['ws']},
+ {d:'2026-10-29',t:'Free agency opens (exclusive window)',c:'fa',s:'done',n:'Expiring contracts become free agents; for five days they can only re-sign with their old club. Trades of 40-man players reopen.',src:['nbc','jb']},
+ {d:'2026-11-02',t:'Option decisions & qualifying offers due',c:'roster',s:'done',n:'Club, player and mutual options decided; qualifying offers ($23.15M for one year) issued. Free agents can sign anywhere from 5 p.m. ET.',src:['nbc']},
+ {d:'2026-11-09',e:'2026-11-12',t:'BBWAA awards week',c:'awards',s:'done',n:'Rookie of the Year (9th), Manager of the Year (10th), Cy Young (11th), MVP (12th).',src:['nbc','jb']},
+ {d:'2026-11-10',e:'2026-11-12',t:'GM Meetings (Las Vegas)',c:'fa',s:'done',src:['nbc']},
+ {d:'2026-11-17',t:'Rule 5 protection deadline',c:'roster',s:'done',n:'Last day to add eligible minor leaguers to the 40-man roster (6 p.m. ET).',src:['nbc','jb']},
+ {d:'2026-11-17',t:'Qualifying offer decisions due',c:'fa',s:'done',n:'Players accept or reject their qualifying offers.',src:['nbc']},
+ {d:'2026-11-17',e:'2026-11-19',t:'Owners Meetings',c:'labor',s:'done',src:['nbc']},
+ {d:'2026-11-20',t:'Non-tender deadline',c:'roster',s:'done',n:'Clubs tender or release their arbitration-eligible players.',src:['nbc','jb']},
+ {d:'2026-12-01',t:'Labor deal (CBA) expires',c:'labor',s:'done',n:'The 2022-26 collective bargaining agreement ran out at 11:59 p.m. ET.',src:['lock','nbc']},
+ {d:'2026-12-02',t:'Lockout begins',c:'labor',s:'done',n:'Owners locked out the players. No trades or free-agent signings of 40-man players, and clubs may not talk to 40-man players, until a new deal. Minor leaguers off the 40-man are not affected.',src:['lock','cbs']},
+ {d:'2026-12-07',e:'2026-12-09',t:'Winter Meetings (San Diego)',c:'fa',s:'cancelled',n:'Cancelled because of the lockout. The draft lottery is normally held here; no new date has been announced.',src:['talks','r5','jb']},
+ {d:'2026-12-09',t:'Rule 5 Draft, major league phase',c:'roster',s:'postponed',n:'Postponed indefinitely until there is a new labor deal.',src:['r5','talks']},
+ {d:'2026-12-09',t:'Rule 5 Draft, minor league phase',c:'roster',s:'done',n:'Held online as planned.',src:['r5']},
+ {d:'2026-12-10',t:'Labor talks resume',c:'labor',s:'done',n:'First formal bargaining session since the lockout began.',src:['talks']},
+ {d:'2026-12-17',t:'Next labor bargaining session',c:'labor',s:'sched',n:'Reported as scheduled.',src:['talks']},
+ {d:'2027-01-08',t:'Arbitration salary figures exchanged',c:'roster',s:'delayed',n:'Date under the old calendar. Delayed while the lockout lasts.',src:['twins','cbs']},
+ {d:'2027-01-15',t:'International signing period opens',c:'amateur',s:'expected',n:'Expected under the existing system; the new labor deal could change it.',src:['twins']},
+ {d:'2027-01-19',t:'Hall of Fame election results',c:'awards',s:'expected',n:'Reported date.',src:['twins']},
+ {m:'2027-02',when:'Late Jan to Feb',t:'Salary arbitration hearings',c:'roster',s:'delayed',n:'Normally late January to February. Could be shortened or pushed back by the lockout.',src:['twins','cbs']},
+ {d:'2027-02-09',e:'2027-02-11',t:'Pitchers and catchers report (approx.)',c:'games',s:'expected',n:'Estimate. Team-by-team report dates have not been announced.',src:['stol']},
+ {d:'2027-02-19',t:'Spring Training games begin',c:'games',s:'sched',api:'springStartDate',n:'All 30 clubs play in Arizona and Florida.',src:['st','api']},
+ {d:'2027-03-20',e:'2027-03-23',t:'Exhibition games',c:'games',s:'sched',src:['st']},
+ {d:'2027-03-23',t:'Spring Training ends',c:'games',s:'sched',api:'springEndDate',src:['api']},
+ {d:'2027-03-24',t:'Opening Night',c:'games',s:'sched',api:'regularSeasonStartDate',n:'One game, streamed on Netflix. Earliest start in MLB history.',src:['st','w27','api']},
+ {d:'2027-03-25',t:'Opening Day',c:'games',s:'sched',n:'14-game slate.',src:['st']},
+ {d:'2027-07-10',t:'MLB Draft, round 1 (expected)',c:'amateur',s:'expected',n:'Not announced yet. Since 2026 the draft opens on the Saturday of All-Star Week.',src:['asw']},
+ {d:'2027-07-11',t:'Futures Game (expected)',c:'games',s:'expected',n:'Sunday of All-Star Week under the 2026 format; not announced yet.',src:['asw']},
+ {d:'2027-07-11',t:'First half ends',c:'games',s:'sched',api:'lastDate1stHalf',src:['api']},
+ {d:'2027-07-12',t:'Home Run Derby (Wrigley Field)',c:'games',s:'sched',src:['asg']},
+ {d:'2027-07-13',t:'All-Star Game (Wrigley Field, Chicago)',c:'games',s:'sched',api:'allStarDate',src:['asg','api']},
+ {d:'2027-07-16',t:'Second half begins',c:'games',s:'sched',api:'firstDate2ndHalf',src:['api']},
+ {m:'2027-07',when:'Late July or early August',t:'Trade deadline',c:'fa',s:'tbd',n:'Not announced for 2027; it is set each year and may change in the new labor deal.',src:['w27']},
+ {d:'2027-08-31',t:'Postseason roster eligibility (expected)',c:'roster',s:'expected',n:'Under the old rules, players must be in the organization by Aug. 31 to be eligible for the postseason roster. Rosters grow to 28 on Sept. 1.',src:['w27']},
+ {d:'2027-09-26',t:'Regular season ends',c:'games',s:'sched',api:'regularSeasonEndDate',src:['w27','api']},
+ {d:'2027-09-27',t:'Postseason begins',c:'games',s:'sched',api:'postSeasonStartDate',n:'MLB’s calendar says Sept. 27; some reports say Sept. 28.',src:['api','w27']},
+ {d:'2027-10-22',e:'2027-10-30',t:'World Series',c:'games',s:'sched',n:'Game 7, if needed, on Oct. 30.',src:['w27']},
+];
+const LABOR={asOf:'2026-12-11',text:'MLB lockout in effect since Dec. 2, 2026. Trades and free-agent signings of 40-man players are frozen, clubs can’t contact 40-man players, and several winter dates are cancelled or on hold. Talks resumed Dec. 10; the next session is reported for Dec. 17. Opening Day (Mar. 24) is still on the schedule.',src:['lock','talks']};
+const srcLinks=ks=>ks.map(k=>CSRC[k]).filter(Boolean).map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ');
+const NY=()=>today.getMonth()>=9?today.getFullYear()+1:today.getFullYear(); /* the contract season that's coming up (or under way) */
+const fmtD=(s,o={month:'short',day:'numeric'})=>parseYmd(s).toLocaleDateString(undefined,o);
+const dayDiff=s=>Math.round((parseYmd(s)-parseYmd(ymd(new Date())))/864e5);
+const inDays=n=>n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n>0?`in ${n} days`:`${-n} days ago`;
+let SEASONCAL=null;
+async function seasonCal(y){if(SEASONCAL?.[y])return SEASONCAL[y];const r=await get(`/seasons/${y}?sportId=1`).catch(()=>null);(SEASONCAL??={})[y]=r?.seasons?.[0]||null;return SEASONCAL[y]}
+/* the selected club's own dates and roster facts */
+const DESKC={};
+async function clubCtx(tid){
+  const k=tid+':'+ymd(new Date());if(DESKC[k])return DESKC[k];
+  const y=NY(),now=new Date(),end=new Date(now);end.setDate(end.getDate()+300);
+  const [sch,ros]=await Promise.all([
+    get(`/schedule?sportId=1&teamId=${tid}&startDate=${ymd(now)}&endDate=${ymd(end)}&gameType=S,E,R,F,D,L,W&hydrate=team,venue`).catch(()=>({dates:[]})),
+    get(`/teams/${tid}/roster?rosterType=40Man&hydrate=person`).catch(()=>({roster:[]})),ctLoad()]);
+  const games=(sch.dates||[]).flatMap(d=>d.games.map(g=>({...g,_d:d.date})));
+  const opp=g=>{const home=g.teams.home.team.id===tid;const o=home?g.teams.away.team:g.teams.home.team;return(home?'vs ':'at ')+(teams[o.id]?.teamName||o.teamName||o.name)};
+  const ev=[];const sp=games.find(g=>g.gameType==='S'),od=games.find(g=>g.gameType==='R'),ho=games.find(g=>g.gameType==='R'&&g.teams.home.team.id===tid);
+  if(sp)ev.push({d:sp._d,t:'Your first spring game',c:'mine',s:'sched',n:`${opp(sp)} · ${sp.venue?.name||''}`,src:['api']});
+  if(od)ev.push({d:od._d,t:'Your Opening Day',c:'mine',s:'sched',n:`${opp(od)} · ${od.venue?.name||''}`,src:['api']});
+  if(ho&&ho!==od)ev.push({d:ho._d,t:'Your home opener',c:'mine',s:'sched',n:`${opp(ho)} · ${ho.venue?.name||''}`,src:['api']});
+  const roster=ros.roster||[];const R={n40:roster.length,arb:[],walk:[],opts:[],firstArb:[],il:[]};
+  for(const r of roster){const c=ctOf(r.person.id),nm=r.person.fullName,id=r.person.id;
+    if(/^D\d/.test(r.status?.code||''))R.il.push({id,name:nm,st:r.status.description});
+    if(!c)continue;const e=c.y?.[y],e2=c.y?.[y+1];
+    if(e&&(e[2]==='a'||e[2]==='e'))R.arb.push({id,name:nm,v:e[2]==='e'?e[0]:null});
+    if(c.fa===y+1)R.walk.push({id,name:nm,v:e?.[0]??null});
+    for(const yy of [y,y+1]){const f=c.y?.[yy]?.[2];if(f&&(OPTN[f]||f==='p'))R.opts.push({id,name:nm,y:yy,t:OPTN[f]||'player option',v:c.y[yy][0]})}
+    if(e&&e[2]==='r'&&e2&&(e2[2]==='a'||e2[2]==='e'))R.firstArb.push({id,name:nm})}
+  return DESKC[k]={games,ev,R,y};
+}
+const plBtn=p=>`<button class="pl" data-pid="${esc(p.id)}">${esc(p.name)}</button>`;
+async function calEvents(tid){
+  const [sc,cx]=await Promise.all([seasonCal(2027),clubCtx(tid).catch(()=>null)]);
+  const list=FOC.map(x=>{const o={...x};if(o.api&&sc?.[o.api]){o.live=sc[o.api]!==o.d;o.d=sc[o.api];o.conf=true}return o});
+  /* add the club's own facts to the league dates they belong to */
+  const R=cx?.R;if(R){
+    const arbE=list.find(x=>x.t.startsWith('Arbitration salary'));if(arbE&&R.arb.length)arbE.mine=`Your club: ${R.arb.length} arbitration case${R.arb.length>1?'s':''} (${R.arb.map(plBtn).join(', ')}).`;
+    const hE=list.find(x=>x.t.startsWith('Salary arbitration hearings'));if(hE&&R.arb.length)hE.mine=`Your club has ${R.arb.length} player${R.arb.length>1?'s':''} who could reach a hearing.`;
+    const r5=list.find(x=>x.t==='Rule 5 Draft, major league phase');if(r5)r5.mine=`Your 40-man roster: ${R.n40} of 40.`;
+    const tdl=list.find(x=>x.t==='Trade deadline');if(tdl&&R.walk.length)tdl.mine=`Your players in a walk year (free agents after ${cx.y}): ${R.walk.map(plBtn).join(', ')}.`;
+  }
+  const all=[...list,...(cx?.ev||[])];
+  const t0=ymd(new Date());
+  all.forEach(x=>{const last=x.e||x.d;if(last&&last<t0&&(x.s==='sched'||x.s==='expected'))x.s='done';x.key=x.d||(x.m+'-28')});
+  return{all:all.sort((a,b)=>a.key.localeCompare(b.key)),cx,sc};
+}
+const evWhen=x=>x.d?(x.e?`${fmtD(x.d)} – ${fmtD(x.e)}`:fmtD(x.d,{weekday:'short',month:'short',day:'numeric'})):x.when;
+const isOpen=x=>!['done','cancelled'].includes(x.s);
+function labor(){const old=dayDiff(LABOR.asOf)<-21;return `<div class="estnote" role="note"><b>Labor status, checked ${esc(fmtD(LABOR.asOf,{month:'long',day:'numeric',year:'numeric'}))}:</b> ${esc(LABOR.text)}${old?' <b>This note is more than three weeks old; the news on the GM terminal is live.</b>':''} <span class="note">Sources: ${srcLinks(LABOR.src)}</span></div>`}
+let CALF=JSON.parse(store.get('calf')||'{"past":false}');
+async function viewCal(){
+  loading('Building the calendar…');
+  const {all,cx,sc}=await calEvents(teamId);const tm=teams[teamId];
+  const nxt=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=ymd(new Date())).slice(0,4);
+  main.innerHTML=`<div class="head"><div><h2>Front office calendar</h2><div class="note">The 2026-27 MLB year, every date linked to its source · gold = ${esc(tm?.name||'your club')} · past dates greyed</div></div>
+    <div class="ctl"><button id="ics">Add to my calendar (.ics)</button></div></div>
+  ${labor()}
+  <h3 style="margin-top:4px">Coming up</h3>
+  <div class="kpis">${nxt.map(x=>{const n=dayDiff(x.d);return `<div class="kpi${x.c==='mine'?' mine':''}"><span>${esc(evWhen(x))}</span><b>${n<=0?'Now':n+' days'}</b><small>${esc(x.t)}</small></div>`}).join('')}</div>
+  <div class="filters" id="cfil"><span class="note" style="align-self:center">Show:</span>${Object.entries(CCAT).map(([k,l])=>`<label class="cb"><input type="checkbox" data-c="${k}" ${CALF[k]===false?'':'checked'}> ${esc(l)}</label>`).join('')}<label class="cb"><input type="checkbox" id="cpast" ${CALF.past?'checked':''}> Past dates</label></div>
+  <div id="cout"></div>
+  <p class="note">“From MLB” means the date is also read live from MLB’s own season calendar (statsapi.mlb.com) each time this page opens${sc?'':' (it didn’t load just now, so the checked dates are shown)'}. Your club’s games come live from MLB’s schedule. Arbitration, walk-year and option notes come from the contracts file (Spotrac, ${esc(ctAsOf())}). Statuses: ${Object.values(CSTAT).join(', ')}.</p>`;
+  const draw=()=>{const t0=ymd(new Date());
+    const rows=all.filter(x=>CALF[x.c]!==false&&(CALF.past||!(x.e||x.d||x.key)||(x.e||x.d||x.key)>=t0));
+    let mon='',todayDone=false,h='';
+    for(const x of rows){const k=(x.d||x.m+'-01').slice(0,7);
+      if(!todayDone&&x.key>=t0){todayDone=true;if(CALF.past)h+=`<div class="cal-today">Today · ${esc(fmtD(t0,{weekday:'long',month:'long',day:'numeric'}))}</div>`}
+      if(k!==mon){mon=k;h+=`<h3 class="cal-m">${esc(parseYmd(k+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'}))}</h3>`}
+      const past=!isOpen(x)&&x.s!=='cancelled';
+      h+=`<div class="cal-r ${past?'past':''} ${x.c==='mine'?'mine':''}"><div class="cal-d">${esc(evWhen(x))}${x.d&&isOpen(x)&&dayDiff(x.e||x.d)>=0?`<div class="note">${esc(inDays(dayDiff(x.d)))}</div>`:''}</div>
+      <div><b>${esc(x.t)}</b> <span class="cal-s s-${x.s}">${esc(CSTAT[x.s])}</span>${x.conf?' <span class="cal-s s-api">From MLB</span>':''} <span class="note">· ${esc(CCAT[x.c])}</span>
+      ${x.n?`<div>${esc(x.n)}</div>`:''}${x.mine?`<div class="cal-mine">${x.mine}</div>`:''}<div class="note">Source: ${srcLinks(x.src||[])}</div></div></div>`}
+    $('#cout').innerHTML=h||'<div class="empty">Nothing to show with these filters.</div>'};
+  $('#cfil').onchange=e=>{const c=e.target.dataset.c;if(c)CALF[c]=e.target.checked;else CALF.past=e.target.checked;store.set('calf',JSON.stringify(CALF));draw()};
+  $('#ics').onclick=()=>{const st=ymd(new Date()).replace(/-/g,'');const nx=s=>{const d=parseYmd(s);d.setDate(d.getDate()+1);return ymd(d).replace(/-/g,'')};
+    const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GM Desk//Front office calendar//EN','X-WR-CALNAME:MLB front office calendar'];
+    all.filter(x=>x.d&&x.s!=='cancelled').forEach((x,i)=>L.push('BEGIN:VEVENT',`UID:gmdesk-${x.d}-${i}@gm-desk`,`DTSTAMP:${st}T000000Z`,`DTSTART;VALUE=DATE:${x.d.replace(/-/g,'')}`,`DTEND;VALUE=DATE:${nx(x.e||x.d)}`,
+      `SUMMARY:${(x.t+(x.s==='sched'||x.s==='done'?'':' ('+CSTAT[x.s]+')')).replace(/[,;]/g,'\\$&')}`,`DESCRIPTION:${(x.n||'').replace(/[,;]/g,'\\$&').replace(/\n/g,' ')}`,'END:VEVENT'));
+    L.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download='mlb-front-office-calendar.ics';a.click()};
+  draw();
+}
+
+/* ---------- GM terminal: the day-to-day landing page ---------- */
+const ESPN='https://site.api.espn.com/apis/site/v2/sports/baseball/mlb';
+const espn=p=>fetch(ESPN+p).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});
+let ESPNT=null;
+const espnTeam=(list,tid)=>{const t=teams[tid];if(!t)return null;const a=normName(t.name),b=normName(t.teamName||'');return list.find(x=>normName(x.displayName)===a)||list.find(x=>b&&normName(x.displayName).endsWith(b))};
+let deskTimer=null,DESKN=store.get('desknote')||'';
+const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4),d=Math.round(m/1440);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':d+(d===1?' day ago':' days ago')};
+async function viewDesk(quiet){
+  clearInterval(deskTimer);
+  const tid=teamId,tm=teams[tid];
+  if(!quiet)loading('Loading your desk…');
+  const now=new Date(),d0=ymd(now),back=new Date(now);back.setDate(back.getDate()-30);
+  const wk=new Date(now);wk.setDate(wk.getDate()-7);
+  if(quiet)delete DESKC[tid+':'+d0];
+  const [todayG,cal,inj,tNews,lNews,tMoves,lMoves,stand]=await Promise.all([
+    get(`/schedule?sportId=1&teamId=${tid}&date=${d0}&hydrate=linescore,team`).then(s=>s.dates?.[0]?.games||[]).catch(()=>null),
+    calEvents(tid),
+    espn('/injuries').catch(()=>null),
+    (async()=>{if(!ESPNT){const j=await espn('/injuries');ESPNT=j.injuries.map(t=>({id:t.id,displayName:t.displayName}))}const et=espnTeam(ESPNT,tid);return et?espn(`/news?team=${et.id}&limit=8`):null})().catch(()=>null),
+    espn('/news?limit=15').catch(()=>null),
+    get(`/transactions?teamId=${tid}&startDate=${ymd(back)}&endDate=${d0}`).then(r=>r.transactions||[]).catch(()=>null),
+    get(`/transactions?sportId=1&startDate=${ymd(wk)}&endDate=${d0}`).then(r=>r.transactions||[]).catch(()=>null),
+    get(`/standings?leagueId=103,104&season=${curSeason}&standingsTypes=regularSeason`).catch(()=>null)]);
+  if(location.hash&&location.hash!=='#desk'||teamId!==tid)return;
+  const {all,cx}=cal,R=cx?.R;
+  if(inj&&!ESPNT)ESPNT=inj.injuries.map(t=>({id:t.id,displayName:t.displayName}));
+  /* injuries: ESPN's public feed (has the injury, side and expected return), matched to MLB ids by name */
+  const et=inj?espnTeam(inj.injuries,tid):null;
+  const nameId={};
+  try{const ro=await get(`/teams/${tid}/roster?rosterType=40Man`);(ro.roster||[]).forEach(r=>nameId[normName(r.person.fullName)]=r.person.id)}catch(e){}
+  const injs=(et?.injuries||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const ilMoves=(tMoves||[]).filter(t=>/injured list/i.test(t.description||'')&&(t.toTeam?.id===tid||t.fromTeam?.id===tid)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  /* games: today, else the next scheduled one */
+  const next=(cx?.games||[]).find(g=>g._d>=d0&&g.status?.abstractGameState!=='Final');
+  const live=(todayG||[]).some(g=>g.status.abstractGameState==='Live');
+  let rec=null;(stand?.records||[]).forEach(r=>r.teamRecords.forEach(t=>{if(t.team.id===tid)rec={w:t.wins,l:t.losses,rk:t.divisionRank,div:DIV[r.division?.id]}}));
+  const up=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=d0).slice(0,6);
+  const nd=up[0];
+  const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`;
+  const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&!/minor league contract/i.test(t.description)).filter((t,i,a)=>a.findIndex(u=>u.description===t.description)===i).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
+  const news=(j,n)=>(j?.articles||[]).filter(a=>a.headline&&(a.categories||[]).filter(c=>c.type==='league').every(c=>c.leagueId===10)).slice(0,n).map(a=>`<li><a href="${esc(a.links?.web?.href||'#')}" target="_blank" rel="noopener">${esc(a.headline)}</a><div class="note">${esc(a.description||'')} · ${esc(ago(a.published))}</div></li>`).join('');
+  const lst=(arr,f)=>arr.length?arr.map(f).join(', '):'<span class="note">None</span>';
+  const offseason=!todayG?.length&&!(next&&next._d===d0);
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} · GM terminal</h2><div class="note">${esc(now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))} · updated ${esc(now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))} · refreshes every ${live?'30 seconds while your game is live':'2 minutes'}</div></div>
+    <div class="ctl"><button id="drf">Refresh now</button><a class="note" href="#cal">Full calendar →</a></div></div>
+  ${labor()}
+  <div class="kpis k6">
+    <div class="kpi"><span>${esc(String(curSeason))} record</span><b>${rec?rec.w+'-'+rec.l:'—'}</b><small>${rec?esc(ordinal(+rec.rk)+' in '+rec.div):''}</small></div>
+    <div class="kpi"><span>40-man roster</span><b>${R?R.n40+'/40':'—'}</b><small>${R?(40-R.n40)+' open spot'+(40-R.n40===1?'':'s'):''}</small></div>
+    <div class="kpi"><span>Injured (ESPN)</span><b>${et?injs.length:'—'}</b><small>${R?.il.length?R.il.length+' on MLB’s injured list':'MLB injured list: none'}</small></div>
+    <div class="kpi"><span>Next game</span><b>${next?esc(next._d===d0?'Today':dayDiff(next._d)+' days'):'—'}</b><small>${next?esc(fmtD(next._d)+' · '+(next.gameType==='S'?'spring':next.gameType==='R'?'regular season':'postseason')):''}</small></div>
+    <div class="kpi"><span>Next deadline</span><b>${nd?esc(dayDiff(nd.d)<=0?'Now':dayDiff(nd.d)+' days'):'—'}</b><small>${nd?esc(nd.t):''}</small></div>
+  </div>
+  <div class="term">
+   <section class="card"><h3>${todayG?.length?'Today’s game':'Next game'}</h3>
+    ${todayG?.length?`<div class="games">${todayG.map(gameCard).join('')}</div>`:next?`<p><b>${esc(fmtD(next._d,{weekday:'long',month:'long',day:'numeric'}))}</b>: ${esc((next.teams.away.team.name)+' at '+next.teams.home.team.name)} · ${esc(next.venue?.name||'')} · ${esc(new Date(next.gameDate).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))}</p><p class="note">${offseason?'No games today. ':''}${esc(next.gameType==='S'?'Spring Training':next.gameType==='R'?'Regular season':'Postseason')} · ${esc(inDays(dayDiff(next._d)))}</p>`:'<p class="note">No games scheduled yet.</p>'}
+    <p class="note">Source: MLB Stats API, live. <a href="#scores">All scores →</a></p></section>
+   <section class="card"><h3>Upcoming deadlines</h3>${up.map(x=>`<div class="cal-r ${x.c==='mine'?'mine':''}" style="grid-template-columns:7.5em minmax(0,1fr)"><div class="cal-d">${esc(evWhen(x))}<div class="note">${esc(inDays(dayDiff(x.d)))}</div></div><div><b>${esc(x.t)}</b> ${x.s!=='sched'?`<span class="cal-s s-${x.s}">${esc(CSTAT[x.s])}</span>`:''}${x.mine?`<div class="cal-mine">${x.mine}</div>`:''}</div></div>`).join('')}
+    <p class="note"><a href="#cal">Open the full front office calendar →</a></p></section>
+   <section class="card wide"><h3>Injury report</h3>
+    ${et?(injs.length?`<div class="scroll"><table class="d inj"><thead><tr><th>Player</th><th class="l">Status</th><th class="l">Injury</th><th>Expected back</th><th class="l">Latest</th></tr></thead><tbody>${injs.map(i=>{const a=i.athlete||{},dt=i.details||{},pid=nameId[normName(a.displayName||'')];
+      return `<tr><td>${pid?`<button class="pl" data-pid="${pid}">${esc(a.displayName)}</button>`:esc(a.displayName||'')} <span class="note">${esc(a.position?.abbreviation||'')}</span></td><td class="l">${esc(i.status||'')}</td><td class="l">${esc([dt.side,dt.type,dt.detail].filter(Boolean).join(' · ')||'—')}</td><td>${dt.returnDate?esc(fmtD(dt.returnDate,{month:'short',day:'numeric',year:'numeric'})):'—'}</td><td class="l wrap">${esc(i.shortComment||'')}<div class="note">${i.date?esc('Updated '+fmtD(i.date.slice(0,10))):''}</div></td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">No injuries listed for your club right now.</p>'):'<p class="note">ESPN’s injury feed didn’t load. MLB’s own data is below.</p>'}
+    <h4 class="sub">MLB injured list</h4>${R?.il.length?`<p>${R.il.map(p=>`${plBtn(p)} <span class="note">(${esc(p.st)})</span>`).join(', ')}</p>`:`<p class="note">Nobody on MLB’s injured list right now.${offseason?' MLB clears the injured list after the World Series, so in the winter the ESPN list above is where injuries show up.':''}</p>`}
+    ${ilMoves.length?`<details><summary>Injured list moves, last 30 days (${ilMoves.length})</summary>${ilMoves.slice(0,15).map(moveRow).join('')}</details>`:''}
+    <p class="note">Sources: injury, expected return and notes from ESPN’s public injury feed (unofficial, free; return dates are ESPN’s estimates). Injured list status and moves from the MLB Stats API. Clubs’ internal medical reports aren’t in any free data. <a href="#inj">Injury history and risk →</a></p></section>
+   <section class="card"><h3>Roster alerts</h3>${R?`
+    <div class="alert"><b>Arbitration cases for ${cx.y} (${R.arb.length})</b><div>${lst(R.arb,p=>plBtn(p)+(p.v?` <span class="note">proj. ${$m(p.v)}</span>`:''))}</div></div>
+    <div class="alert"><b>Walk year: free agents after ${cx.y} (${R.walk.length})</b><div>${lst(R.walk,p=>plBtn(p)+(p.v?` <span class="note">${$m(p.v)}</span>`:''))}</div></div>
+    <div class="alert"><b>Option decisions coming (${R.opts.length})</b><div>${lst(R.opts,p=>`${plBtn(p)} <span class="note">${esc(p.t)} for ${p.y}${p.v?', '+$m(p.v):''}</span>`)}</div></div>
+    <div class="alert"><b>First time arbitration-eligible next winter (${R.firstArb.length})</b><div>${lst(R.firstArb,plBtn)}</div></div>
+    <p class="note">From the contracts file (Spotrac, ${esc(ctAsOf())}) and MLB’s 40-man roster. Minor-league options remaining aren’t in any free data, so they aren’t tracked.</p>`:'<p class="note">Roster data didn’t load.</p>'}</section>
+   <section class="card"><h3>Your club’s moves, last 30 days</h3>${tMoves?((()=>{const m=tMoves.filter(t=>t.description&&t.typeCode!=='NUM'&&(t.toTeam?.id===tid||t.fromTeam?.id===tid)).filter((t,i,a)=>a.findIndex(u=>u.description===t.description)===i).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return m.length?m.slice(0,10).map(moveRow).join(''):'<p class="note">No moves in the last 30 days.</p>'})()):'<p class="note">Transactions didn’t load.</p>'}
+    <p class="note">Source: MLB Stats API, live. <a href="#moves">All transactions →</a></p></section>
+   <section class="card"><h3>Around the league, last 7 days</h3>${lMoves?(bigL.length?bigL.map(moveRow).join(''):'<p class="note">No trades or major-league signings this week.</p>'):'<p class="note">Transactions didn’t load.</p>'}
+    <p class="note">Trades, major-league signings, waiver claims and releases (minor-league deals left out). Source: MLB Stats API, live.</p></section>
+   <section class="card"><h3>${esc(tm?.teamName||'Club')} news</h3>${tNews?`<ul class="news">${news(tNews,8)||'<li class="note">No recent stories.</li>'}</ul>`:'<p class="note">News didn’t load.</p>'}<p class="note">Source: ESPN’s public news feed. Opens on ESPN.</p></section>
+   <section class="card"><h3>League news</h3>${lNews?`<ul class="news">${news(lNews,6)}</ul>`:'<p class="note">News didn’t load.</p>'}<p class="note">Source: ESPN’s public news feed.</p></section>
+   <section class="card wide"><h3>My desk notes</h3><label class="note" for="dnote">Your own to-do list and reminders. Saved in this browser as you type.</label><textarea id="dnote" placeholder="e.g. Call agent about extension once the lockout ends">${esc(DESKN)}</textarea></section>
+  </div>`;
+  $('#dnote').oninput=e=>{DESKN=e.target.value;store.set('desknote',DESKN)};
+  $('#drf').onclick=()=>viewDesk(true).catch(fail);
+  deskTimer=setInterval(()=>{if((location.hash||'#desk')!=='#desk'){clearInterval(deskTimer);return}
+    if(document.activeElement?.id==='dnote')return;viewDesk(true).catch(()=>{})},live?30000:120000);
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null}
-const VIEWS={scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
-function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'scores';
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
+function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
 (async()=>{
