@@ -226,6 +226,15 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
 #sipop h4{margin:0 28px 4px 0;font-size:15px}#sipop h4 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
 #sipop p{margin:6px 0 0}#sipop .gd{color:var(--good)}#sipop .bd{color:var(--hot)}
 #sipop .x{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;border-radius:6px}#sipop .x:hover{background:var(--hover)}
+.ts-bl{font-size:17px;margin:0 0 16px;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 10px 10px 0}
+.ts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.card.ts-s{border-top:4px solid var(--good)}.card.ts-w{border-top:4px solid var(--hot)}
+.ts-list{list-style:none;margin:0 0 6px;padding:0}.ts-list li{padding:8px 0;border-top:1px solid var(--line)}.ts-list li:first-child{border-top:0}
+.ts-h{display:flex;gap:8px;align-items:center}.ts-h b{font-size:17px}
+.ts-rk{display:inline-block;min-width:42px;text-align:center;border-radius:99px;padding:1px 8px;font-size:13px;font-weight:600;background:var(--hover);color:var(--ink);border:1px solid var(--line)}
+.ts-rk.g{background:var(--good-bg);color:var(--good);border-color:var(--good)}.ts-rk.b{background:var(--bad-bg);color:var(--hot);border-color:var(--hot)}
+.ts-needs{list-style:none;margin:0;padding:0}.ts-needs li{margin:0 0 8px}.ts-nd{min-height:40px;margin-right:6px}
+table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:var(--mute);background:var(--bg);text-transform:uppercase;font-size:12px;letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -247,6 +256,7 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
       <a href="#cal">Calendar<span>Key league dates and deadlines</span></a>
     </div></div>
     <div class="ng"><button class="nb" type="button">Team</button><div class="nm">
+      <a href="#summary">Team summary<span>Status, strengths and weaknesses</span></a>
       <a href="#roster">Roster<span>Active and 40-man roster</span></a>
       <a href="#payroll">Payroll<span>Salaries, tax line, what-ifs</span></a>
       <a href="#farm">Farm system<span>Minor league affiliates</span></a>
@@ -896,13 +906,13 @@ const AI_KEYS=[ // everyday words -> filters
   [/\bveterans?\b|\bvets?\b|\bexperienced\b/,q=>q.age.push({op:'ge',v:31,why:'veteran: 31 or older'})],
   [/\brentals?\b|\bexpiring(?: contracts?| deals?)?\b|\bwalk year\b|\bcontract year\b/,q=>{q.ctl={op:'le',v:0,why:'rental: contract ends this year'}}],
   [/\b(?:cost[- ])?controll(?:ed|able)\b|\byears of control\b|\bcheap control\b/,q=>{q.ctl={op:'ge',v:2,why:'controllable: 2+ more years'}}],
-  [/\bcheap\b|\baffordable\b|\binexpensive\b|\blow salary\b|\bbargains?\b|\bon a budget\b/,q=>{q.sal={op:'le',v:5,why:'cheap: $5M a year or less'}}],
+  [/\bcheap\b|\baffordable\b|\binexpensive\b|\blow salary\b|\bbargains?\b|\bon a budget\b/,q=>{q.sal=q.sal||{op:'le',v:5,why:'cheap: $5M a year or less'}}],
   [/\bqualified\b|\beveryday (?:players?|guys?)\b|\bfull[- ]time\b/,q=>{q.qual=true}],
   [/\b(?:likely |probable )?sellers?\b|\brebuilding\b|\bselling\b|\bbad teams?\b|\bnon-?contenders?\b/,q=>{q.sell=true}],
   [/\bamerican league\b|\bal\b/,q=>{q.lg=103}],[/\bnational league\b|\bnl\b/,q=>{q.lg=104}]];
 const AI_STOP=new Set(('a an the and or who whos who\'s that thats is are be has have had with without plus also but find show me get give us i we want need looking look for some any one guy guys player players someone '+
   'somebody of in his her their he she they to at on from can could would should able hits hit hitting bats bat batter batters hitter hitters position plays play playing pitches throws throw throwing '+
-  'than more less least most old years year yrs yr age aged trade trades target targets sign signing signings options option free agent agents agency available market potential possible good great '+
+  'becomes become becoming hits hitting reaches reach than more less least most old years year yrs yr age aged trade trades target targets sign signing signings options option free agent agents agency available market potential possible good great '+
   'solid decent nice strong high low average guys star stars like just only really very lot lots kind type please list who\'ll will this next season currently right now team teams club clubs mlb').split(' '));
 function aiParse(text){
   const q={raw:text,f:[],age:[],pos:new Set(),hand:null,grp:null,teams:new Set(),sal:null,ctl:null,ctlYear:null,scope:'both',qual:false,sell:false,lg:null,sort:null,why:[]};
@@ -921,6 +931,11 @@ function aiParse(text){
   /* control: "signed through 2028", "3+ years of control" */
   eat(/(?:signed|under contract|under (?:club )?control|controlled|control|locked up|contract runs)\s*(?:through|thru|until|till|to|past|beyond)\s*(20\d\d)/g,(m,y)=>{q.ctlYear=+y});
   eat(/(\d+)\s*(\+|or more)?\s*(?:more\s*)?years (?:of|left of)?\s*(?:club )?control(?: left)?/g,(m,n)=>{q.ctl={op:'ge',v:+n,why:`${n}+ more years of control`}});
+  /* which free agent class: "after 2027", "2028 class", "next winter" (0 = the coming offseason) */
+  eat(/\b(?:after|following|end of)\s+(?:the\s+)?(20\d\d)(?:\s+season)?\b/g,(m,y)=>{q.off=+y-season});
+  eat(/\b(20\d\d)(?:[-–\/](?:20)?\d\d)?\s*(?:free[- ]agent class|fa class|class|offseason|off-season|winter|free agents?|market)\b/g,(m,y)=>{q.off=+y-season;q.offRaw=m.trim()});
+  eat(/\b(?:this|the coming|upcoming)\s+(?:offseason|off-season|winter)\b|\bright now\b|\bcurrently available\b|\bavailable now\b/g,()=>{q.off=0});
+  eat(/\bnext\s+(?:offseason|off-season|winter|year)(?:'s)?(?:\s+class)?\b/g,()=>{q.off=1});
   /* age */
   const ageOk=n=>n>=16&&n<=50;
   eat(/\bin (?:his|their|the|her) (early |mid |late )?(20s|twenties|30s|thirties)\b/g,(m,e,d)=>{const b=/2|tw/.test(d)?20:30;const lo=e==='late '?b+7:e==='mid '?b+4:b,hi=e==='early '?b+3:e==='mid '?b+6:b+9;q.age.push({op:'ge',v:lo},{op:'le',v:hi,why:`age ${lo}-${hi}`})});
@@ -1007,6 +1022,12 @@ function aiMatch(q,r,{isFA,PD,SM}){
   return true;
 }
 const AI_EX=['LF who hits above .250 with 20+ HRs and is under 28','Left-handed reliever with a sub-3 ERA and 25%+ strikeouts','Cheap shortstop with good defense, signed through 2028','Starting pitcher under 30 with an ERA under 3.50 from a likely seller','Speedy center fielder with an OBP over .330','Free agent starting pitcher with 2+ WAR'];
+/* stat columns for a search: the usual ones plus any stat the search names */
+function aiCols(q,isP,warKey='WAR'){
+  const base=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['WHIP',2,-1],['K%',1,1],['SV',0,0],[warKey,1,1],['Proj WAR',1,1]]:[['PA',0,0],['AVG',3,1],['HR',0,1],['OBP',3,1],['OPS',3,1],['wRC+',0,1],[warKey,1,1],['Proj WAR',1,1]];
+  const extra=[...q.f,...(q.sort?[{k:q.sort.k}]:[])].map(f=>f.k).filter((x,i,a)=>a.indexOf(x)===i&&!base.some(c=>c[0]===x));
+  return [...base.slice(0,-2),...extra.map(x=>{const st=AIS.find(z=>z[0]===x);return[x,st[3],st[4]||(x==='K%'?(isP?1:-1):x==='BB%'?(isP?-1:1):0)]}),...base.slice(-2)];
+}
 async function aiSearch(text,box,PD,SM){
   text=String(text||'').trim();if(!text){box.innerHTML='';return}
   box.innerHTML='<div class="empty"><span class="spin"></span>Reading your search and checking every player…</div>';
@@ -1020,9 +1041,7 @@ async function aiSearch(text,box,PD,SM){
   const sections=[];
   for(const g of groups){
     const pool=g==='p'?L.Pi:L.H,isP=g==='p';
-    const base=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['WHIP',2,-1],['K%',1,1],['SV',0,0],['WAR',1,1],['Proj WAR',1,1]]:[['PA',0,0],['AVG',3,1],['HR',0,1],['OBP',3,1],['OPS',3,1],['wRC+',0,1],['WAR',1,1],['Proj WAR',1,1]];
-    const extra=[...q.f,...(q.sort?[{k:q.sort.k}]:[])].map(f=>f.k).filter((x,i,a)=>a.indexOf(x)===i&&!base.some(c=>c[0]===x));
-    const cols=[...base.slice(0,-2),...extra.map(x=>{const s=AIS.find(z=>z[0]===x);return[x,s[3],s[4]||(x==='K%'?(isP?1:-1):x==='BB%'?(isP?-1:1):0)]}),...base.slice(-2)];
+    const cols=aiCols(q,isP);
     if(q.scope!=='fa'){
       let rows=pool.filter(r=>r.teamId&&r.teamId!==teamId&&aiMatch(q,r,{PD,SM:SMx}));
       rows.forEach(r=>{r['Proj WAR']=projWAR(r);r.Value=tradeValue(r)});
@@ -1502,6 +1521,10 @@ async function viewFA(){
   const tm=teams[teamId];
   main.innerHTML=`<div class="head"><div><h2>Free agency market</h2><div class="note">The best players who can sign with any club, this offseason and the next three · ranked by projected WAR · click a name for the scouting report</div></div></div>
   <p class="estnote"><b>What’s real and what’s estimated.</b> ${isNow?'This offseason’s':`The ${winter(0)}`} list is <b>MLB’s own free agent list</b>, including who has already signed and where. The later classes come from today’s 40-man rosters and each player’s <b>real contract</b>${ctUsable()?` (Spotrac, as of ${ctAsOf()}, the same file the <a href="#payroll">Payroll</a> tab uses)`:` (typed in on the <a href="#payroll">Payroll</a> tab)`}, or MLB’s own signing notes. The few players with neither are <b>estimated</b> from service time and marked <i>est.</i> Projected WAR, price and years are estimates too. See “How this is worked out” at the bottom.</p>
+  <form class="aibox" id="faif"><label for="faiq"><b>Search upcoming free agents</b> <span class="note">in plain English: position, stats, age when he hits the market, handedness, price, which offseason</span></label>
+  <div class="airow"><input id="faiq" value="${esc(FA.ai||'')}" placeholder="e.g. SS under 30 with 20+ HRs who becomes a free agent after 2027" autocomplete="off">${fsel('faioff',[['all','All four offseasons'],...[0,1,2,3].map(i=>[i,label(i)])],FA.aioff??'all')}<button class="go" type="submit">Search</button>${FA.ai?'<button type="button" id="faiclr">Clear</button>':''}</div>
+  <div class="aiex"><span class="note">Try:</span> ${FA_EX.map(x=>`<button type="button" class="chip" data-faiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
+  <div id="faiout"></div>
   <div class="needs facs">${classes.map(tile).join('')}</div>
   <div class="filters"><label>Position ${fsel('fpos',[['all','All'],['h','All hitters'],['p','All pitchers'],...BUCKETS.filter(b=>b!=='DH').map(b=>[b,b]),['DH','DH / two-way']],FA.pos||'all')}</label>
   <label>Club ${fsel('fclub',[['all','All clubs'],['mine',`${tm?.abbreviation||'My club'}’s own players`],['other','Other clubs']],FA.club||'all')}</label>
@@ -1516,6 +1539,17 @@ async function viewFA(){
     <li><b>Projected WAR:</b> the Trade Finder’s full-season pace for ${S} (counted three times), blended with ${S-1} (twice) and ${S-2} (once), then trimmed 6% a year for every year past 30 at the age he’ll be when he hits the market. It doesn’t expect young players to improve.</li>
     <li><b>Est. price:</b> the Payroll tab’s veteran pricing: about $${(6.5*k).toFixed(1)}M per projected WAR plus a base, kept between $1M and $45M a year. <b>Est. years:</b> longer for younger, better players (one year below 1.5 projected WAR, up to ten for a young star).</li>
     <li><b>Fits a need:</b> the position is one of your club’s three weakest by ${S} WAR, the same ranking the Trade Finder uses.</li></ul></details>`;
+  const statusOf=(r,off)=>{
+      if(off===0)return r.signed?`<span class="note">Signed:</span> ${esc(abbr(r.signed.team)||'')}${r.signed.note?` <span class="note">(${esc(r.signed.note)})</span>`:''}`:`<b class="up">Available</b>${r.how?' <span class="note">(non-tendered)</span>':''}`;
+      const yr=`<b>${r.end}</b>`;
+      if(r.src==='yours')return `${yr} <span class="note">you entered it</span>`;
+      if(r.src==='ct'){const c=r.c,ys=ctYears(c),oo=ys.find(y=>c.y[y][2]==='o'),po=ys.find(y=>c.y[y][2]==='p'),co=ctOpts(c).find(o=>o.y>r.end);
+        const extra=oo?`, can opt out after ${oo-1}`:po?`, player option for ${po}`:co?`, ${co.t} for ${co.y}`:'';
+        return `${yr} <span class="note">${c.k==='con'?esc(ctLabel(c)):c.k==='arb'?'arbitration years, then free agent':'pre-arb, then free agent'}${esc(extra)} · Spotrac</span>`}
+      if(r.src==='mlb')return `${yr} <span class="note">${esc(r.e.how)}, ${r.e.y}-${String((r.e.y+1)%100).padStart(2,'0')} winter (MLB)</span>`;
+      if(r.src==='svc')return `${yr} <span class="note">est. · ${esc(r.st.t)}, ${r.svc} yr${r.svc===1?'':'s'} in MLB</span>`;
+      return `${yr} <span class="note">est. · veteran deal</span>`};
+  const fitTag=r=>fits(r)?`<span class="tag" style="background:var(--good-bg);color:var(--good)">${esc(r.b)} need</span>`:'';
   const save=()=>store.set('fa',JSON.stringify(FA));
   const draw=()=>{
     const pos=FA.pos||'all',club=FA.club||'all',age=+(FA.age||45),q=(FA.q||'').toLowerCase();
@@ -1528,17 +1562,8 @@ async function viewFA(){
       if(r.Age!==''&&+r.Age>age)return false;if(FA.need&&!fits(r))return false;
       return !q||r.name.toLowerCase().includes(q)});
     const n=rows.length;rows=rows.slice(0,150);
-    const status=r=>{
-      if(off===0)return r.signed?`<span class="note">Signed:</span> ${esc(abbr(r.signed.team)||'')}${r.signed.note?` <span class="note">(${esc(r.signed.note)})</span>`:''}`:`<b class="up">Available</b>${r.how?' <span class="note">(non-tendered)</span>':''}`;
-      const yr=`<b>${r.end}</b>`;
-      if(r.src==='yours')return `${yr} <span class="note">you entered it</span>`;
-      if(r.src==='ct'){const c=r.c,ys=ctYears(c),oo=ys.find(y=>c.y[y][2]==='o'),po=ys.find(y=>c.y[y][2]==='p'),co=ctOpts(c).find(o=>o.y>r.end);
-        const extra=oo?`, can opt out after ${oo-1}`:po?`, player option for ${po}`:co?`, ${co.t} for ${co.y}`:'';
-        return `${yr} <span class="note">${c.k==='con'?esc(ctLabel(c)):c.k==='arb'?'arbitration years, then free agent':'pre-arb, then free agent'}${esc(extra)} · Spotrac</span>`}
-      if(r.src==='mlb')return `${yr} <span class="note">${esc(r.e.how)}, ${r.e.y}-${String((r.e.y+1)%100).padStart(2,'0')} winter (MLB)</span>`;
-      if(r.src==='svc')return `${yr} <span class="note">est. · ${esc(r.st.t)}, ${r.svc} yr${r.svc===1?'':'s'} in MLB</span>`;
-      return `${yr} <span class="note">est. · veteran deal</span>`};
-    const fitTag=r=>fits(r)?`<span class="tag" style="background:var(--good-bg);color:var(--good)">${esc(r.b)} need</span>`:'';
+    const status=r=>statusOf(r,off);
+
     const canPrev=off===0&&D;
     $('#fout').innerHTML=`<p class="note">${n} player${n===1?'':'s'}${n>150?' · showing the best 150, narrow the filters to see more':''}. ${off===0?'Club is the team he left.':'Club is his team today.'} Proj WAR is for the first season of his next deal.</p>`
       +advTable(rows,[['Proj WAR',1,1],[S+' WAR',1,1]],[['Fits a need',fitTag],[off===0?'Status':'Contract ends',status],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],['Injury risk',r=>riskCell(r.id)],...(canPrev?[['',r=>r.signed?'':`<button data-fapay="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])]);
@@ -1551,8 +1576,40 @@ async function viewFA(){
   $('#fage').onchange=e=>{FA.age=e.target.value;save();draw()};$('#fq').oninput=e=>{FA.q=e.target.value;draw()};
   if($('#favail'))$('#favail').onchange=e=>{FA.avail=e.target.checked;save();draw()};
   $('#fneed').onchange=e=>{FA.need=e.target.checked;save();draw()};
-  draw();
+  /* plain-English search over all four classes (the same reader as the Trade Finder's) */
+  const faPay=r=>{PEND={team:teamId,season,fa:true,inP:{id:r.id,name:r.name,age:r.Age,team:teamId,b:BUCKETS.includes(r.b)?r.b:'X',war:+r[S+' WAR']||0,svc:svcYears(L.P[r.id]?.debut),st:{k:'fa',t:'Free agent signing (est.)',ctl:null},est:r.aav,sal:r.aav,faEnd:PY()+r.yrs-1,isP:['SP','RP'].includes(r.Pos)},estSal:r.aav,estYrs:r.yrs,back:'fa',out:[],outNames:[],fromClub:r.Club};location.hash='payroll'};
+  const aiRun=()=>{const box=$('#faiout'),text=(FA.ai||'').trim();if(!text){box.innerHTML='';return}
+    const q=aiParse(text),pick=FA.aioff??'all';
+    const offs=q.off!=null&&q.off>=0&&q.off<=3?[q.off]:pick==='all'?[0,1,2,3]:[+pick];
+    const chips=aiChips(q).filter(c=>!/^(Trade targets|Free agents only|Rental|\d\+ more years|Signed or controlled|Only clubs likely)/.test(c));
+    chips.push(offs.length===4?'All four offseasons':'Free agent '+label(offs[0]).replace(' (now)','').toLowerCase()+(offs[0]===0&&isNow?' (this winter)':''));
+    if(q.off!=null&&(q.off<0||q.off>3))chips.push(`${season+q.off} is outside the four offseasons shown, so all four are searched`);
+    const groups=q.grp==='both'?['h','p']:[q.grp];
+    const sorter=(a,b)=>{if(q.sort){const x=num(a[q.sort.k]),y=num(b[q.sort.k]);return (isNaN(x)?1e9:x)*q.sort.dir-(isNaN(y)?1e9:y)*q.sort.dir}return (isNaN(b['Proj WAR'])?-9:b['Proj WAR'])-(isNaN(a['Proj WAR'])?-9:a['Proj WAR'])};
+    const secs=groups.map(g=>{const isP=g==='p',rows=[];
+      for(const i of offs)for(const c of classes[i]){if(i===0&&c.signed)continue;const st=(isP?L.pById:L.hById)[c.id];if(!st)continue;
+        const r={...st,...c,kind:st.kind,Pos:isP?st.Pos:c.Pos==='TWP'?'DH':c.Pos||st.Pos,off:i};
+        if(aiMatch(q,r,{isFA:true,PD:D,SM:{}}))rows.push(r)}
+      rows.sort(sorter);return{g,rows,cols:aiCols(q,isP,S+' WAR')}});
+    const who=g=>g==='p'?'Pitchers':'Hitters';
+    box.innerHTML=`<div class="airead"><span class="note">How I read it:</span> ${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}
+      ${q.left.length?`<div class="note" style="margin-top:6px">Words I didn’t use: <i>${esc(q.left.join(', '))}</i>. If something’s missing, try the wording in the examples.</div>`:''}</div>
+      ${secs.map(x=>`<h3>${groups.length>1?who(x.g)+': ':'Matches: '}${x.rows.length}</h3><p class="note">Best projected WAR first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. Age is his age when he reaches the market. Stats are ${S}.${x.rows.length>50?' Showing the top 50.':''}</p>`
+        +(x.rows.length?advTable(x.rows.slice(0,50),x.cols,[['Free agent',r=>`<b>${esc(label(r.off).replace(' (now)',''))}</b>${r.off===0&&isNow?' <span class="note">now</span>':''}`],['Fits a need',fitTag],['Contract / status',r=>statusOf(r,r.off).replace(/^<b>\d+<\/b> /,'')],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],['Injury risk',r=>riskCell(r.id)],...(D?[['',r=>r.off===0?`<button data-faipay="${r.id}" style="min-height:36px">Add to my payroll</button>`:'']]:[])])
+        :'<div class="empty">Nobody fits all of that. Try loosening one part (a lower number, an older age, or all four offseasons).</div>')).join('')}
+      <p class="note">Players already signed this winter are left out. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) in ${S}; say “qualified” for full-time players only. Contract end years, price and years work the same way as the list below.</p>`;
+    fillRisk(box);
+    const all=secs.flatMap(x=>x.rows);
+    box.querySelectorAll('[data-faipay]').forEach(b=>b.onclick=()=>faPay(all.find(r=>r.id===+b.dataset.faipay)));
+  };
+  const aiGo=v=>{FA.ai=v.trim();save();if($('#faiclr'))$('#faiclr').hidden=!FA.ai;aiRun()};
+  $('#faif').onsubmit=e=>{e.preventDefault();aiGo($('#faiq').value)};
+  $('#faioff').onchange=e=>{FA.aioff=e.target.value;save();aiRun()};
+  main.querySelectorAll('[data-faiex]').forEach(b=>b.onclick=()=>{$('#faiq').value=b.dataset.faiex;aiGo(b.dataset.faiex)});
+  if($('#faiclr'))$('#faiclr').onclick=()=>{$('#faiq').value='';aiGo('')};
+  draw();aiRun();
 }
+const FA_EX=['SS under 30 with 20+ HRs','Starting pitcher with an ERA under 3.50 who becomes a free agent after 2027','Left-handed reliever with 25%+ strikeouts','Outfielder with an OPS over .800, next winter','Catcher with good defense under 32','Cheap power bat under $10M a year'];
 
 /* ---------- injuries ----------
    IL history comes from each player's MLB transactions (placed on / transferred to / activated from the 10-, 15- or 60-day injured list by a big-league club).
@@ -3210,6 +3267,7 @@ async function tagData(msg){
       (hsp||[]).forEach(s=>{const r=H[s.player?.id]||rec(H,s,'h');if(!r)return;const c=s.split?.code;if(c==='vl'){tagAdd(r.L,s.stat,w);tagAdd(r.rL,s.stat,1)}else if(c==='vr'){tagAdd(r.R,s.stat,w);tagAdd(r.rR,s.stat,1)}});
       ps.forEach(s=>{const r=rec(P,s,'p');if(!r)return;tagAdd(r.w,s.stat,w);tagAdd(r.r,s.stat,1);if(+s.stat.battersFaced>0)r.ys.add(y);
         if(i===0){tagAdd(r.y0,s.stat,1);r.team=s.team?.id}else if(!r.team)r.team=s.team?.id;
+        if(i===1)r.y1bf=(r.y1bf||0)+(+s.stat.battersFaced||0);
         r.sv=(r.sv||0)+(i===0?(+s.stat.saves||0)+(+s.stat.holds||0):0)});
       (pb||[]).forEach(s=>{const r=P[s.player?.id];if(!r)return;r._sab=(r._sab||[]);r._sab.push([y,w,s.stat])});
       (px||[]).forEach(s=>{const r=P[s.player?.id];if(!r)return;r._x=(r._x||[]);r._x.push([y,w,num(s.stat.woba)])});
@@ -3249,6 +3307,8 @@ function tagFinish(list,metrics,eligible){
       const need=m.thr??thr??TAG_ON;const t={k,label:TAGBY[k].label,pct:p,tier:p>=TAG_ELITE?'elite':'strong',why:m.why(p),extra:m.extra};
       if(m.force?m.force(p):p>=need)r.tags.push(t);else if(!m.noBest&&(!r.best||p>r.best.pct))r.best={...t,tier:'solid'}}
     r.tags.sort((a,b)=>b.pct-a.pct);
+    /* keep each graded (regressed) value so the Team summary can average them by club */
+    r.mv={};for(const k in r._m){const m=r._m[k];if(m&&m.ok&&!isNaN(m.v))r.mv[k]=m.v}
     if(r.tags.length||!r.best||r.best.pct<.7)r.best=null;
     delete r._m}
   return list;
@@ -3301,7 +3361,7 @@ function tagGradeH(list,lv,bio,parent,yrs){
   const eligible=r=>r.w.pa>=(mlb?100:120);
   tagFinish(rows,rows[0]?rows[0].M.map(([k,,dir,thr,pk],i)=>[k,r=>r.M[i][1](),dir,thr,pk&&(x=>x.P0==='C'?'C':'x')]):[],eligible);
   return rows.map(r=>{
-        const o={...r.B,Pos:r.P0==='TWP'?'DH':r.P0,role:Math.max(r.y0.pa,r.y1pa||0)>=450?'Everyday':'Bench',paY0:Math.round(r.y0.pa),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.rpa)};
+        const o={...r.B,Pos:r.P0==='TWP'?'DH':r.P0,role:Math.max(r.y0.pa,r.y1pa||0)>=450?'Everyday':'Bench',paY0:Math.round(r.y0.pa),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.rpa),mv:r.mv,pt:Math.max(r.y0.pa,r.y1pa||0)};
     /* platoon-proof: good against both sides and no real dip against same-side pitching */
     const ws=tagWoba(r.rL)[0],wr=tagWoba(r.rR)[0];
     if(r.rL.pa>=120&&r.rR.pa>=150&&!isNaN(ws)&&!isNaN(wr)){const lo=Math.min(ws,wr),hi=Math.max(ws,wr);
@@ -3339,7 +3399,7 @@ function tagGradeP(list,lv,bio,parent,yrs){
   }
   const eligible=r=>r.w.bf>=(r.role==='SP'?120:70);
   tagFinish(rows,rows[0]?rows[0].M.map(([k,,dir,thr,byRole],i)=>[k,r=>r.M[i][1](),dir,thr,byRole?(x=>x.role):null]):[],eligible);
-  return rows.map(r=>({...r.B,Pos:r.role,role:r.role,ipY0:+fmt(r.y0.outs/3,1),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.r.bf)}));
+  return rows.map(r=>({...r.B,Pos:r.role,role:r.role,ipY0:+fmt(r.y0.outs/3,1),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.r.bf),mv:r.mv,pt:Math.max(r.y0.bf,r.y1bf||0)}));
 }
 /* the profile box: chips plus the stat behind each one */
 const tagChip=(t,on)=>`<span class="tg ${t.tier}${on?' on':''}" title="${esc(typeof t.why==='string'?t.why:'')}">${esc(t.label)}${t.tier==='elite'?' <b>★</b>':''}</span>`;
@@ -3490,9 +3550,172 @@ async function viewTags(){
   draw();
 }
 
+/* ---------- team summary: overall status, plus what the club does well and badly vs the league ----------
+   Two views of every area, each ranked 1-30:
+   - "Roster now": the current 40-man roster run through the strength-tag engine (three seasons blended 5/4/3, small
+     samples pulled toward average), averaged by expected playing time. This is what the club looks like going forward.
+   - "<season> results": what the club actually did as a team that season (MLB team stats).
+   A strength is a top-5 rank, a weakness bottom-5. Verdicts use the roster view when it's available. */
+const TSC={};
+const tsGet=(k,f)=>TSC[k]||(TSC[k]=f().catch(e=>{delete TSC[k];throw e}));
+const tsBF=s=>s?(+s.battersFaced||((+s.atBats||0)+(+s.baseOnBalls||0)+(+s.hitByPitch||0)+(+s.sacFlies||0))):0;
+const tsPct=(a,b)=>b?a/b:NaN;
+const f3=v=>fmt(v,3),p1=v=>fmt(100*v,1)+'%';
+/* area: k, group, label, results [fn, direction, format], roster [tag key, pool, format], strength / weakness wording, Player finder search for the need */
+const TS_AREAS=[
+  {k:'off',g:'Hitting',label:'Overall offense',res:[T=>T.h&&tsPct(+T.h.runs,+T.h.gamesPlayed),1,v=>fmt(v,2)+' runs a game'],r:['bat','h',v=>fmt(v,0)+' wRC+'],good:'Deep, run-scoring lineup',bad:'Lineup doesn’t score enough',need:'Impact bat',needTxt:'an impact bat'},
+  {k:'vsL',g:'Hitting',label:'Hitting vs lefties',res:[T=>T.hl&&num(T.hl.ops),1,v=>f3(v)+' OPS'],r:['vsL','h',v=>f3(v)+' wOBA'],good:'Hits left-handed pitching',bad:'Struggles vs left-handed pitching',need:'Right-handed hitter who hits lefties',needTxt:'a right-handed bat who hits lefties'},
+  {k:'vsR',g:'Hitting',label:'Hitting vs righties',res:[T=>T.hr&&num(T.hr.ops),1,v=>f3(v)+' OPS'],r:['vsR','h',v=>f3(v)+' wOBA'],good:'Hits right-handed pitching',bad:'Struggles vs right-handed pitching',need:'Left-handed hitter who hits righties',needTxt:'a left-handed bat who hits righties'},
+  {k:'pow',g:'Hitting',label:'Power',res:[T=>T.h&&+T.h.homeRuns,1,v=>fmt(v,0)+' HR'],r:['pow','h',v=>f3(v)+' ISO'],good:'Top power',bad:'Lacks power',need:'Power bat',needTxt:'a power bat'},
+  {k:'obp',g:'Hitting',label:'Getting on base',res:[T=>T.h&&num(T.h.obp),1,v=>f3(v)+' OBP'],r:['obp','h',v=>f3(v)+' OBP'],good:'Gets on base',bad:'Doesn’t get on base',need:'Hitter who gets on base',needTxt:'a hitter who gets on base'},
+  {k:'con',g:'Hitting',label:'Avoiding strikeouts',res:[T=>T.h&&tsPct(+T.h.strikeOuts,+T.h.plateAppearances),-1,v=>p1(v)+' K rate'],r:['con','h',v=>p1(v)+' K rate'],good:'Rarely strikes out',bad:'Strikes out too much',need:'Contact hitter',needTxt:'a contact hitter'},
+  {k:'hard',g:'Hitting',label:'Quality of contact',res:null,r:['hard','h',v=>f3(v)+' xwOBA'],good:'Hits the ball hard',bad:'Weak contact',need:'Hitter with hard contact',needTxt:'a hitter who makes hard contact'},
+  {k:'spd',g:'Hitting',label:'Speed and steals',res:[T=>T.h&&+T.h.stolenBases,1,v=>fmt(v,0)+' steals'],r:['spd','h',v=>fmt(v,1)+' speed score'],good:'Speed on the bases',bad:'Slow on the bases',need:'Speedy hitter',needTxt:'speed'},
+  {k:'def',g:'Defense',label:'Fielding',res:[T=>{const p=T.p;if(!p)return NaN;const bip=tsBF(p)-(+p.strikeOuts)-(+p.baseOnBalls)-(+p.hitByPitch||0)-(+p.homeRuns);return 1-tsPct((+p.hits)-(+p.homeRuns),bip)},1,v=>p1(v)+' of balls in play turned into outs'],r:['glove','h',v=>(v>=0?'+':'−')+fmt(Math.abs(v),1)+' runs per regular'],good:'Strong defense',bad:'Poor defense',need:'Great fielder',needTxt:'a strong glove'},
+  {k:'rot',g:'Pitching',label:'Starting rotation',res:[T=>T.sp&&num(T.sp.era),-1,v=>fmt(v,2)+' ERA'],r:['ace','SP',v=>fmt(v,2)+' FIP'],good:'Strong rotation',bad:'Thin rotation',need:'Front-line starter',needTxt:'a front-line starter'},
+  {k:'pen',g:'Pitching',label:'Bullpen',res:[T=>T.rp&&num(T.rp.era),-1,v=>fmt(v,2)+' ERA'],r:['ace','RP',v=>fmt(v,2)+' FIP'],good:'Strong bullpen',bad:'Shaky bullpen',need:'Dominant reliever',needTxt:'a high-end reliever'},
+  {k:'pk',g:'Pitching',label:'Missing bats',res:[T=>T.p&&tsPct(+T.p.strikeOuts,tsBF(T.p)),1,v=>p1(v)+' K rate'],r:['k','P',v=>p1(v)+' K rate'],good:'Staff misses bats',bad:'Staff doesn’t miss bats',need:'Strikeout pitcher',needTxt:'a strikeout arm'},
+  {k:'ctl',g:'Pitching',label:'Throwing strikes',res:[T=>T.p&&tsPct(+T.p.baseOnBalls,tsBF(T.p)),-1,v=>p1(v)+' walk rate'],r:['ctl','P',v=>p1(v)+' walk rate'],good:'Staff throws strikes',bad:'Staff walks too many',need:'Pitcher with pinpoint control',needTxt:'a strike-thrower'},
+  {k:'phr',g:'Pitching',label:'Keeping it in the park',res:[T=>T.p&&num(T.p.homeRunsPer9),-1,v=>fmt(v,2)+' HR per 9'],r:['hr','P',v=>fmt(100*v,1)+'% of batters homer'],good:'Keeps the ball in the park',bad:'Gives up too many homers',need:'Pitcher who keeps the ball in the park',needTxt:'an arm who limits homers'},
+  {k:'pL',g:'Pitching',label:'Pitching vs lefty hitters',res:[T=>T.pl&&num(T.pl.ops),-1,v=>f3(v)+' OPS allowed'],r:['tL','P',v=>f3(v)+' wOBA allowed'],good:'Tough on lefty hitters',bad:'Lefty hitters hurt this staff',need:'Lefty reliever who gets lefties out',needTxt:'a lefty who gets lefties out'},
+  {k:'pR',g:'Pitching',label:'Pitching vs righty hitters',res:[T=>T.pr&&num(T.pr.ops),-1,v=>f3(v)+' OPS allowed'],r:['tR','P',v=>f3(v)+' wOBA allowed'],good:'Tough on righty hitters',bad:'Righty hitters hurt this staff',need:'Reliever who gets righties out',needTxt:'an arm who gets righties out'}];
+const TS_POSW={C:'a catcher','1B':'a first baseman','2B':'a second baseman','3B':'a third baseman',SS:'a shortstop',LF:'a left fielder',CF:'a center fielder',RF:'a right fielder',DH:'a DH',SP:'a starter',RP:'a reliever'};
+const TS_LOWBEST=new Set(['con','ctl','hr','tL','tR','ace']);
+const TS_CAP=r=>r.kind==='h'?650:r.role==='SP'?750:300; /* playing-time weight: plate appearances or batters faced, capped */
+/* team stats for every club (one request per split; asking for two splits at once cuts the list short) */
+async function tsResults(){return tsGet('res'+season,async()=>{
+  const parts=[['h','hitting','season'],['p','pitching','season'],['hl','hitting','statSplits','vl'],['hr','hitting','statSplits','vr'],['sp','pitching','statSplits','sp'],['rp','pitching','statSplits','rp'],['pl','pitching','statSplits','vl'],['pr','pitching','statSplits','vr']];
+  const res=await Promise.all(parts.map(([,g,t,c])=>get(`/teams/stats?stats=${t}&group=${g}&season=${season}&sportIds=1&limit=100${c?'&sitCodes='+c:''}`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[])));
+  const T={};parts.forEach(([k],i)=>res[i].forEach(s=>{const id=s.team?.id;if(id)(T[id]??={})[k]=s.stat}));return T})}
+async function tsStand(){return tsGet('st'+season,async()=>{const s=await get(`/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`);const m={};(s.records||[]).forEach(r=>r.teamRecords.forEach(t=>m[t.team.id]={...t,divId:r.division?.id,n:r.teamRecords.length}));return m})}
+async function tsRosters(){return tsGet('ro'+season,async()=>{const ids=Object.keys(teams).map(Number),cur=season===curSeason;
+  const all=await Promise.all(ids.map(id=>get(`/teams/${id}/roster?rosterType=40Man${cur?'':'&season='+season}`).then(r=>r.roster||[]).catch(()=>null)));
+  const m={};ids.forEach((id,i)=>{if(all[i])m[id]=all[i]});return m})}
+/* farm ranking: the Trade finder's prospect value for every minor leaguer, top 15 per organization summed */
+async function tsFarm(){return tsGet('farm'+season,async()=>{
+  const lvs=[11,12,13,14,16];
+  const st=(g,sp)=>get(`/stats?stats=season&group=${g}&season=${season}&sportId=${sp}&playerPool=ALL&limit=10000`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[]);
+  const [aff,...L]=await Promise.all([get(`/teams?sportIds=${lvs.join(',')}&season=${season}`).then(r=>r.teams||[]).catch(()=>[]),
+    ...lvs.map(sp=>Promise.all([st('hitting',sp),st('pitching',sp),get(`/sports/${sp}/players?season=${season}`).then(r=>r.people||[]).catch(()=>[])]))]);
+  const parent={};aff.forEach(t=>parent[t.id]=t.parentOrgId);
+  const best={};
+  lvs.forEach((lv,i)=>{const [hs,ps,pp]=L[i],bio={};pp.forEach(p=>bio[p.id]=p);
+    const add=(s,isP)=>{const id=s.player?.id,b=bio[id],org=parent[s.team?.id];if(!id||!b||!org||!teams[org])return;
+      if((b.primaryPosition?.type==='Pitcher')!==isP)return;
+      if(b.mlbDebutDate&&+b.mlbDebutDate.slice(0,4)<season)return;
+      const n=isP?+s.stat.battersFaced||0:+s.stat.plateAppearances||0,c=best[id];
+      if(c&&(c.lv<lv||c.lv===lv&&c.n>=n))return;
+      best[id]={id,name:b.fullName,pos:b.primaryPosition?.abbreviation,age:b.currentAge,lv,isP,st:s.stat,org,n}};
+    hs.forEach(s=>add(s,false));ps.forEach(s=>add(s,true))});
+  const by={};for(const p of Object.values(best)){if(!p.age||p.age>27)continue;p.value=prospectValue(p);(by[p.org]??=[]).push(p)}
+  const score={};for(const id in teams){const l=(by[id]||[]).sort((a,b)=>b.value-a.value);score[id]=l.slice(0,15).reduce((a,p)=>a+p.value,0);by[id]=l}
+  const order=Object.keys(score).sort((a,b)=>score[b]-score[a]);const rank={};order.forEach((id,i)=>rank[id]=i+1);
+  return {rank,by}})}
+/* rank 1 = best of the 30 */
+function tsRank(vals,dir){const ids=Object.keys(vals).filter(id=>vals[id]!=null&&!isNaN(vals[id]));ids.sort((a,b)=>dir>0?vals[b]-vals[a]:vals[a]-vals[b]);const r={};ids.forEach((id,i)=>r[id]=i+1);return {r,n:ids.length,avg:ids.reduce((a,id)=>a+vals[id],0)/(ids.length||1)}}
+/* the current 40-man, run through the strength-tag engine and averaged by playing time */
+function tsRosterVals(D,RO){
+  const byId={};D.rows.forEach(r=>{if(r.lv===1)(byId[r.id]??=[]).push(r)});
+  const out={},who={};
+  for(const [tid,ro] of Object.entries(RO)){const pools={h:[],SP:[],RP:[]};
+    for(const x of ro)for(const r of byId[x.person.id]||[]){if(!r.mv)continue;if(r.kind==='h')pools.h.push(r);else pools[r.role==='SP'?'SP':'RP'].push(r)}
+    pools.P=[...pools.SP,...pools.RP];who[tid]=pools;
+    for(const a of TS_AREAS){const [k,pool]=a.r;let n=0,d=0;
+      for(const r of pools[pool]){const v=r.mv[k];if(v==null||isNaN(v))continue;const w=Math.min(r.pt||0,TS_CAP(r));n+=v*w;d+=w}
+      (out[a.k]??={})[tid]=d>0?n/d:NaN}}
+  return {vals:out,who};
+}
+/* WAR at each position from the players on each club's 40-man now */
+function tsPosWAR(L,RO){const idx={};[...L.H,...L.Pi].forEach(r=>(idx[r.id]??=[]).push(r));const sums={};
+  for(const [tid,ro] of Object.entries(RO)){const s=sums[tid]={};for(const x of ro)for(const r of idx[x.person.id]||[]){const b=bucketOf(r);if(BUCKETS.includes(b))s[b]=(s[b]||0)+(r.WAR||0)}}
+  return BUCKETS.map(b=>{const v={};for(const tid in sums)v[tid]=sums[tid][b]||0;const R=tsRank(v,1);return {b,w:v[teamId]||0,rank:R.r[teamId],n:R.n}})}
+const tsPill=(rank,n=30)=>rank?`<span class="ts-rk${rank<=5?' g':rank>n-5?' b':''}" title="${ordinal(rank)} of ${n}">${ordinal(rank)}</span>`:'<span class="note">—</span>';
+function tsFinder(text){const q=tagParse(text);for(const k of Object.keys(TQ))delete TQ[k];
+  Object.assign(TQ,{text,g:q.g,tags:[...q.tags],role:q.role||'any',pos:'any',hand:q.hand||'any',sal:q.sal??'',age:q.age??'',lvl:q.lvl||'1',club:q.club||'other',read:1});
+  store.set('tq',JSON.stringify(TQ));location.hash='tags'}
+function tsTrade(b){TF.need=b;TF.ai='';store.set('tf',JSON.stringify(TF));location.hash='trade'}
+let TSRUN=0;
+async function viewSummary(){
+  const run=++TSRUN,tid=teamId,tm=teams[tid],live=()=>run===TSRUN&&location.hash.slice(1)==='summary'&&teamId===tid;
+  loading(`Loading the ${tm?.name||'team'} summary…`);
+  const [S,T,RO]=await Promise.all([tsStand().catch(()=>({})),tsResults(),tsRosters(),ctLoad()]);
+  if(!live())return;
+  const st={season,S,T,RO,D:null,L:null,F:null,err:{}};
+  const draw=()=>{if(live())tsDraw(st)};draw();
+  tsFarm().then(F=>{st.F=F;draw()}).catch(()=>{st.err.farm=1;draw()});
+  try{const [D,L]=await Promise.all([tagData(),league().catch(()=>null)]);st.D=D;st.L=L}catch(e){st.err.tags=1}
+  draw();
+}
+function tsDraw(st){
+  const {S,T,RO,D,L,F}=st,tid=teamId,tm=teams[tid],me=S[tid],ro=RO[tid]||[];
+  /* ---------- status tiles ---------- */
+  const tile=(l,v,sm,cls='')=>`<div class="kpi${cls}"><span>${l}</span><b>${v}</b><small>${sm||'&nbsp;'}</small></div>`;
+  const off=!me||today.getMonth()>=9||today.getMonth()<3||season<curSeason;
+  const rd={};for(const id in S)rd[id]=S[id].runDifferential;const rdR=tsRank(rd,1);
+  let pyth='';if(me){const rs=+me.runsScored,ra=+me.runsAllowed,g=me.wins+me.losses;if(rs&&ra&&g){const x=Math.round(g*rs**1.83/(rs**1.83+ra**1.83));const d=me.wins-x;pyth=`Runs say ${x}-${g-x}${Math.abs(d)>=3?` (${d>0?'won '+d+' more':'won '+(-d)+' fewer'} than expected)`:''}`}}
+  const pct=me?+me.winningPercentage:NaN,status=isNaN(pct)?'':pct>=.53?'Contender':pct<=.47?'Likely seller':'Bubble team';
+  const PYr=PY(),taxY=TAXLINE[PYr]?PYr:Math.max(...Object.keys(TAXLINE).map(Number)),tax=TAXLINE[taxY];
+  const pays={};for(const id in teams)pays[id]=ctTeamPay(+id);const pay=pays[tid],payR=tsRank(pays,1);
+  const il=ro.filter(x=>/^D\d/.test(x.status?.code||''));
+  const tiles=[
+    tile(`${season} record`,me?`${me.wins}-${me.losses}`:'—',me?`${ordinal(+me.divisionRank)} in the ${esc(DIV[me.divId]||'division')}${me.gamesBack&&me.gamesBack!=='-'?', '+esc(me.gamesBack)+' GB':''}${me.clinchIndicator?' · made the playoffs':''}`:''),
+    tile('Run differential',me?(me.runDifferential>0?'+':'')+me.runDifferential:'—',me?`${ordinal(rdR.r[tid])} of 30${pyth?' · '+esc(pyth):''}`:''),
+    tile(`${PYr} payroll (tax)`,pay?$m(pay):'—',pay?`${ordinal(payR.r[tid])} of 30 · ${pay>tax?`<strong style="color:var(--hot)">${$m(pay-tax)} over</strong>`:`${$m(tax-pay)} under`} the $${tax}M tax line${taxY!==PYr?` (${taxY} line; ${PYr} not set yet)`:''}`:'Contracts file not loaded'),
+    tile('Farm system',F?ordinal(F.rank[tid])+' of 30':st.err.farm?'—':'<span class="spin"></span>',F?`Best: ${(F.by[tid]||[]).slice(0,2).map(p=>esc(p.name)+' ('+LVN[p.lv]+')').join(', ')||'—'}`:st.err.farm?'Couldn’t load minor-league stats':'Ranking all 30 farms…'),
+    tile('Injured list',il.length,il.length?il.slice(0,3).map(x=>esc(x.person.fullName)).join(', ')+(il.length>3?` +${il.length-3}`:''):(today.getMonth()>=9||today.getMonth()<2)?'Clubs clear the IL after the season':'Nobody on the IL'),
+    tile('40-man roster',ro.length,`${40-ro.length>0?40-ro.length+' open spot'+(40-ro.length===1?'':'s'):'Full'}`)].join('');
+  /* ---------- every area, ranked ---------- */
+  const RV=D?tsRosterVals(D,RO):null;
+  const rows=TS_AREAS.map(a=>{const o={a};
+    if(a.res){const v={};for(const id in T)v[id]=a.res[0](T[id]);const R=tsRank(v,a.res[1]);o.res={v:v[tid],rank:R.r[tid],n:R.n,avg:R.avg}}
+    if(RV){const R=tsRank(RV.vals[a.k],TS_LOWBEST.has(a.r[0])?-1:1);o.ro={v:RV.vals[a.k][tid],rank:R.r[tid],n:R.n,avg:R.avg}}
+    o.main=o.ro?.rank?o.ro:o.res;return o});
+  const S5=rows.filter(o=>o.main?.rank&&o.main.rank<=5).sort((x,y)=>x.main.rank-y.main.rank);
+  const W5=rows.filter(o=>o.main?.rank&&o.main.rank>o.main.n-5).sort((x,y)=>y.main.rank-x.main.rank);
+  /* always show at least three things to work on: below-average areas fill in when nothing is bottom-5 */
+  if(W5.length<3)W5.push(...rows.filter(o=>o.main?.rank&&o.main.rank<=o.main.n-5&&o.main.rank>o.main.n/2).sort((x,y)=>y.main.rank-x.main.rank).slice(0,3-W5.length).map(o=>({...o,soft:1})));
+  const SMAX=6;
+  const who=(o)=>{if(!RV)return '';const pools=RV.who[tid];const k=o.a.r[0],list=(pools[o.a.r[1]]||[]).filter(r=>r.tags.some(t=>t.k===k)).sort((x,y)=>(y.pt||0)-(x.pt||0)).slice(0,3);
+    return list.length?`<div class="note">Led by ${list.map(r=>`<button class="pl" data-pid="${r.id}">${esc(r.name)}</button>`).join(', ')}</div>`:''};
+  const fmtV=(o,src)=>src==='ro'?o.a.r[2](o.ro.v):o.a.res[2](o.res.v);
+  const line=(o,good)=>{const src=o.main===o.ro?'ro':'res',m=o.main,lbl=good?o.a.good:o.a.bad;
+    const other=src==='ro'&&o.res?.rank?` · ${season}: ${esc(o.a.res[2](o.res.v))}, ${ordinal(o.res.rank)}`:'';
+    return `<li><div class="ts-h">${tsPill(m.rank,m.n)} <b>${esc(good&&m.rank<=2&&o.a.k==='pen'?'Elite bullpen':o.soft?o.a.label+': below average':lbl)}</b></div><div class="note">${esc(o.a.label)}: ${esc(fmtV(o,src))} (${ordinal(m.rank)} of ${m.n}${src==='ro'?', roster now':', '+season})${other}</div>${good?who(o):''}</li>`};
+  const pos=L?tsPosWAR(L,RO):null;
+  const thinPos=pos?pos.filter(p=>p.rank&&p.rank>=p.n-5).sort((a,b)=>b.rank-a.rank):[];
+  /* bottom line */
+  const nm=a=>a.slice(0,2).map(o=>o.a.good.toLowerCase());
+  const bl=[status&&`${off&&me?`Last season (${me.wins}-${me.losses}) it was a `:'A '}${status.toLowerCase()}`,
+    S5.length?`best at: ${S5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:'',
+    W5.length?`weakest at: ${W5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:''].filter(Boolean);
+  const needs=[...W5.slice(0,SMAX-Math.min(2,thinPos.length)).map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
+    ...thinPos.slice(0,W5.length>=SMAX?2:3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${TS_POSW[p.b]||'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${season}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
+  const card=(o)=>{const c=(x,src)=>x?.rank?`${esc(src==='ro'?o.a.r[2](x.v):o.a.res[2](x.v))} ${tsPill(x.rank,x.n)}`:'<span class="note">—</span>';
+    return `<tr><td class="l">${esc(o.a.label)}</td><td>${RV?c(o.ro,'ro'):'<span class="note">…</span>'}</td><td>${c(o.res,'res')}</td></tr>`};
+  const groups=[...new Set(TS_AREAS.map(a=>a.g))];
+  const pending=!D&&!st.err.tags;
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} team summary</h2><div class="note">Where the club stands and what it does well or badly, each ranked against all 30 clubs</div></div></div>
+  <div class="kpis k6">${tiles}</div>
+  ${bl.length?`<p class="ts-bl"><b>Bottom line:</b> ${esc(bl.join('; '))}.</p>`:''}
+  ${pending?`<div class="empty"><span class="spin"></span>Working out strengths and weaknesses from every player’s last three seasons (takes a few seconds the first time)…</div>`:''}
+  ${st.err.tags?`<div class="estnote">The player stats behind roster strengths didn’t load, so the verdicts below use ${season} team results only.</div>`:''}
+  ${pending?'':`<div class="ts-grid">
+    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
+    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.slice(0,SMAX).map(o=>line(o,false)).join('')}</ul>${W5.length>SMAX?`<p class="note">+${W5.length-SMAX} more bottom-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing below the league middle.</p>'}</section>
+  </div>
+  <h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No clear holes.</p>'}`}
+  ${tid===115?'<p class="note"><b>Coors Field:</b> the Rockies’ raw numbers (runs, OPS, ERA) are pushed up by their mile-high park. wRC+ is park-adjusted; the rest are not, so read Colorado’s ranks with that in mind.</p>':''}
+  <h3>Report card</h3><p class="note">Rank out of 30 (green = top 5, red = bottom 5). <b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${season} results</b> = what the team actually did.</p>
+  <div class="scroll"><table class="d ts-rc"><thead><tr><th class="l">Area</th><th>Roster now</th><th>${season} results</th></tr></thead><tbody>
+  ${groups.map(g=>`<tr class="ts-g"><td class="l" colspan="3">${esc(g)}</td></tr>`+rows.filter(o=>o.a.g===g).map(card).join('')).join('')}</tbody></table></div>
+  <p class="note">Strengths and weaknesses use the roster-now rank when there is one. Playoff odds aren’t in MLB’s free data. Farm rank adds up the Trade finder’s prospect values (level, age for level, stats) for each organization’s best 15 prospects; it is a stats-based estimate, not a scouting ranking. Payroll is the luxury-tax figure from the contracts file${ctAsOf()?' (as of '+esc(ctAsOf())+')':''}.</p>`;
+  main.querySelectorAll('[data-tsf]').forEach(b=>b.onclick=()=>tsFinder(b.dataset.tsf));
+  main.querySelectorAll('[data-tst]').forEach(b=>b.onclick=()=>tsTrade(b.dataset.tst));
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags,summary:viewSummary};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
