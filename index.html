@@ -420,22 +420,35 @@ const MF='stats,splits,stat,age,plateAppearances,avg,obp,slg,ops,homeRuns,stolen
 const milbPool=()=>mcache('mpool',async()=>{
   const mt=await milbTeams();
   const reqs=MILB_SP.flatMap(sp=>['hitting','pitching'].map(gr=>get(`/stats?stats=season&group=${gr}&sportId=${sp}&season=${season}&playerPool=ALL&limit=6000&hydrate=person&fields=${MF}`).then(r=>({sp,gr,sp_:r.stats?.[0]?.splits||[]})).catch(()=>({sp,gr,sp_:[]}))));
+  /* players who used up their rookie status in the majors this season (130 at-bats or 50 innings) are no longer prospects */
+  const mlbF='stats,splits,stat,atBats,inningsPitched,player,id';
+  const grad=new Set();
+  for(const gr of ['hitting','pitching'])try{const r=await get(`/stats?stats=season&group=${gr}&sportId=1&season=${season}&playerPool=ALL&limit=2000&fields=${mlbF}`);
+    for(const s of r.stats?.[0]?.splits||[])if((s.stat?.atBats||0)>=130||ip(s.stat?.inningsPitched)>=50)grad.add(s.player?.id)}catch(e){}
   const best={};
   for(const {sp,gr,sp_} of await Promise.all(reqs))for(const s of sp_){
     const pl=s.player,club=mt[s.team?.id];if(!pl||!club)continue;
     const isP=pl.primaryPosition?.type==='Pitcher';if(isP!==(gr==='pitching'))continue;
-    if(pl.mlbDebutDate&&+pl.mlbDebutDate.slice(0,4)<season)continue;
+    if(pl.mlbDebutDate&&+pl.mlbDebutDate.slice(0,4)<season||grad.has(pl.id))continue;
     const age=s.stat?.age;if(!age||age>27)continue;
     if(best[pl.id]&&best[pl.id].lv<=sp)continue;
     best[pl.id]={id:pl.id,name:pl.fullName,pos:pl.primaryPosition?.abbreviation||'',age,lv:sp,isP,st:s.stat,org:club.org,club:club.name,bats:pl.batSide?.code,throws:pl.pitchHand?.code}}
-  const out=Object.values(best).map(p=>{p.value=prospectValue(p);return p}).sort((a,b)=>b.value-a.value);
+  const out=Object.values(best).map(p=>{p.value=prospectValue(p);p.rs=prospectRank(p);return p}).sort((a,b)=>b.rs-a.rs);
+  /* estimated future grade (FV) from where he ranks among every prospect in baseball: about 15 are 70s, the top 100 or so are 60+, a typical club has 6 to 10 at 55+ */
+  out.forEach((p,i)=>p.fv=i<15?70:i<45?65:i<110?60:i<260?55:i<520?50:i<900?45:40);
   return out});
+/* ranking score for the farm tab: the Trade finder's prospect value, with older players and relievers marked down, since clubs and scouts value youth and starting pitchers more */
+function prospectRank(p){const s=p.st||{};
+  const agePen=p.age>=27?.55:p.age>=26?.7:p.age>=25?.85:1;
+  const rel=p.isP&&(s.gamesPlayed||0)>=8&&(s.gamesStarted||0)<(s.gamesPlayed||0)/2?.7:1;
+  return p.value*agePen*rel}
 /* estimated 20-80 grades for a prospect, from the Scouting tab's method; null when he hasn't played enough to grade */
 function farmGrade(p){
-  const s=p.st;if(!s||(p.isP?(s.battersFaced||0)<60:(s.plateAppearances||0)<60))return null;
-  if(p._g!==undefined)return p._g;
+  const s=p.st||{};if(p._g!==undefined)return p._g;
+  const sp=p.isP&&(s.gamesStarted||0)>=(s.gamesPlayed||1)/2,role=roleOf(p.fv,p.isP?(sp?ROLE_S:ROLE_R):ROLE_H);
+  if(p.isP?(s.battersFaced||0)<60:(s.plateAppearances||0)<60)return p._g={tools:null,ovr:p.fv,role};
   const r=scoutReport({fullName:p.name,primaryPosition:{abbreviation:p.pos},batSide:{code:p.bats},pitchHand:{code:p.throws},currentAge:p.age},{stat:{...s,age:p.age},sport:{id:p.lv},group:p.isP?'pitching':'hitting',season},null);
-  return p._g=r;
+  return p._g={tools:r.tools,ovr:p.fv,role};
 }
 const SHORT={'Hit (contact)':'Contact','Plate discipline':'Discipline','Overall bat':'Overall bat','Run prevention':'Run prevention','Limits homers':'Limits homers','Miss bats':'Misses bats'};
 const toolChip=([n,g])=>`<span class="chip" style="border-color:${gradeColor(g)}">${esc(SHORT[n]||n)} <b>${g}</b></span>`;
@@ -443,7 +456,7 @@ const TOPN=15;
 function orgSummary(pool){
   const by={};for(const p of pool)(by[p.org]||(by[p.org]=[])).push(p);
   return Object.keys(teams).map(Number).map(id=>{const ps=(by[id]||[]).slice(0,TOPN);
-    const score=ps.reduce((a,p)=>a+p.value,0),g55=(by[id]||[]).filter(p=>(farmGrade(p)?.ovr||0)>=55).length;
+    const score=ps.reduce((a,p)=>a+p.rs,0),g55=(by[id]||[]).filter(p=>p.fv>=55).length;
     const young=ps.length?ps.reduce((a,p)=>a+(TYP[p.lv]-p.age),0)/ps.length:0;
     return {id,score,g55,young,top:ps[0]||null,n:(by[id]||[]).length}}).sort((a,b)=>b.score-a.score).map((o,i)=>({...o,rank:i+1}));
 }
@@ -502,21 +515,21 @@ async function farmPros(body){
     <div class="kpi"><span>Top prospect</span><b style="font-size:24px">${mine[0]?esc(mine[0].name):'—'}</b><small>${mine[0]?esc(mine[0].pos)+', '+mine[0].age+', '+esc(LEVEL[mine[0].lv]):''}</small></div>
     <div class="kpi"><span>Top 30 mix</span><b>${hits} / ${arms}</b><small>hitters / pitchers</small></div></div>
   <h3>Top ${mine.length} prospects</h3>
-  <p class="note">Players 27 and under who hadn’t played in the majors before ${season}, ranked by prospect value (level reached × how well he played × how young he is for that level; the same number the Trade finder uses to build offers). Click a name for the full scouting report and stats.</p>
-  ${mine.length?`<div class="scroll"><table class="d"><thead><tr>${['#','Player','Pos','Age','Level','Est. grade','Projects as','Strengths','Concerns',`${season} line`,'Value'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,6,7,8,9].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
-  ${graded.map(({p,g},i)=>{const str=g?g.tools.filter(t=>t[1]>=60):[],wk=g?g.tools.filter(t=>t[1]<=40):[];
+  <p class="note">Players 27 and under who are still prospects (no big-league games before ${season}, and not past MLB’s rookie limits of 130 at-bats or 50 innings), ranked by score: level reached × how well he played × how young he is for that level, with players 25 and older and relievers marked down because they have less room to grow. Click a name for the full scouting report and stats.</p>
+  ${mine.length?`<div class="scroll"><table class="d"><thead><tr>${['#','Player','Pos','Age','Level','Est. grade','Projects as','Strengths','Concerns',`${season} line`,'Score'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,6,7,8,9].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${graded.map(({p,g},i)=>{const T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
     return `<tr><td>${i+1}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button><br><span class="note">${esc(p.club)}</span></td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
-    <td>${g?`<b style="color:${gradeColor(g.ovr)}">${g.ovr}</b>`:'<span class="note">too few games</span>'}</td><td class="l">${g?esc(g.role.replace(/^an? /,'')):''}</td>
-    <td class="l">${str.length?str.map(toolChip).join(''):g?'<span class="note">no standout tool yet</span>':''}</td><td class="l">${wk.length?wk.map(toolChip).join(''):g?'<span class="note">none glaring</span>':''}</td>
-    <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.value,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
-  <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) aren’t graded.</p>`;
+    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
+    <td class="l">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
+    <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.rs,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
+  <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player’s score ranks among every prospect in baseball: about the top 15 get 70, the top 110 get 60 or better, and the top 260 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
 }
 async function farmCmp(body){
   body.innerHTML='<div class="empty"><span class="spin"></span>Loading all 30 farm systems (every minor leaguer’s season, standings and playoffs)…</div>';
   const [pool,mt,S,P]=await Promise.all([milbPool(),milbTeams(),milbStand(),milbPlayoffs()]);
   const OS=orgSummary(pool),O=orgRecords(mt,S,P),me=OS.find(o=>o.id===teamId);
   const mx=Math.max(...OS.map(o=>o.score))||1;
-  body.innerHTML=`<div class="estnote"><b>The farm score is an estimate.</b> It adds up the prospect value of each club’s best ${TOPN} prospects (level reached × how well they played × how young they are for the level), from ${season} minor league stats. It is GM Desk’s own measure, not MLB Pipeline’s or any other publication’s ranking. Records and playoff results are MLB’s official results.</div>
+  body.innerHTML=`<div class="estnote"><b>The farm score is an estimate.</b> It adds up the scores of each club’s best ${TOPN} prospects (level reached × how well they played × how young they are for the level, as on the Top prospects tab), from ${season} minor league stats. It is GM Desk’s own measure, not MLB Pipeline’s or any other publication’s ranking. Records and playoff results are MLB’s official results.</div>
   ${me?`<p>The <b>${esc(teams[teamId]?.name||'')}</b> rank <b>${ordinal(me.rank)}</b> of 30 by farm score${O[teamId]?`, and their affiliates had the <b>${ordinal(O[teamId].rank)}</b>-best combined record (${O[teamId].w}-${O[teamId].l})`:''}.</p>`:''}
   <div class="scroll"><table class="d"><thead><tr>${['Rank','Club','Farm score','Graded 55+','Top prospect','Younger than level','Affiliates W-L','Pct','Playoff teams','Titles'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
   ${OS.map(o=>{const r=O[o.id]||{w:0,l:0,pct:0,po:0,titles:0,n:0},t=o.top;
@@ -525,7 +538,7 @@ async function farmCmp(body){
     <td>${o.g55}</td><td class="l">${t?`<button class="pl" data-pid="${t.id}">${esc(t.name)}</button> <span class="note">${esc(t.pos)}, ${t.age}, ${esc(LVN[t.lv])}</span>`:'—'}</td>
     <td>${(o.young>0?'+':'')+fmt(o.young,1)} yrs</td><td>${r.w}-${r.l}</td><td>${pctS(r.pct)}</td><td>${r.po} of ${r.n}</td><td>${r.titles||''}</td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="note"><b>Graded 55+</b> counts prospects whose estimated overall grade is 55 or better. <b>Younger than level</b> is how many years younger than a typical player at the same level the top ${TOPN} are, on average (higher is better: young players doing well at a high level are the best bets). Click a column to sort, or a club to open its farm system. Players are counted with the club they played for most recently in ${season}, so offseason trades aren’t reflected.</p>`;
+  <p class="note"><b>Graded 55+</b> counts prospects whose estimated overall grade is 55 or better (likely future regulars or mid-rotation starters). <b>Younger than level</b> is how many years younger than a typical player at the same level the top ${TOPN} are, on average (higher is better: young players doing well at a high level are the best bets). Click a column to sort, or a club to open its farm system. Players are counted with the club they played for most recently in ${season}, so offseason trades aren’t reflected.</p>`;
   body.querySelectorAll('[data-fteam]').forEach(b=>b.onclick=e=>{e.stopPropagation();setTeam(+b.dataset.fteam);FS.view='pros';store.set('farmView','pros');viewFarm().catch(fail)});
 }
 async function farmRosters(body){
