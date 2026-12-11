@@ -3553,7 +3553,7 @@ function tsDraw(st){
   const tiles=[
     tile(`${season} record`,me?`${me.wins}-${me.losses}`:'—',me?`${ordinal(+me.divisionRank)} in the ${esc(DIV[me.divId]||'division')}${me.gamesBack&&me.gamesBack!=='-'?', '+esc(me.gamesBack)+' GB':''}${me.clinchIndicator?' · made the playoffs':''}`:''),
     tile('Run differential',me?(me.runDifferential>0?'+':'')+me.runDifferential:'—',me?`${ordinal(rdR.r[tid])} of 30${pyth?' · '+esc(pyth):''}`:''),
-    tile(`${PYr} payroll (tax)`,pay?$m(pay):'—',pay?`${ordinal(payR.r[tid])} of 30 · ${pay>tax?`<b style="color:var(--hot)">${$m(pay-tax)} over</b>`:`${$m(tax-pay)} under`} the $${tax}M tax line${taxY!==PYr?` (${taxY} line; ${PYr} not set yet)`:''}`:'Contracts file not loaded'),
+    tile(`${PYr} payroll (tax)`,pay?$m(pay):'—',pay?`${ordinal(payR.r[tid])} of 30 · ${pay>tax?`<strong style="color:var(--hot)">${$m(pay-tax)} over</strong>`:`${$m(tax-pay)} under`} the $${tax}M tax line${taxY!==PYr?` (${taxY} line; ${PYr} not set yet)`:''}`:'Contracts file not loaded'),
     tile('Farm system',F?ordinal(F.rank[tid])+' of 30':st.err.farm?'—':'<span class="spin"></span>',F?`Best: ${(F.by[tid]||[]).slice(0,2).map(p=>esc(p.name)+' ('+LVN[p.lv]+')').join(', ')||'—'}`:st.err.farm?'Couldn’t load minor-league stats':'Ranking all 30 farms…'),
     tile('Injured list',il.length,il.length?il.slice(0,3).map(x=>esc(x.person.fullName)).join(', ')+(il.length>3?` +${il.length-3}`:''):(today.getMonth()>=9||today.getMonth()<2)?'Clubs clear the IL after the season':'Nobody on the IL'),
     tile('40-man roster',ro.length,`${40-ro.length>0?40-ro.length+' open spot'+(40-ro.length===1?'':'s'):'Full'}`)].join('');
