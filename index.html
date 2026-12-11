@@ -3395,12 +3395,15 @@ function tsDraw(st){
     o.main=o.ro?.rank?o.ro:o.res;return o});
   const S5=rows.filter(o=>o.main?.rank&&o.main.rank<=5).sort((x,y)=>x.main.rank-y.main.rank);
   const W5=rows.filter(o=>o.main?.rank&&o.main.rank>o.main.n-5).sort((x,y)=>y.main.rank-x.main.rank);
+  /* always show at least three things to work on: below-average areas fill in when nothing is bottom-5 */
+  if(W5.length<3)W5.push(...rows.filter(o=>o.main?.rank&&o.main.rank<=o.main.n-5&&o.main.rank>o.main.n/2).sort((x,y)=>y.main.rank-x.main.rank).slice(0,3-W5.length).map(o=>({...o,soft:1})));
+  const SMAX=6;
   const who=(o)=>{if(!RV)return '';const pools=RV.who[tid];const k=o.a.r[0],list=(pools[o.a.r[1]]||[]).filter(r=>r.tags.some(t=>t.k===k)).sort((x,y)=>(y.pt||0)-(x.pt||0)).slice(0,3);
     return list.length?`<div class="note">Led by ${list.map(r=>`<button class="pl" data-pid="${r.id}">${esc(r.name)}</button>`).join(', ')}</div>`:''};
   const fmtV=(o,src)=>src==='ro'?o.a.r[2](o.ro.v):o.a.res[2](o.res.v);
   const line=(o,good)=>{const src=o.main===o.ro?'ro':'res',m=o.main,lbl=good?o.a.good:o.a.bad;
     const other=src==='ro'&&o.res?.rank?` · ${season}: ${esc(o.a.res[2](o.res.v))}, ${ordinal(o.res.rank)}`:'';
-    return `<li><div class="ts-h">${tsPill(m.rank,m.n)} <b>${esc(good&&m.rank<=2&&o.a.k==='pen'?'Elite bullpen':lbl)}</b></div><div class="note">${esc(o.a.label)}: ${esc(fmtV(o,src))} (${ordinal(m.rank)} of ${m.n}${src==='ro'?', roster now':', '+season})${other}</div>${good?who(o):''}</li>`};
+    return `<li><div class="ts-h">${tsPill(m.rank,m.n)} <b>${esc(good&&m.rank<=2&&o.a.k==='pen'?'Elite bullpen':o.soft?o.a.label+': below average':lbl)}</b></div><div class="note">${esc(o.a.label)}: ${esc(fmtV(o,src))} (${ordinal(m.rank)} of ${m.n}${src==='ro'?', roster now':', '+season})${other}</div>${good?who(o):''}</li>`};
   const pos=L?tsPosWAR(L,RO):null;
   const thinPos=pos?pos.filter(p=>p.rank&&p.rank>=p.n-5).sort((a,b)=>b.rank-a.rank):[];
   /* bottom line */
@@ -3408,7 +3411,7 @@ function tsDraw(st){
   const bl=[status&&`${off&&me?`Last season (${me.wins}-${me.losses}) it was a `:'A '}${status.toLowerCase()}`,
     S5.length?`best at: ${S5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:'',
     W5.length?`weakest at: ${W5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:''].filter(Boolean);
-  const needs=[...W5.map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
+  const needs=[...W5.map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
     ...thinPos.slice(0,3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${p.b==='SP'?'a starter':p.b==='RP'?'a reliever':'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${season}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
   const card=(o)=>{const c=(x,src)=>x?.rank?`${esc(src==='ro'?o.a.r[2](x.v):o.a.res[2](x.v))} ${tsPill(x.rank,x.n)}`:'<span class="note">—</span>';
     return `<tr><td class="l">${esc(o.a.label)}</td><td>${RV?c(o.ro,'ro'):'<span class="note">…</span>'}</td><td>${c(o.res,'res')}</td></tr>`};
@@ -3420,10 +3423,10 @@ function tsDraw(st){
   ${pending?`<div class="empty"><span class="spin"></span>Working out strengths and weaknesses from every player’s last three seasons (takes a few seconds the first time)…</div>`:''}
   ${st.err.tags?`<div class="estnote">The player stats behind roster strengths didn’t load, so the verdicts below use ${season} team results only.</div>`:''}
   ${pending?'':`<div class="ts-grid">
-    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`<ul class="ts-list">${S5.map(o=>line(o,true)).join('')}</ul>`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
-    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`<ul class="ts-list">${W5.map(o=>line(o,false)).join('')}</ul>`:'<p class="note">Nothing in the bottom 5 of the league.</p>'}</section>
+    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
+    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.map(o=>line(o,false)).join('')}</ul>`:'<p class="note">Nothing below the league middle.</p>'}</section>
   </div>
-  <h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No glaring holes: nothing ranks in the bottom 5.</p>'}`}
+  <h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No clear holes.</p>'}`}
   <h3>Report card</h3><p class="note">Rank out of 30 (green = top 5, red = bottom 5). <b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${season} results</b> = what the team actually did.</p>
   <div class="scroll"><table class="d ts-rc"><thead><tr><th class="l">Area</th><th>Roster now</th><th>${season} results</th></tr></thead><tbody>
   ${groups.map(g=>`<tr class="ts-g"><td class="l" colspan="3">${esc(g)}</td></tr>`+rows.filter(o=>o.a.g===g).map(card).join('')).join('')}</tbody></table></div>
