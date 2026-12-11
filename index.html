@@ -191,7 +191,7 @@ ul.news{list-style:none;padding:0;margin:0}ul.news li{padding:8px 0;border-botto
     </div>
   </div>
   <nav id="nav">
-    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
+    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#draft">Draft Room</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -2349,9 +2349,300 @@ async function viewDesk(quiet){
     if(document.activeElement?.id==='dnote')return;viewDesk(true).catch(()=>{})},live?30000:120000);
 }
 
+/* ---------- Draft Room ----------
+   Three ways clubs add young players: the amateur (Rule 4 / First-Year Player) Draft, the Rule 5 Draft, and international signings.
+   Real data from MLB's Stats API: /draft/{year} (every pick, school, slot value, bonus, scouting blurb), /draft/prospects/{year},
+   transactions (Rule 5 picks: typeCode R5 = major league phase, R5M = minor league phase, RTN = returned; SFA/SGN = signings),
+   rosters (fullRoster = everyone in the organization, 40Man) and people (birth date, draft year, first contract).
+   Estimates, labelled on screen: next year's draft order and lottery odds, and which of your players are Rule 5 eligible. */
+const DRS={tab:store.get('drTab')||'over',year:null,type:'all',mine:false,rd:'all',q:'',r5y:null,r5mine:false,iy:null};
+const DRC={};
+const drGet=(k,f)=>DRC[k]||(DRC[k]=f().catch(e=>{delete DRC[k];throw e}));
+const DRSRC={r4:['MLB.com: Draft rules','https://www.mlb.com/glossary/transactions/rule-4-draft'],
+  cba:['MLB.com: Draft changes in the 2022 labor deal','https://www.mlb.com/news/draft-rule-changes-with-new-cba'],
+  lot:['MLB.com: 2023 lottery odds','https://www.mlb.com/news/2023-mlb-draft-lottery-odds'],
+  lot25:['MLB.com: 2025 lottery','https://www.mlb.com/news/2025-mlb-draft-lottery-odds'],
+  r5:['MLB.com: Rule 5 Draft','https://www.mlb.com/glossary/transactions/rule-5-draft'],
+  r5m:['MLB.com: 2026 minor league phase','https://www.mlb.com/redsox/news/rule-5-draft-2026-minor-league-phase-preview'],
+  r5p:['MLB Trade Rumors: major league phase postponed','https://www.mlbtraderumors.com/2026/12/rule-5-draft-postponed-indefinitely.html'],
+  intl:['MLB.com: International signing rules','https://www.mlb.com/glossary/transactions/international-amateur-free-agency-bonus-pool-money'],
+  pools:['Baseball America: 2026 bonus pools','https://www.baseballamerica.com/stories/2026-international-signing-bonus-pools-for-each-mlb-team/']};
+const drSrc=ks=>ks.map(k=>DRSRC[k]).filter(Boolean).map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ');
+const drMoney=v=>v==null||isNaN(v)?'':v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1e3)+'K';
+const drFoc=t=>(typeof FOC!=='undefined'?FOC:[]).find(x=>x.t===t);
+const drPill=x=>x?`<span class="cal-s s-${esc(x.s)}">${esc(CSTAT[x.s]||'')}</span>`:'';
+const drDate=s=>s?parseYmd(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+/* how the school class codes read in plain English */
+const DRCLS={SR:'senior',JR:'junior',SO:'sophomore',FR:'freshman','5S':'5th-year senior',GR:'grad student',J1:'1st year',J2:'2nd year',J3:'3rd year'};
+function drKind(c){const [a,b]=String(c||'').split(' ');const k=a==='HS'?'hs':a==='4YR'?'col':a==='JC'?'jc':'oth';
+  return {k,label:{hs:'High school',col:'4-year college',jc:'Junior college',oth:'Other / not in school'}[k],short:{hs:'HS',col:'College',jc:'Junior college',oth:'Other'}[k],cls:DRCLS[b]||b||''}}
+function drRound(r){if(/^\d+$/.test(r))return ordinal(+r)+' round';
+  const M={PPI:'Prospect bonus','CB-A':'Comp. balance A','CB-B':'Comp. balance B'};if(M[r])return M[r];
+  let m=r.match(/^SUP-?(\d+)$/);if(m)return 'Supp. '+ordinal(+m[1]);m=r.match(/^(\d+)C$/);if(m)return 'Comp. after '+ordinal(+m[1]);return r}
+const drAge=(birth,on)=>{if(!birth)return null;const b=parseYmd(birth),d=parseYmd(on);return (d-b)/(365.25*864e5)};
+
+/* ----- next draft order (estimate) ----- */
+/* Lottery odds for the 18 clubs that miss the postseason, worst record first (MLB's published odds under the 2022-26 labor deal).
+   The lottery picks the top 6; the rest of the 18 follow by worst record; the 12 postseason clubs pick 19-30 by how far they went. */
+const LOTODDS=[16.5,16.5,16.5,13.2,10,7.5,5.5,3.9,2.7,1.8,1.4,1.1,.9,.8,.6,.5,.4,.2];
+async function drOrder(S){
+  return drGet('order'+S,async()=>{
+    const [st,ps]=await Promise.all([get(`/standings?leagueId=103,104&season=${S}&standingsTypes=regularSeason`),get(`/schedule?sportId=1&season=${S}&gameType=F,D,L,W`).catch(()=>({}))]);
+    const recs=(st.records||[]).flatMap(r=>r.teamRecords).map(t=>({id:t.team.id,w:t.wins,l:t.losses,pct:+t.winningPercentage||0}));
+    const RK={F:1,D:2,L:3,W:4},deep={},wsWins={};
+    for(const d of ps.dates||[])for(const g of d.games){if(g.status?.abstractGameState!=='Final')continue;
+      for(const sd of ['away','home']){const id=g.teams[sd].team.id;deep[id]=Math.max(deep[id]||0,RK[g.gameType]||0);if(g.gameType==='W'&&g.teams[sd].isWinner)wsWins[id]=(wsWins[id]||0)+1}}
+    const champ=Object.entries(wsWins).find(([,n])=>n>=4)?.[0];
+    const done=!!champ;
+    const byPct=(a,b)=>a.pct-b.pct;
+    const out=done?recs.filter(r=>!deep[r.id]).sort(byPct):recs.slice().sort(byPct).slice(0,18);
+    const ins=done?recs.filter(r=>deep[r.id]).sort((a,b)=>(+(a.id==champ)-+(b.id==champ))||deep[a.id]-deep[b.id]||byPct(a,b)):recs.slice().sort(byPct).slice(18);
+    /* simulate the lottery 20,000 times */
+    const n=out.length,odds=out.map((_,i)=>LOTODDS[i]||0),N=20000,first=Array(n).fill(0),top6=Array(n).fill(0),sum=Array(n).fill(0),cnt=out.map(()=>({}));
+    for(let s=0;s<N;s++){const left=out.map((_,i)=>i),got=[];
+      for(let k=0;k<6&&left.length;k++){const tot=left.reduce((a,i)=>a+odds[i],0);let x=Math.random()*tot,j=0;for(;j<left.length-1;j++){x-=odds[left[j]];if(x<=0)break}got.push(left.splice(j,1)[0])}
+      const order=[...got,...left];order.forEach((i,p)=>{if(p===0)first[i]++;if(p<6)top6[i]++;sum[i]+=p+1;cnt[i][p+1]=(cnt[i][p+1]||0)+1})}
+    const rows=out.map((r,i)=>({...r,base:i+1,lot:true,p1:100*first[i]/N,p6:100*top6[i]/N,exp:sum[i]/N,worst:+Object.keys(cnt[i]).reduce((a,b)=>Math.max(a,+b),0)}))
+      .concat(ins.map((r,i)=>({...r,base:n+i+1,lot:false,exp:n+i+1,worst:n+i+1,round:deep[r.id]})));
+    return {S,done,rows};
+  });
+}
+
+/* ----- Rule 5 eligibility (estimate) ----- */
+/* Signed at 18 or younger (age on the June 5 before signing): protected for 4 Rule 5 Drafts, exposed in the 5th.
+   Signed at 19 or older: exposed in the 4th. A contract signed after the December draft starts counting the next year. */
+function r5Clock(p){
+  const tx=(p.transactions||[]).filter(t=>(t.typeCode==='SGN'||t.typeCode==='SFA')&&teams[t.toTeam?.id]).sort((a,b)=>a.date.localeCompare(b.date));
+  let sd=tx[0]?.date||null,how='';
+  if(p.draftYear){const t=tx.find(t=>t.typeCode==='SGN'&&+t.date.slice(0,4)>=p.draftYear);sd=t?t.date:`${p.draftYear}-07-20`}
+  if(!sd)return null;
+  const y=+sd.slice(0,4),j5=(+sd.slice(5,7)<6||(+sd.slice(5,7)===6&&+sd.slice(8)<5))?`${y-1}-06-05`:`${y}-06-05`;
+  const age=Math.floor(drAge(p.birthDate,j5)??20);
+  const start=sd.slice(5)>='12-10'?y+1:y;
+  how=p.draftYear?`Drafted ${p.draftYear}`:(['USA','Canada','Puerto Rico'].includes(p.birthCountry)?`Signed ${y} (free agent)`:`Signed ${y} (international)`);
+  return {sd,age,how,first:start+(age<=18?4:3)};
+}
+async function r5Org(tid){
+  return drGet('r5org'+tid,async()=>{
+    const [full,forty,aff]=await Promise.all([get(`/teams/${tid}/roster?rosterType=fullRoster&season=${curSeason}`),get(`/teams/${tid}/roster?rosterType=40Man&season=${curSeason}`),get(`/teams/affiliates?teamIds=${tid}&season=${curSeason}`).catch(()=>({teams:[]}))]);
+    const on40=new Set((forty.roster||[]).map(r=>r.person.id)),lv={};(aff.teams||[]).forEach(t=>lv[t.id]=LEVEL[t.sport?.id]||'');
+    const pos={};(full.roster||[]).forEach(r=>pos[r.person.id]=r.position?.abbreviation||'');
+    const ids=(full.roster||[]).map(r=>r.person.id).filter(id=>!on40.has(id));
+    const people=[];for(let i=0;i<ids.length;i+=80){const r=await get(`/people?personIds=${ids.slice(i,i+80).join(',')}&hydrate=transactions,currentTeam`);people.push(...(r.people||[]))}
+    const out=people.map(p=>{const c=r5Clock(p);const ct=p.currentTeam||{};return {id:p.id,name:p.fullName,pos:pos[p.id]||p.primaryPosition?.abbreviation||'',age:p.currentAge,
+      team:ct.name||'',lv:lv[ct.id]||(ct.id===tid?'MLB club':''),debut:p.mlbDebutDate,c:c}});
+    return {n40:on40.size,list:out};
+  });
+}
+
+/* ----- Rule 5 results for a December ----- */
+async function r5Year(y){
+  return drGet('r5y'+y,async()=>{
+    const t=await get(`/transactions?startDate=${y}-12-01&endDate=${y}-12-20`);
+    const sel=(t.transactions||[]).filter(x=>x.typeCode==='R5'||x.typeCode==='R5M');
+    const mlb=sel.filter(x=>x.typeCode==='R5'),fate={};
+    if(mlb.length){const r=await get(`/people?personIds=${mlb.map(x=>x.person.id).join(',')}&hydrate=transactions`);
+      for(const p of r.people||[]){const back=(p.transactions||[]).find(x=>x.typeCode==='RTN'&&x.date>`${y}-12-01`&&x.date<`${y+1}-12-01`);fate[p.id]=back?{back:true,to:back.toTeam?.id,d:back.date}:{back:false}}}
+    return sel.map(x=>({id:x.person.id,name:x.person.fullName,ph:x.typeCode==='R5'?'mlb':'min',to:x.toTeam?.id,from:x.fromTeam?.id,d:x.date,pos:(x.description.match(/contract of ([A-Z0-9]{1,3}) /)||[])[1]||'',fate:fate[x.person.id]}));
+  });
+}
+
+/* ----- international signings by a club in one signing period (Jan 15 - Dec 15) ----- */
+const POOLS26={8034900:[109,110,114,115,118,134,138],7357100:[133,113,116,146,158,142,136,139],6679200:[144,112,145,108,119,143,140,120],5940000:[111,135,141],5440000:[117,147,121,137]};
+const pool26=id=>+(Object.entries(POOLS26).find(([,ids])=>ids.includes(id))?.[0])||null;
+async function intlYear(tid,y){
+  return drGet(`intl${tid}-${y}`,async()=>{
+    const t=await get(`/transactions?teamId=${tid}&startDate=${y}-01-15&endDate=${y}-12-15`);
+    const sfa=(t.transactions||[]).filter(x=>x.typeCode==='SFA'&&x.toTeam?.id===tid);
+    const ids=[...new Set(sfa.map(x=>x.person.id))],people=[];
+    for(let i=0;i<ids.length;i+=80){const r=await get(`/people?personIds=${ids.slice(i,i+80).join(',')}&hydrate=transactions,currentTeam`);people.push(...(r.people||[]))}
+    const out=[];
+    for(const p of people){const s=sfa.find(x=>x.person.id===p.id);if(p.draftYear||p.mlbDebutDate||['USA','Canada','Puerto Rico'].includes(p.birthCountry))continue;
+      const prior=(p.transactions||[]).some(x=>x.date<s.date&&['SFA','SGN','TR','CLW','R5','R5M'].includes(x.typeCode));if(prior)continue;
+      const age=drAge(p.birthDate,s.date);if(age==null||age>=23)continue;
+      out.push({id:p.id,name:p.fullName,pos:p.primaryPosition?.abbreviation||'',country:p.birthCountry||'',age,d:s.date,now:p.currentTeam?.name||''})}
+    return out.sort((a,b)=>a.d.localeCompare(b.d)||a.name.localeCompare(b.name));
+  });
+}
+
+async function drLatest(){
+  return drGet('latest',async()=>{let y=today.getFullYear();for(let i=0;i<3;i++,y--){const d=await drYear(y);if(d.picks.length)return y}return today.getFullYear()-1});
+}
+async function drYear(y){
+  return drGet('draft'+y,async()=>{const d=await get(`/draft/${y}`);const rounds=d.drafts?.rounds||[];
+    return {y,rounds:rounds.map(r=>r.round),picks:rounds.flatMap((r,ri)=>r.picks.map(p=>({...p,ri})))}});
+}
+
+async function viewDraft(){
+  const tab=DRS.tab,tm=teams[teamId];
+  const T=[['over','Overview'],['ama','Amateur draft (high school & college)'],['r5','Rule 5 Draft'],['intl','International signings']];
+  main.innerHTML=`<div class="head"><div><h2>Draft Room</h2><div class="note">Every way a club adds young talent: the amateur draft, the Rule 5 Draft and international signings · ${esc(tm?.name||'')}</div></div></div>
+  <div class="levels" role="tablist">${T.map(([k,l])=>`<button aria-pressed="${k===tab}" data-drt="${k}">${esc(l)}</button>`).join('')}</div><div id="drbody"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
+  main.querySelectorAll('[data-drt]').forEach(b=>b.onclick=()=>{DRS.tab=b.dataset.drt;store.set('drTab',DRS.tab);viewDraft().catch(fail)});
+  const body=$('#drbody');
+  try{await ({over:drOver,ama:drAma,r5:drR5,intl:drIntl}[tab]||drOver)(body)}
+  catch(e){body.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`}
+}
+
+async function drOver(body){
+  const dr=drFoc('MLB Draft, round 1 (expected)'),r5=drFoc('Rule 5 Draft, major league phase'),r5m=drFoc('Rule 5 Draft, minor league phase'),intl=drFoc('International signing period opens'),wm=drFoc('Winter Meetings (San Diego)');
+  const y=await drLatest(),ny=y+1,tm=teams[teamId];
+  body.innerHTML=`<div class="term">
+   <section class="card"><h3>Amateur draft (Rule 4)</h3>
+    <p><b>Who:</b> high school seniors, junior college players, and 4-year college players after their junior year (or once they turn 21). 20 rounds, held each July during All-Star Week.</p>
+    <p><b>Next:</b> ${ny} draft ${dr?`${esc(drDate(dr.d))} ${drPill(dr)}`:''}<br><span class="note">${esc(dr?.n||'')} The lottery for the top 6 picks is normally held at the Winter Meetings${wm?.s==='cancelled'?', which were cancelled this year; no new date has been announced':''}.</span></p>
+    <div class="alert" id="drov-a"><span class="spin"></span>Estimating the ${tm?esc(tm.teamName||tm.name)+'’':''}s ${ny} first-round pick…</div>
+    <p><button class="go" data-go="ama">Open the amateur draft</button></p></section>
+   <section class="card"><h3>Rule 5 Draft</h3>
+    <p><b>Who:</b> minor leaguers who have been in pro ball long enough (4 or 5 seasons, depending on age when signed) and are not on their club’s 40-man roster. Other clubs can take them.</p>
+    <p><b>Major league phase:</b> ${r5?`${esc(drDate(r5.d))} ${drPill(r5)}`:''}<br><span class="note">${esc(r5?.n||'')}</span></p>
+    <p><b>Minor league phase:</b> ${r5m?`${esc(drDate(r5m.d))} ${drPill(r5m)}`:''}<br><span class="note">${esc(r5m?.n||'')}</span></p>
+    <div class="alert" id="drov-b"><span class="spin"></span>Checking which of your minor leaguers are exposed…</div>
+    <p><button class="go" data-go="r5">Open the Rule 5 Draft</button></p></section>
+   <section class="card"><h3>International signings</h3>
+    <p><b>Who:</b> amateur players from outside the U.S., Canada and Puerto Rico (mostly the Dominican Republic and Venezuela). There is no draft: clubs sign them as free agents, from age 16, within a spending limit called a bonus pool.</p>
+    <p><b>Next period opens:</b> ${intl?`${esc(drDate(intl.d))} ${drPill(intl)}`:''}<br><span class="note">${esc(intl?.n||'')}</span></p>
+    <div class="alert" id="drov-c"><span class="spin"></span>Loading your club’s signings…</div>
+    <p><button class="go" data-go="intl">Open international signings</button></p></section>
+   <section class="card"><h3>Words you’ll see</h3>
+    <p><b>40-man roster:</b> the players a club controls at the top level. Being on it “protects” a minor leaguer from the Rule 5 Draft.</p>
+    <p><b>Slot value:</b> MLB’s suggested signing bonus for each pick in rounds 1-10. A club’s slot values add up to its <b>bonus pool</b>; going more than 5% over costs future picks.</p>
+    <p><b>Competitive balance picks:</b> extra picks after rounds 1 and 2 for small-market or low-revenue clubs. <b>Compensation picks</b> make up for losing a free agent who turned down a qualifying offer. <b>Prospect bonus picks</b> reward clubs whose rookies win top awards.</p>
+    <p class="note">${drSrc(['r4','cba','r5','intl'])}</p></section></div>`;
+  body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{DRS.tab=b.dataset.go;store.set('drTab',DRS.tab);viewDraft().catch(fail)});
+  drOrder(ny-1).then(o=>{const r=o.rows.find(x=>x.id===teamId),el=$('#drov-a');if(!el)return;if(!r){el.textContent='No standings yet.';return}
+    el.innerHTML=r.lot?`<b>Estimate: around pick ${Math.round(r.exp)}</b>${tm?esc(tm.teamName||'')+' ':''}finished ${r.w}-${r.l}, ${ordinal(r.base)} worst in MLB. Chance of the No. 1 pick: ${r.p1.toFixed(1)}%, of a top-6 pick: ${r.p6.toFixed(0)}%.`
+      :`<b>Estimate: pick ${r.base}</b>${o.done?'A postseason club, so it picks after the 18 that missed (by how far it went).':'If the season ended today.'}`}).catch(()=>{const el=$('#drov-a');if(el)el.textContent='Couldn’t load standings.'});
+  r5Org(teamId).then(o=>{const el=$('#drov-b');if(!el)return;const W=curSeason,ex=o.list.filter(p=>p.c&&p.c.first<=W),nx=o.list.filter(p=>p.c&&p.c.first===W+1);
+    el.innerHTML=`<b>Estimate: ${ex.length} of your minor leaguers are eligible now</b>They’re off the 40-man roster (${o.n40} of 40 spots used), so other clubs could take them. ${nx.length} more become eligible next winter (${W+1}).`}).catch(()=>{const el=$('#drov-b');if(el)el.textContent='Couldn’t load your organization.'});
+  const iy=today>=new Date(today.getFullYear(),0,15)?today.getFullYear():today.getFullYear()-1;
+  intlYear(teamId,iy).then(l=>{const el=$('#drov-c');if(!el)return;const p=iy===2026?pool26(teamId):null;
+    el.innerHTML=`<b>${l.length} international signing${l.length===1?'':'s'} in the ${iy} period</b>${p?`Bonus pool: ${drMoney(p)}. `:''}From MLB’s transactions; bonus amounts aren’t in MLB’s free data.`}).catch(()=>{const el=$('#drov-c');if(el)el.textContent='Couldn’t load signings.'});
+}
+
+async function drAma(body){
+  const latest=await drLatest();if(!DRS.year)DRS.year=latest;
+  const y=DRS.year,d=await drYear(y),tm=teams[teamId];
+  const years=Array.from({length:latest-2009},(_,i)=>latest-i);
+  const ix=r=>{const i=d.rounds.indexOf(r);return i<0?1e3:i};
+  const RD={all:['All rounds',()=>true],r1:['1st round & bonus picks',p=>p.ri<ix('2')],r5:['Rounds 1-5',p=>p.ri<ix('6')],r10:['Rounds 6-10',p=>p.ri>=ix('6')&&p.ri<ix('11')],r20:['Rounds 11 and later',p=>p.ri>=ix('11')]};
+  const q=DRS.q.trim().toLowerCase();
+  const list=d.picks.filter(p=>(DRS.type==='all'||drKind(p.school?.schoolClass).k===DRS.type)&&(!DRS.mine||p.team?.id===teamId)&&(RD[DRS.rd]||RD.all)[1](p)
+    &&(!q||(p.person?.fullName+' '+(p.school?.name||'')).toLowerCase().includes(q)));
+  const dd=`${y}-07-15`;
+  const kinds=['hs','col','jc'].map(k=>list.filter(p=>drKind(p.school?.schoolClass).k===k).length);
+  const bon=list.reduce((a,p)=>a+(+p.signingBonus||0),0),nb=list.filter(p=>+p.signingBonus>0).length;
+  const ages=list.map(p=>drAge(p.person?.birthDate,dd)).filter(Boolean);
+  /* who teams picked, by round group */
+  const grp=['r1','r5','r10','r20'].map(k=>{const g=d.picks.filter(RD[k][1]).filter(p=>!DRS.mine||p.team?.id===teamId);const c=['hs','col','jc'].map(t=>g.filter(p=>drKind(p.school?.schoolClass).k===t).length);return [RD[k][0],g.length,c]});
+  body.innerHTML=`<div class="estnote"><b>How it works:</b> clubs take turns picking amateur players for 20 rounds, worst records first (the top 6 are set by a lottery). A drafted high school player can turn the club down and go to college; college players usually sign. Each pick in rounds 1-10 has a <b>slot value</b>, MLB’s suggested bonus. ${drSrc(['r4','cba'])}</div>
+  <div id="drnext"></div>
+  <h3>${y} draft: every pick</h3>
+  <div class="filters"><label>Draft year<select id="dry">${years.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Player type<select id="drk"><option value="all">Everyone</option><option value="hs">High school</option><option value="col">4-year college</option><option value="jc">Junior college</option></select></label>
+   <label>Rounds<select id="drr">${Object.entries(RD).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('')}</select></label>
+   <label>Search name or school<input id="drq" type="search" value="${esc(DRS.q)}" placeholder="e.g. LSU"></label>
+   <label class="cb"><input type="checkbox" id="drm"${DRS.mine?' checked':''}> Only the ${esc(tm?.teamName||tm?.name||'my club')}</label></div>
+  ${d.picks.length?`<div class="kpis k6"><div class="kpi"><span>Picks shown</span><b>${list.length}</b></div><div class="kpi"><span>High school</span><b>${kinds[0]}</b></div><div class="kpi"><span>4-year college</span><b>${kinds[1]}</b></div><div class="kpi"><span>Junior college</span><b>${kinds[2]}</b></div><div class="kpi"><span>Bonuses reported</span><b>${drMoney(bon)||'$0'}</b><small class="note">${nb} of ${list.length} picks</small></div><div class="kpi"><span>Average age on draft day</span><b>${ages.length?(ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1):'—'}</b></div></div>
+  <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">High school or college? Who ${DRS.mine?'your club':'clubs'} picked, by round</summary><div class="scroll"><table class="d"><thead><tr><th class="l">Rounds</th><th>Picks</th><th>High school</th><th>4-year college</th><th>Junior college</th></tr></thead><tbody>${grp.map(([l,n,c])=>`<tr><td>${esc(l)}</td><td>${n}</td>${c.map(v=>`<td>${v}${n?` <span class="note">(${Math.round(100*v/n)}%)</span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">High school picks are younger and riskier but have more time to grow; college picks are closer to the majors.</p></details>
+  <p class="note">Click a column to sort, a name for the player card, or “Report” for MLB’s scouting write-up. Rank is where MLB Pipeline ranked him before the draft. Bonus is blank when no signing was reported (the player may have gone to college instead). Rounds after 10 have no slot; bonuses over $150K there count against the pool.</p>
+  <div class="scroll"><table class="d" id="drt"><thead><tr>${['Pick','Round','Club','Player','Pos','From','School','Age','Slot','Bonus','vs slot','Rank'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,3,4,5,6].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${list.map((p,i)=>{const k=drKind(p.school?.schoolClass),sl=+p.pickValue||0,b=+p.signingBonus||0,a=drAge(p.person?.birthDate,dd);
+    const vs=sl&&b?Math.round(100*(b-sl)/sl):null;
+    return `<tr${p.team?.id===teamId?' class="me"':''}><td>${p.displayPickNumber??p.pickNumber}</td><td class="l">${esc(drRound(p.pickRound))}</td><td class="l">${esc(abbr(p.team?.id)||p.team?.name||'')}</td>
+    <td class="l">${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:esc(p.person?.fullName||'')}${p.blurb?` <button class="chip" data-blurb="${i}" aria-expanded="false">Report</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td>
+    <td class="l">${esc(k.short)}${k.cls?` <span class="note">${esc(k.cls)}</span>`:''}</td><td class="l">${esc(p.school?.name||'')}</td>
+    <td>${a?a.toFixed(1):''}</td><td>${sl?drMoney(sl):'<span class="note">—</span>'}</td><td>${b?drMoney(b):''}</td>
+    <td class="${vs==null?'':vs>0?'up':vs<-10?'dn':''}">${vs==null?'':(vs>0?'+':'')+vs+'%'}</td><td>${p.rank??''}</td></tr>`}).join('')}</tbody></table></div>`
+  :'<div class="empty">MLB hasn’t published this draft yet.</div>'}`;
+  const re=()=>drAma(body).catch(fail);
+  $('#dry').onchange=e=>{DRS.year=+e.target.value;body.innerHTML='<div class="empty"><span class="spin"></span>Loading the '+DRS.year+' draft…</div>';re()};
+  $('#drk').value=DRS.type;$('#drk').onchange=e=>{DRS.type=e.target.value;re()};
+  $('#drr').value=DRS.rd;$('#drr').onchange=e=>{DRS.rd=e.target.value;re()};
+  $('#drm').onchange=e=>{DRS.mine=e.target.checked;re()};
+  let qt;$('#drq').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{DRS.q=e.target.value;re().then(()=>{const i=$('#drq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})},350)};
+  body.querySelector('#drt')?.addEventListener('click',e=>{const b=e.target.closest('[data-blurb]');if(!b)return;const tr=b.closest('tr'),nx=tr.nextElementSibling;
+    if(nx?.classList.contains('drbl')){nx.remove();b.setAttribute('aria-expanded','false');return}
+    const p=list[+b.dataset.blurb],row=document.createElement('tr');row.className='drbl';
+    row.innerHTML=`<td colspan="12" style="white-space:normal;text-align:left;background:var(--bg)"><p style="margin:4px 0;max-width:80ch">${esc(p.blurb)}</p>${p.scoutingReport?`<a href="${esc(p.scoutingReport)}" target="_blank" rel="noopener">Watch MLB’s scouting video</a>`:''} <span class="note">Write-up from MLB Pipeline, before the draft.</span></td>`;
+    tr.after(row);b.setAttribute('aria-expanded','true')});
+  drNext(latest+1).catch(()=>{const el=$('#drnext');if(el)el.innerHTML=''});
+}
+
+async function drNext(ny){
+  const el=$('#drnext');if(!el)return;
+  el.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3><div class="empty"><span class="spin"></span>Working out the order from ${ny-1} standings…</div></div>`;
+  const [o,pr]=await Promise.all([drOrder(ny-1),get(`/draft/prospects/${ny}`).catch(()=>({prospects:[]}))]);
+  const me=o.rows.find(r=>r.id===teamId),dr=drFoc('MLB Draft, round 1 (expected)');
+  const pros=(pr.prospects||[]).filter(p=>p.rank).sort((a,b)=>a.rank-b.rank).slice(0,100);
+  const box=$('#drnext');if(!box)return;
+  box.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3>
+  <p>${dr?`The ${ny} draft is expected to open ${esc(drDate(dr.d))}. `:''}${me?`<b>${esc(teams[teamId]?.teamName||'')}: ${me.lot?`around pick ${Math.round(me.exp)} on average, no later than pick ${me.worst}, with a ${me.p1.toFixed(1)}% chance at No. 1.`:`pick ${me.base}.`}</b>`:''}</p>
+  <p class="note">How this is estimated: the 18 clubs that missed the ${o.S} postseason are in the lottery, worst record first, with MLB’s published odds; the lottery was simulated 20,000 times. The 12 postseason clubs pick 19-30 by how far they went${o.done?'':' (the season isn’t over, so this uses records today)'}. Not counted: tie-breakers, MLB’s rule that keeps some clubs out of the lottery after recent lottery picks, extra and lost picks, and any change in the new labor deal. ${drSrc(['lot','lot25','cba'])}</p>
+  <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">See all 30 clubs</summary>
+  <div class="scroll"><table class="d"><thead><tr>${['Pick before lottery','Club',`${o.S} record`,'Chance of No. 1','Chance of top 6','Average pick','Latest possible pick'].map((h,i)=>`<th data-i="${i}" scope="col"${i===1?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${o.rows.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.base}</td><td class="l">${esc(teams[r.id]?.name||'')}${r.lot?'':' <span class="note">postseason</span>'}</td><td>${r.w}-${r.l}</td><td>${r.lot?r.p1.toFixed(1)+'%':'—'}</td><td>${r.lot?r.p6.toFixed(0)+'%':'—'}</td><td>${r.lot?r.exp.toFixed(1):r.base}</td><td>${r.worst}</td></tr>`).join('')}</tbody></table></div></details>
+  <h3 style="font-size:19px">Top prospects for ${ny}</h3>${pros.length?`<div class="scroll"><table class="d"><thead><tr>${['Rank','Player','Pos','Type','School','Age'].map((h,i)=>`<th data-i="${i}" scope="col"${[2,3,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${pros.map(p=>{const k=drKind(p.school?.schoolClass);return `<tr><td>${p.rank}</td><td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td><td class="l">${esc(k.label)} <span class="note">${esc(k.cls)}</span></td><td class="l">${esc(p.school?.name||'')}</td><td>${esc(p.person?.currentAge??'')}</td></tr>`}).join('')}</tbody></table></div>`
+  :`<p class="note">MLB hasn’t published its ${ny} prospect list yet; it usually appears in the spring before the draft. Until then, the ${ny-1} picks below show what each kind of player looks like.</p>`}</div>`;
+}
+
+async function drR5(body){
+  const W=curSeason,r5=drFoc('Rule 5 Draft, major league phase'),r5m=drFoc('Rule 5 Draft, minor league phase'),tm=teams[teamId];
+  if(!DRS.r5y)DRS.r5y=W;const y=DRS.r5y;
+  body.innerHTML=`<div class="estnote"><b>How it works:</b> a club has to put a minor leaguer on its 40-man roster to protect him once he’s been in pro ball for <b>5 seasons if he signed at 18 or younger</b> (most high school and international signings) or <b>4 seasons if he signed at 19 or older</b> (most college players). Unprotected players can be taken by other clubs each December.
+   <br><b>Major league phase:</b> the new club pays $100,000 and must keep the player on its big league roster all season (active at least 90 days), or offer him back for $50,000.
+   <b>Minor league phase:</b> the new club pays $24,500 and can send the player anywhere in its system. ${drSrc(['r5','r5m'])}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="kpi"><span>Major league phase, ${W}</span><b style="font-size:24px">${r5?esc(CSTAT[r5.s]):'—'}</b><small class="note">${esc(r5?.n||'')} ${drSrc(['r5p'])}</small></div>
+   <div class="kpi"><span>Minor league phase, ${W}</span><b style="font-size:24px">${r5m?esc(CSTAT[r5m.s]):'—'}</b><small class="note">${r5m?esc(drDate(r5m.d))+'. ':''}${esc(r5m?.n||'')}</small></div></div>
+  <h3>Your players who are eligible <span class="cal-s s-expected">Estimate</span></h3><div id="r5me"><div class="empty"><span class="spin"></span>Checking every player in the ${esc(tm?.name||'')} organization (takes a few seconds)…</div></div>
+  <h3>Who was taken</h3>
+  <div class="filters"><label>December of<select id="r5y">${Array.from({length:W-2017},(_,i)=>W-i).map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select></label>
+   <label class="cb"><input type="checkbox" id="r5mine"${DRS.r5mine?' checked':''}> Only moves involving the ${esc(tm?.teamName||'my club')}</label></div><div id="r5res"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
+  $('#r5y').onchange=e=>{DRS.r5y=+e.target.value;r5Res().catch(()=>{})};
+  $('#r5mine').onchange=e=>{DRS.r5mine=e.target.checked;r5Res().catch(()=>{})};
+  async function r5Res(){const el=$('#r5res');el.innerHTML='<div class="empty"><span class="spin"></span>Loading…</div>';const yy=DRS.r5y;
+    const all=await r5Year(yy);const l=all.filter(x=>!DRS.r5mine||x.to===teamId||x.from===teamId);
+    const mlb=l.filter(x=>x.ph==='mlb'),min=l.filter(x=>x.ph==='min');
+    const T=(rows,isM)=>rows.length?`<div class="scroll"><table class="d"><thead><tr>${['Player','Pos','Taken by','From',...(isM?['What happened']:[])].map((h,i)=>`<th data-i="${i}" scope="col" class="l">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr${x.to===teamId||x.from===teamId?' class="me"':''}><td><button class="pl" data-pid="${x.id}">${esc(x.name)}</button></td><td class="l">${esc(x.pos)}</td><td class="l">${esc(teams[x.to]?.name||'')}</td><td class="l">${esc(teams[x.from]?.name||'')}</td>${isM?`<td class="l">${x.fate?.back?`Sent back to ${esc(abbr(x.fate.to)||'his old club')}, ${esc(drDate(x.fate.d))}`:yy>=W?'<span class="note">Season not played yet</span>':'Stayed (kept by his new club or traded on)'}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'';
+    el.innerHTML=(all.length?'':`<div class="empty">No Rule 5 picks found in December ${yy}.${yy===2021?' The 2021 draft was hit by that winter’s lockout: the major league phase was cancelled and the minor league phase was held in March 2022.':''}</div>`)
+      +(all.length?`<h4 style="margin:12px 0 4px">Major league phase: ${mlb.length} pick${mlb.length===1?'':'s'}</h4>${T(mlb,true)||`<p class="note">${all.some(x=>x.ph==='mlb')?'None involving your club.':yy===W&&r5&&r5.s!=='done'?'Not held yet: '+esc(r5.n||''):'None.'}</p>`}
+      <h4 style="margin:16px 0 4px">Minor league phase: ${min.length} pick${min.length===1?'':'s'}</h4>${T(min,false)||'<p class="note">None'+(DRS.r5mine?' involving your club':'')+'.</p>'}`:'')}
+  r5Res().catch(()=>{const el=$('#r5res');if(el)el.innerHTML='<div class="empty">Couldn’t load the Rule 5 picks.</div>'});
+  try{const o=await r5Org(teamId);const el=$('#r5me');if(!el)return;
+    const ex=o.list.filter(p=>p.c&&p.c.first<=W).sort((a,b)=>b.c.first-a.c.first||a.age-b.age),nx=o.list.filter(p=>p.c&&p.c.first===W+1).sort((a,b)=>a.age-b.age),unk=o.list.filter(p=>!p.c).length;
+    const T=rows=>`<div class="scroll"><table class="d"><thead><tr>${['Player','Pos','Age','Playing for','How he joined','Age when signed','First eligible'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,3,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(p=>`<tr><td><button class="pl" data-pid="${p.id}">${esc(p.name)}</button>${p.debut?'<span class="tag" style="background:var(--line);color:var(--ink)">has MLB time</span>':''}</td><td class="l">${esc(p.pos)}</td><td>${esc(p.age??'')}</td><td class="l">${esc(p.team)}${p.lv?` <span class="note">${esc(p.lv)}</span>`:''}</td><td class="l">${esc(p.c.how)}</td><td>${p.c.age}</td><td>Dec ${p.c.first}</td></tr>`).join('')}</tbody></table></div>`;
+    el.innerHTML=`<p>${esc(tm?.name||'')}: <b>${o.n40} of 40</b> roster spots used. <b>${ex.length}</b> players in the organization are off the 40-man and look eligible now${r5&&r5.s!=='done'?' (they could be taken whenever the postponed major league phase is held)':''}; <b>${nx.length}</b> more become eligible in December ${W+1}, so the club must decide on them by next November.</p>
+     <p class="note">Worked out from each player’s birth date and first pro contract in MLB’s records. Clubs know exact signing dates and special cases, so treat this as a guide.${unk?` ${unk} player${unk===1?'':'s'} had no contract on record and are left out.`:''} Most young players listed as eligible are not taken: only about 10 to 15 go in the major league phase each year.</p>
+     <details open><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Eligible next winter (Dec ${W+1}): ${nx.length}</summary>${nx.length?T(nx):'<p class="note">None.</p>'}</details>
+     <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Eligible now and not protected: ${ex.length}</summary>${ex.length?T(ex):'<p class="note">None.</p>'}</details>`}
+  catch(e){const el=$('#r5me');if(el)el.innerHTML='<div class="empty">Couldn’t load your organization from MLB.</div>'}
+}
+
+async function drIntl(body){
+  const base=today>=new Date(today.getFullYear(),0,15)?today.getFullYear():today.getFullYear()-1;
+  if(!DRS.iy)DRS.iy=base;const y=DRS.iy,tm=teams[teamId],nx=drFoc('International signing period opens');
+  const tiers=Object.entries(POOLS26).sort((a,b)=>b[0]-a[0]);
+  body.innerHTML=`<div class="estnote"><b>How it works:</b> players born outside the U.S., Canada and Puerto Rico aren’t drafted. Clubs sign them as free agents during a signing period that runs from <b>January 15 to December 15</b>; a player can sign once he is 16 (turning 16 by September 1). Each club gets a <b>bonus pool</b>, a hard limit on what it can spend; bonuses of $10,000 or less don’t count, and clubs can trade pool money. Clubs that sign certain free agents lose some pool money. ${drSrc(['intl','pools'])}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="kpi"><span>Next period opens</span><b style="font-size:24px">${nx?esc(drDate(nx.d)):'Jan 15'}</b><small class="note">${drPill(nx)} ${esc(nx?.n||'')} (MLB proposed an international draft in 2022; the players turned it down.)</small></div>
+   <div class="kpi${pool26(teamId)?' mine':''}"><span>${esc(tm?.teamName||'Your club')} 2026 bonus pool</span><b>${drMoney(pool26(teamId))||'—'}</b><small class="note">${pool26(teamId)?`MLB range: ${drMoney(+tiers.at(-1)[0])} to ${drMoney(+tiers[0][0])}. 2027 pools haven’t been announced.`:''}</small></div></div>
+  <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">2026 bonus pools for all 30 clubs</summary>
+   <div class="scroll"><table class="d"><thead><tr><th class="l">Pool</th><th class="l">Clubs</th></tr></thead><tbody>${tiers.map(([v,ids])=>`<tr${ids.includes(teamId)?' class="me"':''}><td class="l">${drMoney(+v)}</td><td class="l" style="white-space:normal">${ids.map(i=>esc(teams[i]?.teamName||abbr(i))).join(', ')}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note">Smaller-market clubs get the biggest pools. The $5.94M clubs lost $500,000 and the $5.44M clubs lost $1 million for signing a free agent who had turned down a qualifying offer. Source: ${drSrc(['pools'])}</p></details>
+  <h3>${esc(tm?.name||'')} international signings</h3>
+  <div class="filters"><label>Signing period<select id="iy">${[base,base-1,base-2,base-3].map(v=>`<option value="${v}"${v===y?' selected':''}>${v} (Jan 15 - Dec 15)</option>`).join('')}</select></label></div>
+  <div id="iout"><div class="empty"><span class="spin"></span>Loading signings from MLB…</div></div>`;
+  $('#iy').onchange=e=>{DRS.iy=+e.target.value;drIntl(body).catch(fail)};
+  const l=await intlYear(teamId,y);const el=$('#iout');if(!el)return;
+  const byC={};l.forEach(p=>byC[p.country]=(byC[p.country]||0)+1);
+  el.innerHTML=l.length?`<p>${l.length} player${l.length===1?'':'s'} signed their first pro contract with the ${esc(tm?.teamName||'')} in the ${y} period: ${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${esc(c)} ${n}`).join(', ')}.</p>
+   <p class="note">From MLB’s transactions: first contracts for players born outside the U.S., Canada and Puerto Rico, under 23 when they signed. Bonus amounts aren’t in MLB’s free data. Most sign on January 15, the first day.</p>
+   <div class="scroll"><table class="d"><thead><tr>${['Player','Pos','From','Age when signed','Signed','Playing for now'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,5].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${l.map(p=>`<tr><td><button class="pl" data-pid="${p.id}">${esc(p.name)}</button></td><td class="l">${esc(p.pos)}</td><td class="l">${esc(p.country)}</td><td>${p.age.toFixed(1)}</td><td>${esc(drDate(p.d))}</td><td class="l">${esc(p.now)}</td></tr>`).join('')}</tbody></table></div>`
+   :`<div class="empty">No international signings found for this club in the ${y} period.</div>`;
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
