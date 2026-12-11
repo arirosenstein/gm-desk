@@ -75,7 +75,7 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .need{display:block;text-align:left;padding:10px 12px;border-radius:10px;min-height:0;background:var(--panel)}
 .need b{font:700 22px "Barlow Condensed",sans-serif;display:block}.need .bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.need .bar i{display:block;height:100%;background:var(--field2)}
 .need.weak{border-color:var(--hot)}
-.need.fac{min-height:44px}.need.fac[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}.need.fac[aria-pressed=true] .note{color:#c9d6cd}
+.needs.facs{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.need.fac{min-height:44px}.need.fac[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}.need.fac[aria-pressed=true] .note{color:#c9d6cd}
 .cmp .up{color:var(--good);font-weight:600}.cmp .dn{color:var(--hot);font-weight:600}
 .posh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:28px 0 8px;border-top:2px solid var(--line);padding-top:14px}.posh h3{margin:0}
 .posh .note b{color:var(--ink)}.posh .up{color:var(--good);font-weight:600}.posh .dn{color:var(--hot);font-weight:600}.need.weak .bar i{background:var(--hot)}
@@ -789,7 +789,7 @@ async function viewFA(){
   const tm=teams[teamId];
   main.innerHTML=`<div class="head"><div><h2>Free agency market</h2><div class="note">The best players who can sign with any club, this offseason and the next three · ranked by projected WAR · click a name for the scouting report</div></div></div>
   <p class="estnote"><b>What’s real and what’s estimated.</b> ${isNow?'This offseason’s':`The ${winter(0)}`} list is <b>MLB’s own free agent list</b>, including who has already signed and where. The later classes come from today’s 40-man rosters: a player’s contract end year is real when you typed it on the <a href="#payroll">Payroll</a> tab or when MLB’s signing notes say how long his deal runs (“3-year deal”). Everything else is <b>estimated</b> from service time or the Payroll tab’s guess, and marked <i>est.</i> Projected WAR, price and years are estimates too. See “How this is worked out” at the bottom.</p>
-  <div class="needs">${classes.map(tile).join('')}</div>
+  <div class="needs facs">${classes.map(tile).join('')}</div>
   <div class="filters"><label>Position ${fsel('fpos',[['all','All'],['h','All hitters'],['p','All pitchers'],...BUCKETS.filter(b=>b!=='DH').map(b=>[b,b]),['DH','DH / two-way']],FA.pos||'all')}</label>
   <label>Club ${fsel('fclub',[['all','All clubs'],['mine',`${tm?.abbreviation||'My club'}’s own players`],['other','Other clubs']],FA.club||'all')}</label>
   <label>Max age<input type="number" id="fage" value="${esc(FA.age||45)}" min="18" max="50"></label>
