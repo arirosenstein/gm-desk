@@ -4,6 +4,8 @@ A front-office dashboard for following Major League Baseball like a general mana
 
 ## What's in it
 
+- **GM terminal** (the page that opens first): your club's day at a glance, refreshed every 2 minutes (every 30 seconds while your game is live). Today's or next game, upcoming deadlines, an injury report (injury, side, expected return and latest note from ESPN's free public injury feed, plus MLB's injured list and IL moves), roster alerts (arbitration cases, walk-year players, option decisions, players reaching arbitration next winter, 40-man count), your club's moves and the week's league moves, club and league news (ESPN), the current labor status, and a notes box saved in your browser. Clubs' private medical reports and minor-league options remaining aren't in any free data
+- **Calendar**: the front office year, from the World Series through the next one: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, All-Star Week, the trade deadline, the postseason and your own club's key games. Each date has its status (done, scheduled, cancelled, on hold, expected) and a link to its source; season dates are also checked live against MLB's own calendar. Your club's arbitration cases and walk-year players are pinned to the dates they matter. "Add to my calendar" downloads an .ics file for Apple, Google or Outlook calendars
 - **Scores**: today's games with linescores
 - **Standings**: every division
 - **Roster**: the 40-man roster for any team

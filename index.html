@@ -1926,9 +1926,9 @@ async function clubCtx(tid){
   const games=(sch.dates||[]).flatMap(d=>d.games.map(g=>({...g,_d:d.date})));
   const opp=g=>{const home=g.teams.home.team.id===tid;const o=home?g.teams.away.team:g.teams.home.team;return(home?'vs ':'at ')+(teams[o.id]?.teamName||o.teamName||o.name)};
   const ev=[];const sp=games.find(g=>g.gameType==='S'),od=games.find(g=>g.gameType==='R'),ho=games.find(g=>g.gameType==='R'&&g.teams.home.team.id===tid);
-  if(sp)ev.push({d:sp._d,t:'Your first spring game',c:'mine',s:'sched',n:`${opp(sp)} at ${sp.venue?.name||''}`,src:['api']});
-  if(od)ev.push({d:od._d,t:'Your Opening Day',c:'mine',s:'sched',n:`${opp(od)} at ${od.venue?.name||''}`,src:['api']});
-  if(ho&&ho!==od)ev.push({d:ho._d,t:'Your home opener',c:'mine',s:'sched',n:`${opp(ho)} at ${ho.venue?.name||''}`,src:['api']});
+  if(sp)ev.push({d:sp._d,t:'Your first spring game',c:'mine',s:'sched',n:`${opp(sp)} · ${sp.venue?.name||''}`,src:['api']});
+  if(od)ev.push({d:od._d,t:'Your Opening Day',c:'mine',s:'sched',n:`${opp(od)} · ${od.venue?.name||''}`,src:['api']});
+  if(ho&&ho!==od)ev.push({d:ho._d,t:'Your home opener',c:'mine',s:'sched',n:`${opp(ho)} · ${ho.venue?.name||''}`,src:['api']});
   const roster=ros.roster||[];const R={n40:roster.length,arb:[],walk:[],opts:[],firstArb:[],il:[]};
   for(const r of roster){const c=ctOf(r.person.id),nm=r.person.fullName,id=r.person.id;
     if(/^D\d/.test(r.status?.code||''))R.il.push({id,name:nm,st:r.status.description});
@@ -1958,7 +1958,7 @@ async function calEvents(tid){
 const evWhen=x=>x.d?(x.e?`${fmtD(x.d)} – ${fmtD(x.e)}`:fmtD(x.d,{weekday:'short',month:'short',day:'numeric'})):x.when;
 const isOpen=x=>!['done','cancelled'].includes(x.s);
 function labor(){const old=dayDiff(LABOR.asOf)<-21;return `<div class="estnote" role="note"><b>Labor status, checked ${esc(fmtD(LABOR.asOf,{month:'long',day:'numeric',year:'numeric'}))}:</b> ${esc(LABOR.text)}${old?' <b>This note is more than three weeks old; the news on the GM terminal is live.</b>':''} <span class="note">Sources: ${srcLinks(LABOR.src)}</span></div>`}
-let CALF=JSON.parse(store.get('calf')||'{"past":true}');
+let CALF=JSON.parse(store.get('calf')||'{"past":false}');
 async function viewCal(){
   loading('Building the calendar…');
   const {all,cx,sc}=await calEvents(teamId);const tm=teams[teamId];
@@ -1978,7 +1978,7 @@ async function viewCal(){
       if(!todayDone&&x.key>=t0){todayDone=true;if(CALF.past)h+=`<div class="cal-today">Today · ${esc(fmtD(t0,{weekday:'long',month:'long',day:'numeric'}))}</div>`}
       if(k!==mon){mon=k;h+=`<h3 class="cal-m">${esc(parseYmd(k+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'}))}</h3>`}
       const past=!isOpen(x)&&x.s!=='cancelled';
-      h+=`<div class="cal-r ${past?'past':''} ${x.c==='mine'?'mine':''}"><div class="cal-d">${esc(evWhen(x))}${x.d&&isOpen(x)?`<div class="note">${esc(inDays(dayDiff(x.d)))}</div>`:''}</div>
+      h+=`<div class="cal-r ${past?'past':''} ${x.c==='mine'?'mine':''}"><div class="cal-d">${esc(evWhen(x))}${x.d&&isOpen(x)&&dayDiff(x.e||x.d)>=0?`<div class="note">${esc(inDays(dayDiff(x.d)))}</div>`:''}</div>
       <div><b>${esc(x.t)}</b> <span class="cal-s s-${x.s}">${esc(CSTAT[x.s])}</span>${x.conf?' <span class="cal-s s-api">From MLB</span>':''} <span class="note">· ${esc(CCAT[x.c])}</span>
       ${x.n?`<div>${esc(x.n)}</div>`:''}${x.mine?`<div class="cal-mine">${x.mine}</div>`:''}<div class="note">Source: ${srcLinks(x.src||[])}</div></div></div>`}
     $('#cout').innerHTML=h||'<div class="empty">Nothing to show with these filters.</div>'};
