@@ -82,6 +82,10 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0}
 .pk .card{padding:12px 14px}.pk h4{margin:0 0 6px;font:700 20px "Barlow Condensed",sans-serif}
 .pk ul{margin:0;padding-left:18px}.pk li{margin:4px 0}
+.aibox{background:var(--panel);border:2px solid var(--field2);border-radius:12px;padding:12px 14px;margin:4px 0 12px}.aibox label{display:block;margin-bottom:8px}
+.airow{display:flex;gap:8px}.airow input{flex:1;min-width:0;min-height:48px;font-size:17px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.aiex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.chip{display:inline-block;font-size:13px;border-radius:99px;padding:3px 10px;min-height:0;background:light-dark(#e3f4e6,#173a22);color:var(--ink);border:1px solid var(--line);margin:2px 4px 2px 0}
+button.chip{cursor:pointer}.airead{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:6px}
 .prot{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.prot label{display:flex;gap:6px;align-items:center;min-height:32px}
 .grades{display:grid;gap:8px;margin:8px 0 14px}
 .gr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center}
@@ -349,10 +353,10 @@ async function league(msg){
     const b={id:p.id,name:p.name,teamId:p.team,Club:abbr(p.team),Pos:p.pos||'',Age:p.age??'',bats:p.bats,thr:p.thr,debut:p.debut};
     const s=p.hs;
     if(s&&s.plateAppearances>0&&p.pos!=='P'){const pa=s.plateAppearances;
-      H.push({...b,kind:'h',PA:pa,HR:s.homeRuns,SB:s.stolenBases,AVG:num(s.avg),OBP:num(s.obp),SLG:num(s.slg),ISO:num(s.slg)-num(s.avg),BABIP:num(s.babip),'BB%':100*s.baseOnBalls/pa,'K%':100*s.strikeOuts/pa,wOBA:p.hb?.woba,xwOBA:num(p.hx?.woba),'wRC+':p.hb?.wRcPlus,Def:p.hb?.fielding,Spd:p.hb?.spd,WAR:p.hb?.war})}
+      H.push({...b,kind:'h',PA:pa,HR:s.homeRuns,SB:s.stolenBases,RBI:s.rbi,R:s.runs,Hits:s.hits,AVG:num(s.avg),OBP:num(s.obp),SLG:num(s.slg),OPS:num(s.obp)+num(s.slg),ISO:num(s.slg)-num(s.avg),BABIP:num(s.babip),'BB%':100*s.baseOnBalls/pa,'K%':100*s.strikeOuts/pa,wOBA:p.hb?.woba,xwOBA:num(p.hx?.woba),'wRC+':p.hb?.wRcPlus,Def:p.hb?.fielding,Spd:p.hb?.spd,WAR:p.hb?.war})}
     const t=p.ps;
     if(t&&ip(t.inningsPitched)>0&&(p.pos==='P'||p.pos==='TWP')){const bf=t.battersFaced||1,go=t.groundOuts||0,ao=t.airOuts||0;
-      Pi.push({...b,kind:'p',Pos:t.gamesStarted>=t.gamesPlayed/2?'SP':'RP',G:t.gamesPlayed,IP:ip(t.inningsPitched),GS:t.gamesStarted,ERA:num(t.era),FIP:p.pb?.fip,xFIP:p.pb?.xfip,xwOBA:num(p.px?.woba),'K%':100*t.strikeOuts/bf,'BB%':100*t.baseOnBalls/bf,'K-BB%':100*(t.strikeOuts-t.baseOnBalls)/bf,'HR/9':num(t.homeRunsPer9),'GB%':go+ao?100*go/(go+ao):NaN,WHIP:num(t.whip),SV:t.saves,WAR:p.pb?.war})}
+      Pi.push({...b,kind:'p',Pos:t.gamesStarted>=t.gamesPlayed/2?'SP':'RP',G:t.gamesPlayed,IP:ip(t.inningsPitched),GS:t.gamesStarted,ERA:num(t.era),FIP:p.pb?.fip,xFIP:p.pb?.xfip,xwOBA:num(p.px?.woba),'K%':100*t.strikeOuts/bf,'BB%':100*t.baseOnBalls/bf,'K-BB%':100*(t.strikeOuts-t.baseOnBalls)/bf,'HR/9':num(t.homeRunsPer9),'GB%':go+ao?100*go/(go+ao):NaN,WHIP:num(t.whip),SV:t.saves,SO:t.strikeOuts,W:t.wins,HLD:t.holds,WAR:p.pb?.war})}
   }
   return LG[season]={P,H,Pi};
 }
@@ -419,6 +423,223 @@ function teamNeeds(L){
   const ids=Object.keys(teams);
   return BUCKETS.map(b=>{const vals=ids.map(id=>({id:+id,w:sums[id]?.[b]||0})).sort((a,c)=>c.w-a.w);const rank=vals.findIndex(v=>v.id===teamId)+1;return{b,rank,w:vals[rank-1]?.w||0,max:vals[0].w}}).sort((a,c)=>c.rank-a.rank);
 }
+/* ---------- player search: type what you want in plain English ----------
+   a built-in reader for common baseball phrasing ("LF who hits above .250 with 20+ HRs and is under 28").
+   it turns the sentence into filters, shows how it read each part, then lists trade targets and free agents who fit. */
+const AIS=[ // key, words people use, h = hitters / p = pitchers / b = both, decimals, 1 = higher is better (-1 lower)
+  ['AVG',['batting average','batting avg','average','avg','ba'],'h',3,1],
+  ['OBP',['on-base percentage','on base percentage','on-base pct','on-base','on base','obp'],'h',3,1],
+  ['SLG',['slugging percentage','slugging pct','slugging','slg'],'h',3,1],
+  ['OPS',['ops'],'h',3,1],['ISO',['isolated power','iso'],'h',3,1],['BABIP',['babip'],'h',3,1],
+  ['wOBA',['woba'],'h',3,1],['xwOBA',['xwoba'],'h',3,1],['wRC+',['wrc+','wrc plus','wrc'],'h',0,1],
+  ['HR',['home runs','home run','homeruns','homerun','homers','homer','hrs','hr','dingers','bombs','long balls'],'h',0,1],
+  ['RBI',['runs batted in','rbis','rbi'],'h',0,1],['R',['runs scored'],'h',0,1],['Hits',['hits'],'h',0,1],
+  ['SB',['stolen bases','stolen base','steals','sbs','sb','swipes'],'h',0,1],
+  ['Def',['defensive runs','defense rating','def'],'h',1,1],['PA',['plate appearances','pa'],'h',0,1],
+  ['BB%',['walk rate','walk percentage','walk %','bb rate','bb%','bb %'],'b',1,0],
+  ['K%',['strikeout rate','strikeout percentage','strikeout %','k rate','k%','k %','so%'],'b',1,0],
+  ['WAR',['wins above replacement','fwar','bwar','war'],'b',1,1],
+  ['ERA',['earned run average','era'],'p',2,-1],['FIP',['fip'],'p',2,-1],['xFIP',['xfip'],'p',2,-1],['WHIP',['whip'],'p',2,-1],
+  ['K-BB%',['k-bb%','k-bb %','k-bb','k minus bb'],'p',1,1],['HR/9',['hr/9','hr per 9','home runs per nine'],'p',2,-1],
+  ['GB%',['ground ball rate','groundball rate','ground ball %','gb%'],'p',1,1],
+  ['SV',['saves','save','sv'],'p',0,1],['HLD',['holds','hld'],'p',0,1],['IP',['innings pitched','innings','ip'],'p',1,1],
+  ['SO',['strikeouts','strike outs','punchouts','ks'],'p',0,1],['W',['wins'],'p',0,1]];
+const AISTAT={};AIS.forEach(s=>s[1].forEach(w=>AISTAT[w]=s));
+const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
+const ALT=a=>a.slice().sort((x,y)=>y.length-x.length).map(reEsc).join('|');
+const AI_STAT=`(?<![a-z0-9])(${ALT(Object.keys(AISTAT))})(?![a-z0-9])`;
+const AI_CMP={ge:['at least','minimum of','a minimum of','min of','no less than','no fewer than','greater than or equal to','>=','≥'],
+  gt:['more than','greater than','higher than','better than','over','above','north of','exceeding','exceeds','>'],
+  le:['at most','maximum of','a maximum of','max of','no more than','<=','≤'],
+  lt:['less than','fewer than','lower than','worse than','under','below','beneath','south of','sub','<']};
+const AI_CMPRE=ALT(Object.values(AI_CMP).flat());
+const cmpOf=w=>w?Object.keys(AI_CMP).find(k=>AI_CMP[k].includes(w.trim())):null;
+const AI_SUF="\\+|plus|or (?:more|better|higher|above|over|greater|less|fewer|lower|below|under|worse|younger|older)|and (?:up|over|above|under|below|younger|older)";
+const sufOf=w=>!w?null:/^\+|plus|more|better|higher|above|over|greater|older|up/.test(w.replace(/^(or|and) /,''))?'ge':'le';
+const AI_NUM="(\\.\\d+|\\d+(?:\\.\\d+)?)\\s*%?";
+const CMPTXT={gt:'above',ge:'or more',lt:'below',le:'or less'};
+const AI_POS=[ // most specific first
+  [/\bmiddle infield(?:ers?)?\b/,['SS','2B'],'middle infield'],[/\bcorner infield(?:ers?)?\b/,['1B','3B'],'corner infield'],[/\bcorner outfield(?:ers?)?\b/,['LF','RF'],'corner outfield'],
+  [/\bfirst base(?:m[ae]n)?\b|\b1b\b/,['1B']],[/\bsecond base(?:m[ae]n)?\b|\b2b\b/,['2B']],[/\bthird base(?:m[ae]n)?\b|\b3b\b|\bhot corner\b/,['3B']],
+  [/\bshort ?stops?\b|\bss\b/,['SS']],[/\bleft ?field(?:ers?)?\b|\blf\b/,['LF']],[/\bcent(?:er|re) ?field(?:ers?)?\b|\bcf\b/,['CF']],[/\bright ?field(?:ers?)?\b|\brf\b/,['RF']],
+  [/\bcatch(?:er|ers)\b|\bbackstops?\b/,['C']],[/\bdesignated hitters?\b|\bdh\b/,['DH']],
+  [/\boutfield(?:ers?)?\b/,['LF','CF','RF'],'outfield'],[/\binfield(?:ers?)?\b/,['1B','2B','3B','SS'],'infield'],
+  [/\bstarting pitch(?:er|ers|ing)\b|\bstarters?\b|\bsps?\b|\brotation (?:arms?|pieces?)\b|\brotation\b/,['SP'],'starting pitcher'],
+  [/\brelief pitch(?:er|ers|ing)\b|\brelievers?\b|\brps?\b|\bbullpen(?: arms?)?\b|\bclosers?\b|\bset-?up m[ae]n\b|\blate[- ]innings?(?: arms?)?\b/,['RP'],'relief pitcher'],
+  [/\bpitchers?\b|\barms\b/,['SP','RP'],'pitcher']];
+const AI_KEYS=[ // everyday words -> filters
+  [/\b(?:big |real |plus |serious )?power (?:arms?|pitchers?|stuff)\b|\bflame-?throwers?\b|\bstrikeout (?:pitchers?|arms?|artists?)\b|\bmisses bats\b/,q=>q.f.push({k:'K%',op:'ge',v:27,g:'p',why:'power arm: K% 27 or more'})],
+  [/\bground ?ball (?:pitchers?|guys?)\b|\bsinker ?ballers?\b/,q=>q.f.push({k:'GB%',op:'ge',v:50,g:'p',why:'ground-ball pitcher: GB% 50 or more'})],
+  [/\bcontrol (?:pitchers?|guys?|artists?)\b|\bdoesn'?t walk (?:anyone|people|hitters)\b|\bgood control\b/,q=>q.f.push({k:'BB%',op:'le',v:6.5,g:'p',why:'good control: BB% 6.5 or less'})],
+  [/\b(?:big |real |plus |serious |raw )?power(?: bats?| hitters?)?\b|\bsluggers?\b|\bboppers?\b/,q=>q.f.push({k:'ISO',op:'ge',v:.200,g:'h',why:'power: ISO .200 or more'})],
+  [/\bspeed(?:y| guys?)?\b|\bfast\b|\bburners?\b|\bbase ?stealers?\b|\bcan run\b/,q=>q.f.push({k:'SB',op:'ge',v:15,g:'h',why:'speed: 15+ stolen bases'})],
+  [/\b(?:good |great |plus |elite |strong )?(?:glove|defen[sc]e|defender|fielder)s?\b|\bdefensive(?: (?:wizard|specialist|guy)s?)?\b/,q=>q.f.push({k:'Def',op:'ge',v:3,g:'h',why:'good defense: Def 3 or more'})],
+  [/\bpatient\b|\bgood eye\b|\bwalks a lot\b|\bdraws walks\b/,q=>q.f.push({k:'BB%',op:'ge',v:10,g:'h',why:'patient: BB% 10 or more'})],
+  [/\bcontact (?:hitters?|bats?|guys?)\b|\bdoesn'?t (?:strike|k) out\b|\blow (?:strikeout|k)(?: rate)?\b|\bputs? the ball in play\b/,q=>q.f.push({k:'K%',op:'le',v:18,g:'h',why:'contact: K% 18 or less'})],
+  [/\byoung(?:er)?\b|\byouth\b/,q=>q.age.push({op:'le',v:27,why:'young: 27 or younger'})],
+  [/\bveterans?\b|\bvets?\b|\bexperienced\b/,q=>q.age.push({op:'ge',v:31,why:'veteran: 31 or older'})],
+  [/\brentals?\b|\bexpiring(?: contracts?| deals?)?\b|\bwalk year\b|\bcontract year\b/,q=>{q.ctl={op:'le',v:0,why:'rental: contract ends this year'}}],
+  [/\b(?:cost[- ])?controll(?:ed|able)\b|\byears of control\b|\bcheap control\b/,q=>{q.ctl={op:'ge',v:2,why:'controllable: 2+ more years'}}],
+  [/\bcheap\b|\baffordable\b|\binexpensive\b|\blow salary\b|\bbargains?\b|\bon a budget\b/,q=>{q.sal={op:'le',v:5,why:'cheap: $5M a year or less'}}],
+  [/\bqualified\b|\beveryday (?:players?|guys?)\b|\bfull[- ]time\b/,q=>{q.qual=true}],
+  [/\b(?:likely |probable )?sellers?\b|\brebuilding\b|\bselling\b|\bbad teams?\b|\bnon-?contenders?\b/,q=>{q.sell=true}],
+  [/\bamerican league\b|\bal\b/,q=>{q.lg=103}],[/\bnational league\b|\bnl\b/,q=>{q.lg=104}]];
+const AI_STOP=new Set(('a an the and or who whos who\'s that thats is are be has have had with without plus also but find show me get give us i we want need looking look for some any one guy guys player players someone '+
+  'somebody of in his her their he she they to at on from can could would should able hits hit hitting bats bat batter batters hitter hitters position plays play playing pitches throws throw throwing '+
+  'than more less least most old years year yrs yr age aged trade trades target targets sign signing signings options option free agent agents agency available market potential possible good great '+
+  'solid decent nice strong high low average guys star stars like just only really very lot lots kind type please list who\'ll will this next season currently right now team teams club clubs mlb').split(' '));
+function aiParse(text){
+  const q={raw:text,f:[],age:[],pos:new Set(),hand:null,grp:null,teams:new Set(),sal:null,ctl:null,ctlYear:null,scope:'both',qual:false,sell:false,lg:null,sort:null,why:[]};
+  let t=' '+text.toLowerCase().replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/\byrs?\b|\byears?\b/g,'years').replace(/\by\/?o\b/g,'years old').replace(/,/g,' , ').replace(/\s+/g,' ')+' ';
+  const eat=(re,fn)=>{t=t.replace(re,(...m)=>{const r=fn(...m);return r===false?m[0]:' ; '})};
+  const big=x=>x.replace(/\s+/g,' ').trim();
+  /* scope: free agents only / trades only */
+  const saysFA=/free agents?|free agency|sign(?:ing|ings)?\b|on the market/.test(t),saysTr=/\btrade/.test(t);
+  if(/(?:only|just) (?:free agents?|signings?)|free agents? only/.test(t)||(saysFA&&!saysTr))q.scope='fa';
+  else if(/(?:only|just) trades?|trades? only|trade targets? only/.test(t)||(saysTr&&!saysFA))q.scope='trade';
+  /* sort: "most home runs", "sort by era", "lowest whip" */
+  eat(new RegExp(`\\b(most|highest|best|top|lowest|fewest|sort(?:ed)? by|rank(?:ed)? by)\\s+${AI_STAT}`,'g'),(m,w,s)=>{const st=AISTAT[s];q.sort={k:st[0],dir:/lowest|fewest/.test(w)?1:/sort|rank/.test(w)?(st[4]<0?1:-1):-1};});
+  /* salary: "under $10M", "making less than 8 million" */
+  eat(new RegExp(`(?:(?:salary|making|earning|earns|paid|costs?|contracts?|aav)\\s+(?:is\\s+|of\\s+)?)?(?:(${AI_CMPRE})\\s*)?\\$\\s*(\\d+(?:\\.\\d+)?)\\s*(m|mm|mil|million|k)?(?:\\s*(?:a|per|/)\\s*(?:years|season))?(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,u,sf)=>{let v=+n;if(u==='k')v/=1000;else if(!u&&v>=1000)v/=1e6;const op=cmpOf(c)||sufOf(sf)||'le';q.sal={op,v,why:`salary ${op[0]==='l'?'at most':'at least'} $${v}M a year`}});
+  eat(new RegExp(`(?:(?:salary|making|earning|earns|paid|costs?|aav)\\s+(?:is\\s+)?)?(?:(${AI_CMPRE})\\s*)?(\\d+(?:\\.\\d+)?)\\s*(?:m|mm|mil|million)\\b(?:\\s*(?:a|per|/)\\s*(?:years|season))?(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,sf)=>{const v=+n,op=cmpOf(c)||sufOf(sf)||'le';q.sal={op,v,why:`salary ${op[0]==='l'?'at most':'at least'} $${v}M a year`}});
+  /* control: "signed through 2028", "3+ years of control" */
+  eat(/(?:signed|under contract|under (?:club )?control|controlled|control|locked up|contract runs)\s*(?:through|thru|until|till|to|past|beyond)\s*(20\d\d)/g,(m,y)=>{q.ctlYear=+y});
+  eat(/(\d+)\s*(\+|or more)?\s*(?:more\s*)?years (?:of|left of)?\s*(?:club )?control(?: left)?/g,(m,n)=>{q.ctl={op:'ge',v:+n,why:`${n}+ more years of control`}});
+  /* age */
+  const ageOk=n=>n>=16&&n<=50;
+  eat(/\bin (?:his|their|the|her) (early |mid |late )?(20s|twenties|30s|thirties)\b/g,(m,e,d)=>{const b=/2|tw/.test(d)?20:30;const lo=e==='late '?b+7:e==='mid '?b+4:b,hi=e==='early '?b+3:e==='mid '?b+6:b+9;q.age.push({op:'ge',v:lo},{op:'le',v:hi,why:`age ${lo}-${hi}`})});
+  eat(/\b(?:between|from|aged?)\s*(\d\d)\s*(?:and|to|-)\s*(\d\d)\s*(?:years)?(?:[\s-]*old)?/g,(m,a,b)=>{if(!ageOk(+a)||!ageOk(+b)||(!/age|years|old/.test(m)))return false;q.age.push({op:'ge',v:+a},{op:'le',v:+b,why:`age ${a}-${b}`})});
+  eat(/\b(younger|older) than (\d\d)\b/g,(m,w,n)=>{if(!ageOk(+n))return false;q.age.push({op:w==='younger'?'lt':'gt',v:+n})});
+  eat(new RegExp(`\\b(?:age[sd]?|aged)\\s*(?:of|is|:)?\\s*(?:(${AI_CMPRE})\\s*)?(\\d\\d)(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,sf)=>{if(!ageOk(+n))return false;q.age.push({op:cmpOf(c)||sufOf(sf)||'le',v:+n})});
+  eat(new RegExp(`(?:(${AI_CMPRE})[\\s-]*)?(\\d\\d)\\s*(?:(${AI_SUF})\\s*)?(?:years)(?:[\\s-]*old)?(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,s1,s2)=>{if(!ageOk(+n))return false;q.age.push({op:cmpOf(c)||sufOf(s1||s2)||'le',v:+n})});
+  eat(/\b(\d\d)\s*(?:or|and)\s*(under|younger|below|less|over|older|up)\b/g,(m,n,w)=>{if(!ageOk(+n))return false;q.age.push({op:/under|younger|below|less/.test(w)?'le':'ge',v:+n})});
+  /* "a .300 hitter" */
+  eat(/(?:^|\s)(\.\d{3}|[23]\d\d)\s+hitters?\b/g,(m,n)=>{const v=+n>1?+n/1000:+n;q.f.push({k:'AVG',op:'ge',v,g:'h'})});
+  /* stat with a number: "20+ hrs", "above .250 average", "era under 3.50", "sub-3 era" */
+  const addStat=(s,c,n,sf,statFirst,m)=>{let st=AISTAT[s],v=+n;
+    if(/%/.test(m)&&st[0]==='SO')st=AISTAT['k%']; // "25% strikeouts" means strikeout rate
+    if(st[0]==='Hits'&&statFirst&&(v<1||v>=230))st=AISTAT.avg; // "hits .300" / "hits above 250" means batting average
+    if(st[3]===3&&v>=1.5)v/=1000; // ".250" written as "250"
+    let op=cmpOf(c)||sufOf(sf)||(st[4]<0?'le':'ge');
+    if((c||'').trim()==='better than'&&st[4]<0)op='lt';if((c||'').trim()==='worse than'&&st[4]<0)op='gt';
+    q.f.push({k:st[0],op,v,g:st[2]})};
+  eat(new RegExp(`(?:(${AI_CMPRE})[\\s-]*)?(?:an?\\s+)?${AI_NUM}\\s*(${AI_SUF})?[\\s-]*(?:of\\s+|in\\s+)?(?:an?\\s+)?${AI_STAT}(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,sf,s,sf2)=>addStat(s,c,n,sf||sf2,false,m));
+  eat(new RegExp(`${AI_STAT}\\s*(?:of|is|at|:|=|that is|that's|around|about)?\\s*(?:(${AI_CMPRE})[\\s-]*)?${AI_NUM}(?:\\s*(${AI_SUF}))?`,'g'),(m,s,c,n,sf)=>addStat(s,c,n,sf,true,m));
+  /* "hitting .280", "strikes out 30%", "walks under 8%" */
+  eat(new RegExp(`\\b(?:hitting|hits|batting|bats|hit)\\s*(?:(${AI_CMPRE})\\s*)?(\\.\\d{3}|[1-3]\\d\\d)\\b(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,sf)=>addStat('avg',c,n,sf,false,m));
+  const pitchy=/pitch|arm|starter|reliever|closer|bullpen|rotation|\bsp\b|\brp\b/.test(t);
+  eat(new RegExp(`\\bstrikes? (?:out|people out|batters out|hitters out)\\s*(?:(${AI_CMPRE})\\s*)?${AI_NUM}(?:\\s*of (?:batters|hitters|the time))?(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,sf)=>{q.f.push({k:'K%',op:cmpOf(c)||sufOf(sf)||(pitchy?'ge':'le'),v:+n,g:'b'})});
+  eat(new RegExp(`\\bwalks?(?: (?:people|batters|hitters))?\\s*(?:(${AI_CMPRE})\\s*)?${AI_NUM}(?:\\s*of (?:batters|hitters|the time))?(?:\\s*(${AI_SUF}))?`,'g'),(m,c,n,sf)=>{q.f.push({k:'BB%',op:cmpOf(c)||sufOf(sf)||(pitchy?'le':'ge'),v:+n,g:'b'})});
+  /* "under 28" with nothing after it reads as age */
+  eat(new RegExp(`(?:(${AI_CMPRE})\\s*)(\\d\\d)\\b(?!\\s*(?:%|\\.|m\\b|million))`,'g'),(m,c,n)=>{if(!ageOk(+n))return false;q.age.push({op:cmpOf(c),v:+n})});
+  /* handedness, before positions so "left field" stays a position */
+  eat(/\b(?:bats|hits|throws) (left|right)(?:[- ]handed)?\b|\b(left|right)[- ]handed(?: (?:hitters?|bats?|batters?|pitchers?|arms?|starters?|relievers?))?\b|\b(lefty|lefties|righty|righties|southpaws?|lhp|rhp|lhh|rhh)\b|\b(switch)[- ]?(?:hitters?|hitting)?\b/g,(m,a,b,c,d)=>{
+    const w=a||b||c||d;q.hand=w==='switch'?'S':/^(left|lefty|lefties|southpaw|lhp|lhh)/.test(w)?'L':'R';
+    if(/pitcher|arm|starter|reliever|lhp|rhp|southpaw|throws/.test(m))q.grp=q.grp||'p';else if(/hitter|bat|lhh|rhh|switch|hits/.test(m))q.grp=q.grp||'h'});
+  for(const [re,ps,lab] of AI_POS){const g=new RegExp(re.source,'g');if(g.test(t)){ps.forEach(p=>q.pos.add(p));if(lab)q.posLabel=(q.posLabel?q.posLabel+', ':'')+lab;t=t.replace(g,' ; ')}}
+  if(/(^|\s)C(\s|$)/.test(text)){q.pos.add('C');t=t.replace(/(^|\s)c(\s|$)/,' ; ')}
+  if(/(^|\s)OF(\s|$)/.test(text)){['LF','CF','RF'].forEach(p=>q.pos.add(p));t=t.replace(/(^|\s)of(\s|$)/,' ; ')}
+  for(const [re,fn] of AI_KEYS){const g=new RegExp(re.source,'g');if(g.test(t)){fn(q);t=t.replace(g,' ; ')}}
+  /* club names: "from the Pirates", "on the Marlins" */
+  for(const tm of Object.values(teams)){for(const nm of [tm.teamName,tm.franchiseName,tm.clubName,tm.name].filter(Boolean).map(x=>x.toLowerCase()).sort((a,b)=>b.length-a.length)){
+    const g=new RegExp(`(?<![a-z])${reEsc(nm)}(?![a-z])`,'g');if(g.test(t)){q.teams.add(tm.id);t=t.replace(g,' ; ');break}}}
+  /* group: hitters or pitchers */
+  const hasP=[...q.pos].some(p=>p==='SP'||p==='RP'),hasH=[...q.pos].some(p=>p!=='SP'&&p!=='RP');
+  const fg=new Set(q.f.map(f=>f.g).filter(g=>g!=='b'));
+  q.grp=hasP&&!hasH?'p':hasH&&!hasP?'h':q.grp||(fg.size===1?[...fg][0]:/\bpitch/.test(t)?'p':/\bhitters?\b|\bbats?\b|\bposition players?\b/.test(t)?'h':fg.size?'both':'both');
+  q.f=q.f.filter(f=>f.g==='b'||q.grp==='both'||f.g===q.grp);
+  q.left=[...new Set(t.replace(/[;,.!?"()]/g,' ').split(/\s+/).filter(w=>w&&!AI_STOP.has(w)&&!/^\d+$/.test(w)&&w.length>1))];
+  return q;
+}
+const aiOp={gt:(a,b)=>a>b,ge:(a,b)=>a>=b,lt:(a,b)=>a<b,le:(a,b)=>a<=b};
+const aiOpTxt={gt:'above',ge:'at least',lt:'below',le:'at most'};
+const aiDec=k=>AIS.find(s=>s[0]===k)?.[3]??1;
+const aiNumTxt=(k,v)=>{const d=aiDec(k);return d===3?fmt(v,3):(k.endsWith('%')?fmt(v,d)+'%':String(+v.toFixed(d)))};
+/* chips that say how the sentence was read */
+function aiChips(q){const c=[];
+  if(q.pos.size)c.push(`Position: ${[...q.pos].join(' or ')}`);else c.push(q.grp==='p'?'Pitchers':q.grp==='h'?'Hitters':'Hitters and pitchers');
+  if(q.hand)c.push(q.hand==='S'?'Switch hitter':`${q.hand==='L'?'Left':'Right'}-handed${q.grp==='p'?' pitcher':q.grp==='h'?' hitter':''}`);
+  q.f.forEach(f=>c.push(`${f.k} ${aiOpTxt[f.op]} ${aiNumTxt(f.k,f.v)}`));
+  const ag=q.age;if(ag.length){const lo=ag.filter(a=>a.op[0]==='g'),hi=ag.filter(a=>a.op[0]==='l');
+    c.push(lo.length===1&&hi.length===1&&lo[0].op==='ge'&&hi[0].op==='le'?`Age ${lo[0].v} to ${hi[0].v}`:'Age '+[...hi.map(a=>`${a.op==='lt'?'under':'at most'} ${a.v}`),...lo.map(a=>`${a.op==='gt'?'over':'at least'} ${a.v}`)].join(' and '))}
+  if(q.sal)c.push(q.sal.why[0].toUpperCase()+q.sal.why.slice(1));
+  if(q.ctl)c.push(q.ctl.v===0?'Rental (contract ends this year)':`${q.ctl.v}+ more years of control`);
+  if(q.ctlYear)c.push(`Signed or controlled through ${q.ctlYear}`);
+  if(q.teams.size)c.push('Club: '+[...q.teams].map(id=>teams[id]?.teamName||'').join(', '));
+  if(q.lg)c.push(q.lg===103?'American League':'National League');
+  if(q.sell)c.push('Only clubs likely to sell');
+  if(q.qual)c.push('Qualified (full-time) players');
+  if(q.sort)c.push(`Sorted by ${q.sort.k}`);
+  c.push(q.scope==='fa'?'Free agents only':q.scope==='trade'?'Trade targets only':'Trade targets and free agents');
+  return c;
+}
+function aiMatch(q,r,{isFA,PD,SM}){
+  const isP=r.kind==='p';
+  if(q.grp==='h'&&isP||q.grp==='p'&&!isP)return false;
+  if(q.pos.size){const b=bucketOf(r);if(!q.pos.has(b)&&!(r.Pos==='OF'&&[...q.pos].some(p=>OFS.includes(p)))&&!(r.Pos==='TWP'&&q.pos.has('DH')))return false}
+  if(q.qual?(isP?r.IP<(r.Pos==='SP'?162:50):r.PA<502):(isP?r.IP<(r.Pos==='SP'?30:15):r.PA<100))return false;
+  if(q.hand){const h=isP?r.thr:r.bats;if(q.hand==='S'?h!=='S':!(h===q.hand||(!isP&&h==='S')))return false}
+  for(const f of q.f){if(f.g!=='b'&&f.g!==(isP?'p':'h'))return false;const v=num(r[f.k]);if(isNaN(v)||!aiOp[f.op](v,f.v))return false}
+  for(const a of q.age){const v=+r.Age;if(!v||!aiOp[a.op](v,a.v))return false}
+  if(q.teams.size&&!q.teams.has(r.teamId))return false;
+  if(q.lg&&teams[r.teamId]?.league?.id!==q.lg)return false;
+  if(q.sal){const s=isFA?r.aav:PD?salOfRow(r,PD):null;if(s!=null&&!aiOp[q.sal.op](s,q.sal.v))return false}
+  if(!isFA){
+    if(q.ctl||q.ctlYear){const n=control(r);if(n==null)return false;if(q.ctl&&!aiOp[q.ctl.op](n,q.ctl.v))return false;if(q.ctlYear&&season+n<q.ctlYear)return false}
+    if(q.sell&&clubStatus(SM,r.teamId)!=='Likely seller')return false}
+  return true;
+}
+const AI_EX=['LF who hits above .250 with 20+ HRs and is under 28','Left-handed reliever with a sub-3 ERA and 25%+ strikeouts','Cheap shortstop with good defense, signed through 2028','Starting pitcher under 30 with an ERA under 3.50 from a likely seller','Speedy center fielder with an OBP over .330','Catcher with 15+ home runs, free agents only'];
+async function aiSearch(text,box,PD,SM){
+  text=String(text||'').trim();if(!text){box.innerHTML='';return}
+  box.innerHTML='<div class="empty"><span class="spin"></span>Reading your search and checking every player…</div>';
+  const L=await league();let F=null;try{F=await faLists()}catch(e){}
+  if(!L.hById){L.hById={};L.pById={};L.H.forEach(r=>L.hById[r.id]=r);L.Pi.forEach(r=>L.pById[r.id]=r)}
+  const q=aiParse(text),SMx=SM||{};
+  const chips=aiChips(q);
+  const groups=q.grp==='both'?['h','p']:[q.grp];
+  const k=PD?.k??1,price=w=>clamp(faRaw(Math.max(w,0))*k,1,45),yrsOf=(w,a)=>w<1.5?1:clamp(Math.round(33-a+w/2),1,10);
+  const sorter=(a,b)=>{if(q.sort){const x=num(a[q.sort.k]),y=num(b[q.sort.k]);return (isNaN(x)?1e9:x)*q.sort.dir-(isNaN(y)?1e9:y)*q.sort.dir}return 0};
+  const sections=[];
+  for(const g of groups){
+    const pool=g==='p'?L.Pi:L.H,isP=g==='p';
+    const base=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['WHIP',2,-1],['K%',1,1],['SV',0,0],['WAR',1,1],['Proj WAR',1,1]]:[['PA',0,0],['AVG',3,1],['HR',0,1],['OBP',3,1],['OPS',3,1],['wRC+',0,1],['WAR',1,1],['Proj WAR',1,1]];
+    const extra=[...q.f,...(q.sort?[{k:q.sort.k}]:[])].map(f=>f.k).filter((x,i,a)=>a.indexOf(x)===i&&!base.some(c=>c[0]===x));
+    const cols=[...base.slice(0,-2),...extra.map(x=>{const s=AIS.find(z=>z[0]===x);return[x,s[3],s[4]||(x==='K%'?(isP?1:-1):x==='BB%'?(isP?-1:1):0)]}),...base.slice(-2)];
+    if(q.scope!=='fa'){
+      let rows=pool.filter(r=>r.teamId&&r.teamId!==teamId&&aiMatch(q,r,{PD,SM:SMx}));
+      rows.forEach(r=>{r['Proj WAR']=projWAR(r);r.Value=tradeValue(r)});
+      rows.sort((a,b)=>sorter(a,b)||b.Value-a.Value);
+      sections.push({kind:'trade',g,rows,cols});
+    }
+    if(q.scope!=='trade'&&F){
+      const seen=new Set(),rows=[];
+      for(const f of F.now){const id=f.player?.id;if(!id||seen.has(id)||NOTFA.test(f.notes||'')||f.newTeam?.id)continue;seen.add(id);
+        const s=(isP?L.pById:L.hById)[id];if(!s)continue;
+        const pw=projWAR(s),age=+(L.P[id]?.age??s.Age)||'';
+        const r={...s,teamId:f.originalTeam?.id??s.teamId,Club:abbr(f.originalTeam?.id??s.teamId),Age:age,'Proj WAR':pw,aav:price(pw),yrs:yrsOf(pw,+age||30),fa:true};
+        if(aiMatch(q,r,{isFA:true,PD,SM:SMx}))rows.push(r)}
+      rows.sort((a,b)=>sorter(a,b)||b['Proj WAR']-a['Proj WAR']);
+      sections.push({kind:'fa',g,rows,cols});
+    }
+  }
+  const who=g=>g==='p'?'pitchers':'hitters';
+  const total=sections.reduce((a,s)=>a+s.rows.length,0);
+  box.innerHTML=`<div class="airead"><span class="note">How I read it:</span> ${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}
+    ${q.left.length?`<div class="note" style="margin-top:6px">Words I didn’t use: <i>${esc(q.left.join(', '))}</i>. If something’s missing, try the wording in the examples.</div>`:''}</div>
+    ${sections.map(s=>{const shown=s.rows.slice(0,25);
+      const head=s.kind==='trade'?`Trade targets${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`:`Free agents you can sign${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`;
+      const sub=s.kind==='trade'?`Players on other clubs, best trade value first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. “Build offer” makes a prospect package below.`:`Still unsigned on MLB’s ${season} free agent list${F?'':' (couldn’t load it)'}. Club is the team he left. Price and years are estimates, as on the <a href="#fa">Free agency</a> tab.`;
+      const ext=s.kind==='trade'?[['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Build offer</button>`]]
+        :[['Est. price / yr',r=>$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>r.yrs],...(PD?[['',r=>`<button data-aifa="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])];
+      return `<h3>${head}</h3><p class="note">${sub}${s.rows.length>25?' Showing the top 25.':''}</p>${s.rows.length?advTable(shown,s.cols,ext):'<div class="empty">Nobody fits all of that. Try loosening one part (for example a lower number or an older age).</div>'}`}).join('')}
+    <p class="note">Stats are ${season} regular season. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) so tiny samples don’t sneak in; say “qualified” for full-time players only.</p>`;
+  if(!total&&!q.f.length&&!q.pos.size&&!q.age.length)box.querySelector('.airead').insertAdjacentHTML('beforeend','<div class="note" style="margin-top:6px">I couldn’t find a position, stat or age in that. Try one of the examples.</div>');
+  const all=sections.flatMap(s=>s.rows.map(r=>[s.kind,r]));
+  box.querySelectorAll('[data-aipack]').forEach(b=>b.onclick=()=>{const r=all.find(([k,x])=>k==='trade'&&x.id===+b.dataset.aipack)[1];buildPackage(r).catch(fail)});
+  box.querySelectorAll('[data-aifa]').forEach(b=>b.onclick=()=>{const r=all.find(([k,x])=>k==='fa'&&x.id===+b.dataset.aifa)[1];
+    PEND={team:teamId,season,fa:true,inP:{id:r.id,name:r.name,age:r.Age,team:teamId,b:BUCKETS.includes(bucketOf(r))?bucketOf(r):'X',war:+r.WAR||0,svc:svcYears(L.P[r.id]?.debut),st:{k:'fa',t:'Free agent signing (est.)',ctl:null},est:r.aav,sal:r.aav,faEnd:season+r.yrs,isP:r.kind==='p'},out:[],outNames:[],fromClub:r.Club};location.hash='payroll'});
+}
 const TF=JSON.parse(store.get('tf')||'{}');
 async function viewTrade(){
   const L=await league(loading),SM=await standingsMap();const tm=teams[teamId];
@@ -426,6 +647,10 @@ async function viewTrade(){
   const needs=teamNeeds(L);
   if(!TF.need)TF.need=needs[0].b;
   main.innerHTML=`<div class="head"><div><h2>Trade finder for the ${esc(tm.name)}</h2><div class="note">Pick a need, find players on other clubs who fit, then build an offer from your farm system</div></div></div>
+  <form class="aibox" id="aif"><label for="aiq"><b>Describe the player you want</b> <span class="note">in plain English: position, stats, age, handedness, salary, years of control</span></label>
+  <div class="airow"><input id="aiq" value="${esc(TF.ai||'')}" placeholder="e.g. LF who hits above .250 with 20+ HRs and is under 28" autocomplete="off"><button class="go" type="submit">Search</button>${TF.ai?'<button type="button" id="aiclr">Clear</button>':''}</div>
+  <div class="aiex"><span class="note">Try:</span> ${AI_EX.map(x=>`<button type="button" class="chip" data-aiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
+  <div id="aiout"></div>
   <h3>Where your club is thinnest</h3><p class="note">Each tile is your ${season} WAR at that spot and your rank out of 30. Red tiles are your three weakest. Click one to search it.</p>
   <div class="needs">${needs.map((n,i)=>`<button class="need${i<3?' weak':''}" data-need="${n.b}"><b>${n.b}</b>${ordinal(n.rank)} of 30 · ${fmt(n.w,1)} WAR<span class="bar"><i style="width:${clamp(n.max>0?100*n.w/n.max:0,2,100)}%"></i></span></button>`).join('')}</div>
   <div class="filters"><label>Need ${fsel('tneed',[...BUCKETS,['OF','Any outfield'],['IF','Any infield']],TF.need)}</label><label>Bats / throws ${fsel('thand',[['any','Either'],['L','Left'],['R','Right']],TF.hand||'any')}</label><label>Max age<input type="number" id="tage" value="${esc(TF.age||40)}" min="18" max="45"></label><label>Min projected WAR<input type="number" id="twar" value="${esc(TF.war??1)}" step="0.5"></label><label class="cb"><input type="checkbox" id="tsell"${TF.sell?' checked':''} style="min-height:0;width:20px;height:20px"> Only clubs likely to sell</label></div>
@@ -448,7 +673,11 @@ async function viewTrade(){
   main.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.need;$('#tneed').value=TF.need;save();draw()});
   $('#tneed').onchange=e=>{TF.need=e.target.value;save();draw()};$('#thand').onchange=e=>{TF.hand=e.target.value;save();draw()};
   $('#tage').onchange=e=>{TF.age=e.target.value;save();draw()};$('#twar').onchange=e=>{TF.war=e.target.value;save();draw()};$('#tsell').onchange=e=>{TF.sell=e.target.checked;save();draw()};
-  draw();
+  const aiGo=v=>{TF.ai=v.trim();save();if($('#aiclr'))$('#aiclr').hidden=!TF.ai;aiSearch(TF.ai,$('#aiout'),PD,SM).catch(e=>$('#aiout').innerHTML=`<div class="empty">Search failed (${esc(e.message)}).</div>`)};
+  $('#aif').onsubmit=e=>{e.preventDefault();aiGo($('#aiq').value)};
+  main.querySelectorAll('[data-aiex]').forEach(b=>b.onclick=()=>{$('#aiq').value=b.dataset.aiex;aiGo(b.dataset.aiex)});
+  if($('#aiclr'))$('#aiclr').onclick=()=>{$('#aiq').value='';aiGo('')};
+  draw();if(TF.ai)aiGo(TF.ai);
 }
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
 const TYP={11:26.5,12:24.2,13:22.6,14:21.2,16:19.5},LVW={11:3.2,12:2.6,13:1.9,14:1.5,16:.9},LVN={11:'AAA',12:'AA',13:'A+',14:'A',16:'Rk'};
