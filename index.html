@@ -13,7 +13,7 @@
    PICTURE: the live scoreboard itself, game cards with linescores, right at the top.
    COLOUR and TYPE: outfield green field, chalk white, one bright scoreboard amber for runs and leaders; Barlow Condensed + Barlow.
    LAYOUT: green masthead band with team picker and tabs, one content column up to 1240px, tables that sort. */
-:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0c1612);--panel:light-dark(#ffffff,#13211b);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#5b6b62,#9fb2a7);--line:light-dark(#dfe5df,#22362c);--field:#0f3d2e;--field2:#16523d;--chalk:#f4f6f1;--amber:#ffb627;--hot:light-dark(#b3261e,#ff8a80)}
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0c1612);--panel:light-dark(#ffffff,#13211b);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#5b6b62,#9fb2a7);--line:light-dark(#dfe5df,#22362c);--field:#0f3d2e;--field2:#16523d;--chalk:#f4f6f1;--amber:#ffb627;--hot:light-dark(#b3261e,#ff8a80);--good:light-dark(#17703f,#6fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -74,7 +74,10 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .needs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 18px}
 .need{display:block;text-align:left;padding:10px 12px;border-radius:10px;min-height:0;background:var(--panel)}
 .need b{font:700 22px "Barlow Condensed",sans-serif;display:block}.need .bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.need .bar i{display:block;height:100%;background:var(--field2)}
-.need.weak{border-color:var(--hot)}.need.weak .bar i{background:var(--hot)}
+.need.weak{border-color:var(--hot)}
+.cmp td.up{color:var(--good);font-weight:600}.cmp td.dn{color:var(--hot);font-weight:600}
+.posh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:28px 0 8px;border-top:2px solid var(--line);padding-top:14px}.posh h3{margin:0}
+.posh .note b{color:var(--ink)}.posh .up{color:var(--good);font-weight:600}.posh .dn{color:var(--hot);font-weight:600}.need.weak .bar i{background:var(--hot)}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0}
 .pk .card{padding:12px 14px}.pk h4{margin:0 0 6px;font:700 20px "Barlow Condensed",sans-serif}
 .pk ul{margin:0;padding-left:18px}.pk li{margin:4px 0}
@@ -210,9 +213,11 @@ async function viewRoster(){
   loading('Loading '+(tm?.name||'roster')+'…');
   const r=await get(`/teams/${teamId}/roster?rosterType=${type}&season=${season}&hydrate=person(stats(type=season,season=${season},group=[hitting,pitching]))`);
   const roster=r.roster||[];
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} roster</h2><div class="note">${esc(DIV[tm?.division?.id]||'')} · ${season} major-league stats · click a column to sort, a name for career history · red = club best</div></div>
+  let L=null;try{L=await league(loading)}catch(e){}
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} roster</h2><div class="note">${esc(DIV[tm?.division?.id]||'')} · ${season} major-league stats · grouped by position · click a column to sort, a name for career history · red = club best</div></div>
   <div class="ctl"><select id="rtype" aria-label="Roster type" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><option value="40Man">40-man roster</option><option value="active">Active (26-man)</option><option value="fullSeason">Everyone used this season</option></select></div></div>
-  ${roster.length?rosterSections(roster):'<div class="empty">No roster found for this season.</div>'}`;
+  ${roster.length?(L?rosterByPosition(roster,L):rosterSections(roster)):'<div class="empty">No roster found for this season.</div>'}`;
+  main.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth'}));
   $('#rtype').value=type;$('#rtype').onchange=e=>{store.set('rtype',e.target.value);viewRoster().catch(fail)};
 }
 async function viewFarm(){
@@ -233,6 +238,51 @@ async function viewFarm(){
 const ip=x=>{if(x==null||x==='')return 0;const[a,b='0']=String(x).split('.');return +a+(+b)/3};
 const num=x=>x==null||x===''?NaN:parseFloat(x);
 const fmt=(v,d)=>v==null||isNaN(v)?'':d===3?v.toFixed(3).replace(/^(-?)0\./,'$1.'):(+v).toFixed(d);
+/* ---------- roster grouped by position, with WAR vs MLB / league / division ---------- */
+const POSNAME={C:'Catcher','1B':'First base','2B':'Second base','3B':'Third base',SS:'Shortstop',LF:'Left field',CF:'Center field',RF:'Right field',DH:'Designated hitter',SP:'Starting pitchers',RP:'Relief pitchers'};
+function posCompare(b){
+  const sums=LG[season]?.sums||{},me=teams[teamId],ids=Object.keys(teams).map(Number);
+  const w=id=>sums[id]?.[b]||0,avg=a=>a.length?a.reduce((t,id)=>t+w(id),0)/a.length:0;
+  const lg=ids.filter(id=>teams[id].league?.id===me?.league?.id),dv=ids.filter(id=>teams[id].division?.id===me?.division?.id);
+  const club=w(teamId),rank=1+ids.filter(id=>w(id)>club).length;
+  return{club,rank,mlb:avg(ids),lg:avg(lg),dv:avg(dv)};
+}
+const vsText=(club,a)=>{const d=club-a;return Math.abs(d)<.05?['','even']:[d>0?'up':'dn',(d>0?'+':'−')+Math.abs(d).toFixed(1)]};
+function rosterByPosition(roster,L){
+  posWAR(L);
+  const me=teams[teamId],lgName=me?.league?.id===103?'AL':'NL',dvName=DIV[me?.division?.id]||'Division';
+  const hRow={},pRow={};L.H.forEach(r=>hRow[r.id]=r);L.Pi.forEach(r=>pRow[r.id]=r);
+  const groups={};const add=(k,entry,group,war)=>(groups[k]??=[]).push({entry,group,war});
+  for(const r of roster){
+    const id=r.person.id,rp=r.position?.abbreviation;
+    const isP=r.position?.type==='Pitcher'||rp==='TWP';
+    if(isP){const x=pRow[id];add(x?x.Pos:'P0',r,'pitching',x?.WAR)}
+    else{const pos=L.P[id]?.pos||rp;const b=pos==='OF'?'LF':pos;add(BUCKETS.includes(b)?b:'X',r,'hitting',hRow[id]?.WAR)}
+  }
+  const warCol=['WAR',s=>s.war==null||isNaN(+s.war)?'':(+s.war).toFixed(1)];
+  const table=(list,group)=>{
+    const ps=toPlayers(list.map(x=>x.entry),group).map((p,i)=>({...p,stat:{...(p.stat||{}),war:list[i].war}}));
+    ps.sort((a,b)=>(b.stat.war??-9)-(a.stat.war??-9));
+    return statTable(ps,[...(group==='pitching'?PIT:HIT),warCol]);
+  };
+  const rows=BUCKETS.map(b=>({b,...posCompare(b)}));
+  const cell=(club,a)=>{const[c,t]=vsText(club,a);return `<td class="${c}">${fmt(a,1)} <span class="note">(${t})</span></td>`};
+  let html=`<h3>WAR by position: ${esc(me?.abbreviation||'')} vs the rest of baseball</h3>
+  <p class="note">“Club WAR” is the total WAR from every player the club has used at that spot this season, the same number the Trade Finder shows. Each average is for a typical club in that group (all 30 MLB clubs, the 15 ${lgName} clubs, the 5 ${esc(dvName)} clubs). The number in brackets is how far your club is above (+, green) or below (−, red) that average.</p>
+  <div class="scroll"><table class="d cmp"><thead><tr><th>Position</th><th>Club WAR</th><th>Rank of 30</th><th>MLB avg</th><th>${lgName} avg</th><th>${esc(dvName)} avg</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td class="l"><button class="pl" data-jump="pos-${x.b}">${esc(x.b)}</button> <span class="note">${esc(POSNAME[x.b])}</span></td><td><b>${fmt(x.club,1)}</b></td><td>${ordinal(x.rank)}</td>${cell(x.club,x.mlb)}${cell(x.club,x.lg)}${cell(x.club,x.dv)}</tr>`).join('')}
+  </tbody></table></div>`;
+  for(const x of rows){
+    const list=groups[x.b]||[];
+    const tag=(a,label)=>{const[c,t]=vsText(x.club,a);return `${label} avg ${fmt(a,1)} <span class="${c}">(${t})</span>`};
+    html+=`<div class="posh" id="pos-${x.b}"><h3>${esc(POSNAME[x.b])} (${list.length})</h3><span class="note">Club WAR <b>${fmt(x.club,1)}</b>, ${ordinal(x.rank)} of 30 · ${tag(x.mlb,'MLB')} · ${tag(x.lg,lgName)} · ${tag(x.dv,esc(dvName))}</span></div>
+    ${list.length?table(list,x.b==='SP'||x.b==='RP'?'pitching':'hitting'):'<p class="note">Nobody on this roster is listed here right now.</p>'}`;
+  }
+  if(groups.P0)html+=`<div class="posh"><h3>Pitchers with no big-league innings this season (${groups.P0.length})</h3></div>${table(groups.P0,'pitching')}`;
+  if(groups.X)html+=`<div class="posh"><h3>Other position players (${groups.X.length})</h3></div>${table(groups.X,'hitting')}`;
+  return html;
+}
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const abbr=id=>teams[id]?.abbreviation||'';
 const LG={};
@@ -308,8 +358,14 @@ const ctlText=r=>{const c=control(r);return c==null?'unknown':c>0?`~${c} yr${c>1
 let STAND=null;
 async function standingsMap(){if(STAND?.season===season)return STAND;const s=await get(`/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`);const m={season};(s.records||[]).forEach(r=>r.teamRecords.forEach(t=>m[t.team.id]=+t.winningPercentage));return STAND=m}
 const clubStatus=(m,id)=>{const p=m[id];return p==null?'':p>=.53?'Contender':p<=.47?'Likely seller':'Bubble'};
-function teamNeeds(L){
+/* total WAR per club per position, the same numbers the trade finder and roster tab use */
+function posWAR(L){
+  if(L.sums)return L.sums;
   const sums={};for(const r of [...L.H,...L.Pi]){if(!r.teamId)continue;const b=bucketOf(r);if(!BUCKETS.includes(b))continue;(sums[r.teamId]??={})[b]=((sums[r.teamId]||{})[b]||0)+(r.WAR||0)}
+  return L.sums=sums;
+}
+function teamNeeds(L){
+  const sums=posWAR(L);
   const ids=Object.keys(teams);
   return BUCKETS.map(b=>{const vals=ids.map(id=>({id:+id,w:sums[id]?.[b]||0})).sort((a,c)=>c.w-a.w);const rank=vals.findIndex(v=>v.id===teamId)+1;return{b,rank,w:vals[rank-1]?.w||0,max:vals[0].w}}).sort((a,c)=>c.rank-a.rank);
 }
