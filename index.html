@@ -267,6 +267,8 @@ table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:v
       <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
       <a href="#scout">Scouting<span>Reports and 20-80 grades</span></a>
       <a href="#tags">Player finder<span>Search by strengths</span></a>
+      <a href="#top100">Top 100 prospects<span>The best prospects in baseball</span></a>
+      <a href="#top100i">Top 100 international<span>Best prospects born abroad</span></a>
       <a href="#inj">Injuries<span>Injured list and news</span></a>
     </div></div>
     <div class="ng"><button class="nb" type="button">Market</button><div class="nm">
@@ -486,7 +488,7 @@ function playoffText(id,P){
   return {t,earlier,po:true,titles:titles.length,rounds:rs.length};
 }
 /* every prospect in the minors: league-wide season stats for each level, kept at the highest level he reached */
-const MF='stats,splits,stat,age,plateAppearances,avg,obp,slg,ops,homeRuns,stolenBases,strikeOuts,baseOnBalls,battersFaced,inningsPitched,era,homeRunsPer9,gamesStarted,gamesPlayed,team,id,player,fullName,mlbDebutDate,primaryPosition,abbreviation,type,batSide,pitchHand,code';
+const MF='stats,splits,stat,age,birthCountry,plateAppearances,avg,obp,slg,ops,homeRuns,stolenBases,strikeOuts,baseOnBalls,battersFaced,inningsPitched,era,homeRunsPer9,gamesStarted,gamesPlayed,team,id,player,fullName,mlbDebutDate,primaryPosition,abbreviation,type,batSide,pitchHand,code';
 const milbPool=()=>mcache('mpool',async()=>{
   const mt=await milbTeams();
   const reqs=MILB_SP.flatMap(sp=>['hitting','pitching'].map(gr=>get(`/stats?stats=season&group=${gr}&sportId=${sp}&season=${season}&playerPool=ALL&limit=6000&hydrate=person&fields=${MF}`).then(r=>({sp,gr,sp_:r.stats?.[0]?.splits||[]})).catch(()=>({sp,gr,sp_:[]}))));
@@ -502,7 +504,7 @@ const milbPool=()=>mcache('mpool',async()=>{
     if(pl.mlbDebutDate&&+pl.mlbDebutDate.slice(0,4)<season||grad.has(pl.id))continue;
     const age=s.stat?.age;if(!age||age>27)continue;
     if(best[pl.id]&&best[pl.id].lv<=sp)continue;
-    best[pl.id]={id:pl.id,name:pl.fullName,pos:pl.primaryPosition?.abbreviation||'',age,lv:sp,isP,st:s.stat,org:club.org,club:club.name,bats:pl.batSide?.code,throws:pl.pitchHand?.code}}
+    best[pl.id]={id:pl.id,name:pl.fullName,pos:pl.primaryPosition?.abbreviation||'',age,lv:sp,isP,st:s.stat,org:club.org,club:club.name,bats:pl.batSide?.code,throws:pl.pitchHand?.code,country:pl.birthCountry||''}}
   const out=Object.values(best).map(p=>{p.value=prospectValue(p);p.rs=prospectRank(p);return p}).sort((a,b)=>b.rs-a.rs);
   /* estimated future grade (FV) from where he ranks among every prospect in baseball: about 15 are 70s, the top 100 or so are 60+, a typical club has 6 to 10 at 55+ */
   out.forEach((p,i)=>p.fv=i<15?70:i<45?65:i<110?60:i<260?55:i<520?50:i<900?45:40);
@@ -593,6 +595,48 @@ async function farmPros(body){
     <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
     <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.rs,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
   <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player’s score ranks among every prospect in baseball: about the top 15 get 70, the top 110 get 60 or better, and the top 260 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
+}
+/* ---------- Top 100 prospects across baseball, and the top 100 born outside the U.S., Canada and Puerto Rico ----------
+   Same pool, scores and estimated grades as the Farm system tab (milbPool / farmGrade). MLB Pipeline's real lists aren't in the free feed, so they're linked. */
+const T100={pos:store.get('t100pos')||'all'};
+const NOTINTL=new Set(['USA','Canada','Puerto Rico']);
+const isIntl=p=>p.country&&!NOTINTL.has(p.country);
+async function viewTop100(kind){
+  const intl=kind==='intl',tm=teams[teamId];
+  loading(`Loading every minor leaguer’s ${season} season to rank the top prospects…`);
+  const pool=await milbPool();
+  const base=intl?pool.filter(isIntl):pool;
+  const posOk=p=>T100.pos==='all'||(T100.pos==='p'?p.isP:!p.isP);
+  const list=base.filter(posOk).slice(0,100);
+  const top100=base.slice(0,100);
+  const byOrg={};top100.forEach(p=>byOrg[p.org]=(byOrg[p.org]||0)+1);
+  const most=Object.entries(byOrg).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const mineN=byOrg[teamId]||0;
+  const byC={};top100.forEach(p=>{if(p.country)byC[p.country]=(byC[p.country]||0)+1});
+  const topC=Object.entries(byC).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const pipe=intl?'https://www.mlb.com/news/2026-top-50-international-prospects':'https://www.mlb.com/milb/prospects/top100';
+  const rankOf=new Map(base.map((p,i)=>[p.id,i+1]));
+  const H=['Rank','Player','Pos','Age',...(intl?['From']:[]),'Club','Level','Est. grade','Projects as','Strengths','Concerns',`${season} line`];
+  const L=new Set(['Player','Pos','From','Club','Level','Projects as','Strengths','Concerns',`${season} line`]);
+  main.innerHTML=`<div class="head"><div><h2>Top 100 ${intl?'international ':''}prospects</h2><div class="note">${intl?'The best prospects in the minors who were born outside the U.S., Canada and Puerto Rico':'The best prospects in all of baseball'}, from ${season} minor league stats · click a name for the full report, a column to sort</div></div></div>
+  <div class="levels" role="tablist"><a class="chip" href="#top100" style="text-decoration:none${intl?'':';background:var(--field);color:var(--chalk);border-color:var(--field)'}">All of baseball</a><a class="chip" href="#top100i" style="text-decoration:none${intl?';background:var(--field);color:var(--chalk);border-color:var(--field)':''}">International</a></div>
+  <div class="estnote"><b>This is GM Desk’s estimate, not MLB’s list.</b> Players are ranked by a score from their ${season} minor league stats: the level they reached × how well they played × how young they are for that level, with players 25 and older and relievers marked down. Grades are on the 20-80 scouting scale (50 = an average big leaguer, 60 = above average, 70 = all-star level) and are estimates too: stats can’t see things only scouts see, like how hard a pitcher throws. MLB Pipeline’s real ${intl?'international list (its Top 50 unsigned teenagers about to sign their first contract)':'Top 100'} isn’t in the free data feed: <a href="${pipe}" target="_blank" rel="noopener">see ${intl?'the 2026 Top 50 International':'it'} on MLB.com</a>.${intl?' This page shows something different: international players who have already signed and are playing in the minors.':''}</div>
+  <div class="kpis">
+    <div class="kpi mine"><span>${esc(tm?.teamName||'Your club')} in the top 100</span><b>${mineN}</b><small>${mineN?'best: '+esc(top100.find(p=>p.org===teamId).name)+' (No. '+rankOf.get(top100.find(p=>p.org===teamId).id)+')':'none this year'}</small></div>
+    <div class="kpi"><span>Most in the top 100</span><b style="font-size:24px">${most.map(([id,n])=>esc(teams[id]?.abbreviation||id)+' '+n).join(' · ')||'—'}</b><small>clubs</small></div>
+    <div class="kpi"><span>No. 1</span><b style="font-size:24px">${top100[0]?esc(top100[0].name):'—'}</b><small>${top100[0]?esc(top100[0].pos)+', '+top100[0].age+', '+esc(teams[top100[0].org]?.teamName||'')+', '+esc(LEVEL[top100[0].lv]):''}</small></div>
+    ${intl?`<div class="kpi"><span>Where they’re from</span><b style="font-size:24px">${topC.map(([c,n])=>esc(c.replace('Dominican Republic','Dom. Rep.'))+' '+n).join(' · ')||'—'}</b><small>top countries in the top 100</small></div>`
+      :`<div class="kpi"><span>Hitters / pitchers</span><b>${top100.filter(p=>!p.isP).length} / ${top100.filter(p=>p.isP).length}</b><small>in the top 100</small></div>`}</div>
+  <div class="filters"><label>Show<select id="t100pos"><option value="all">Everyone</option><option value="h">Hitters only</option><option value="p">Pitchers only</option></select></label></div>
+  ${list.length?`<div class="scroll"><table class="d"><thead><tr>${H.map((h,i)=>`<th data-i="${i}" scope="col"${L.has(h)?' class="l"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>
+  ${list.map(p=>{const g=farmGrade(p),T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
+    return `<tr${p.org===teamId?' class="me"':''}><td>${rankOf.get(p.id)}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button></td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td>
+    ${intl?`<td class="l">${esc(p.country)}</td>`:''}<td class="l">${esc(teams[p.org]?.teamName||'')}<br><span class="note">${esc(p.club)}</span></td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
+    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
+    <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
+    <td class="l"><span class="note">${esc(prospectLine(p))}</span></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
+  <p class="note">Prospects are players 27 and under with no big-league games before ${season} who aren’t past MLB’s rookie limits (130 at-bats or 50 innings). Each player is listed with the club he played for most recently in ${season}, so offseason trades aren’t reflected. Your club’s players are highlighted. Rank is the place in the full list, so it stays the same when you show only hitters or pitchers. A tool at 60 or more is a strength; 40 or less is a concern.${intl?' “From” is the country where the player was born; most players born outside the U.S., Canada and Puerto Rico sign as international free agents at 16 or 17 (see the Draft Room’s International signings).':''}</p>`;
+  $('#t100pos').value=T100.pos;$('#t100pos').onchange=e=>{T100.pos=e.target.value;store.set('t100pos',T100.pos);viewTop100(kind).catch(fail)};
 }
 async function farmCmp(body){
   body.innerHTML='<div class="empty"><span class="spin"></span>Loading all 30 farm systems (every minor leaguer’s season, standings and playoffs)…</div>';
@@ -3715,7 +3759,7 @@ function tsDraw(st){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags,summary:viewSummary};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl')};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
