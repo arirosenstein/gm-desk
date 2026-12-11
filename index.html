@@ -90,6 +90,7 @@ table.d tbody tr:hover{background:var(--hover)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--bad-bg);color:var(--hot);margin-left:6px}
 .scroll{overflow-x:auto}
 .levels{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+table.d td.wrapc{white-space:normal;min-width:220px}
 .levels button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
 .empty{padding:40px 16px;text-align:center;color:var(--mute)}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:r 1s linear infinite;vertical-align:middle;margin-right:8px}
@@ -423,16 +424,184 @@ async function viewRoster(){
   main.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth'}));
   $('#rtype').value=type;$('#rtype').onchange=e=>{store.set('rtype',e.target.value);viewRoster().catch(fail)};
 }
+/* ---------- Farm system: affiliate standings and playoffs, top prospects (estimated grades), all 30 farm systems compared, rosters by level ----------
+   All live from MLB's Stats API: /teams (which big-league club each affiliate belongs to), /standings for every minor league,
+   /schedule?gameType=F,D,L,W,C (playoff games), and /stats league-wide season stats for every level (one request per level and group).
+   Prospect grades and the farm score are GM Desk estimates from those stats, age and level: the free feed has no scouting grades and no MLB Pipeline rankings. */
+const MILB_SP=[11,12,13,14,16];
+const FS={view:store.get('farmView')||'sum'};
+const MC={};
+const mcache=(k,f)=>MC[k+'-'+season]||(MC[k+'-'+season]=f().catch(e=>{delete MC[k+'-'+season];throw e}));
+const pipeUrl=id=>{const n=(teams[id]?.teamName||'').toLowerCase().replace(/[^a-z]/g,'');return n?`https://www.mlb.com/milb/prospects/${n}`:'https://www.mlb.com/milb/prospects/top100'};
+/* every minor league club, with its big-league parent */
+const milbTeams=()=>mcache('mt',async()=>{const r=await get(`/teams?sportIds=${MILB_SP.join(',')}&season=${season}`);const m={};
+  for(const t of r.teams||[])if(LEVEL[t.sport?.id]&&t.parentOrgId)m[t.id]={id:t.id,name:t.name,org:t.parentOrgId,lv:t.sport.id,league:t.league?.name||'',lid:t.league?.id,div:t.division?.name||''};return m});
+/* regular season, first half and second half records for every minor league club */
+const milbStand=()=>mcache('ms',async()=>{const mt=await milbTeams();const lids=[...new Set(Object.values(mt).map(t=>t.lid).filter(Boolean))];
+  const r=await get(`/standings?leagueId=${lids.join(',')}&season=${season}&standingsTypes=regularSeason,firstHalf,secondHalf`);const m={};
+  for(const rec of r.records||[])for(const t of rec.teamRecords||[]){const e=m[t.team.id]||(m[t.team.id]={});e[rec.standingsType]=t}
+  return m});
+/* every playoff game at every level, grouped into rounds for each club */
+const milbPlayoffs=()=>mcache('mp',async()=>{
+  const all=await Promise.all(MILB_SP.map(sp=>get(`/schedule?sportId=${sp}&season=${season}&gameType=F,D,L,W,C`).catch(()=>({dates:[]}))));
+  const m={},seen=new Set(),hasPO=new Set();
+  for(const s of all)for(const d of s.dates||[])for(const g of d.games||[]){
+    const a=g.teams?.away,h=g.teams?.home;if(!a||!h)continue;
+    hasPO.add(g.teams.home.team.id);hasPO.add(g.teams.away.team.id);
+    if(seen.has(g.gamePk)||g.status?.abstractGameState!=='Final'||a.score==null||h.score==null||a.score===h.score)continue;seen.add(g.gamePk);
+    const desc=String(g.seriesDescription||g.description||'Playoffs').trim().replace(/^(CAR|FSL|SAL|MWL|EAS|SOU|TEX|NWL|CAL|IL|PCL)\b/,x=>LGABBR[x]);
+    for(const [me,op] of [[a,h],[h,a]]){const rs=m[me.team.id]||(m[me.team.id]=[]);let r=rs.find(x=>x.desc===desc);
+      if(!r){r={desc,w:0,l:0,opp:new Set(),d:g.officialDate||d.date};rs.push(r)}
+      me.score>op.score?r.w++:r.l++;r.opp.add(op.team.name)}}
+  for(const rs of Object.values(m))rs.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+  return {m,hasPO}});
+const LGABBR={CAR:'Carolina League',FSL:'Florida State League',SAL:'South Atlantic League',MWL:'Midwest League',EAS:'Eastern League',SOU:'Southern League',TEX:'Texas League',NWL:'Northwest League',CAL:'California League',IL:'International League',PCL:'Pacific Coast League'};
+const isTitle=r=>/championship|finals?\b/i.test(r.desc)&&r.w>r.l;
+function playoffText(id,P){
+  const rs=P.m[id];if(!rs?.length)return {t:P.hasPO.size?'Did not make the playoffs':'No playoff results yet',po:false,titles:0,best:0};
+  const last=rs.at(-1),vs=r=>r.opp.size===1?` vs ${[...r.opp][0]}`:'';
+  const titles=rs.filter(isTitle);
+  const won=last.w>last.l,pool=/pool/i.test(last.desc);
+  let t=pool?`Went ${last.w}-${last.l} in ${last.desc}`:won?(isTitle(last)?`Champion: won the ${last.desc} ${last.w}-${last.l}${vs(last)}`:`Won the ${last.desc} ${last.w}-${last.l}${vs(last)}`):`Lost in the ${last.desc} ${last.w}-${last.l}${vs(last)}`;
+  if(titles.length&&!isTitle(last))t=`Won the ${titles.map(r=>r.desc).join(' and ')}; then ${t.charAt(0).toLowerCase()+t.slice(1)}`;
+  const earlier=rs.slice(0,-1).filter(r=>!titles.includes(r)).map(r=>`${r.desc} ${r.w}-${r.l}${vs(r)}`);
+  return {t,earlier,po:true,titles:titles.length,rounds:rs.length};
+}
+/* every prospect in the minors: league-wide season stats for each level, kept at the highest level he reached */
+const MF='stats,splits,stat,age,plateAppearances,avg,obp,slg,ops,homeRuns,stolenBases,strikeOuts,baseOnBalls,battersFaced,inningsPitched,era,homeRunsPer9,gamesStarted,gamesPlayed,team,id,player,fullName,mlbDebutDate,primaryPosition,abbreviation,type,batSide,pitchHand,code';
+const milbPool=()=>mcache('mpool',async()=>{
+  const mt=await milbTeams();
+  const reqs=MILB_SP.flatMap(sp=>['hitting','pitching'].map(gr=>get(`/stats?stats=season&group=${gr}&sportId=${sp}&season=${season}&playerPool=ALL&limit=6000&hydrate=person&fields=${MF}`).then(r=>({sp,gr,sp_:r.stats?.[0]?.splits||[]})).catch(()=>({sp,gr,sp_:[]}))));
+  /* players who used up their rookie status in the majors this season (130 at-bats or 50 innings) are no longer prospects */
+  const mlbF='stats,splits,stat,atBats,inningsPitched,player,id';
+  const grad=new Set();
+  for(const gr of ['hitting','pitching'])try{const r=await get(`/stats?stats=season&group=${gr}&sportId=1&season=${season}&playerPool=ALL&limit=2000&fields=${mlbF}`);
+    for(const s of r.stats?.[0]?.splits||[])if((s.stat?.atBats||0)>=130||ip(s.stat?.inningsPitched)>=50)grad.add(s.player?.id)}catch(e){}
+  const best={};
+  for(const {sp,gr,sp_} of await Promise.all(reqs))for(const s of sp_){
+    const pl=s.player,club=mt[s.team?.id];if(!pl||!club)continue;
+    const isP=pl.primaryPosition?.type==='Pitcher';if(isP!==(gr==='pitching'))continue;
+    if(pl.mlbDebutDate&&+pl.mlbDebutDate.slice(0,4)<season||grad.has(pl.id))continue;
+    const age=s.stat?.age;if(!age||age>27)continue;
+    if(best[pl.id]&&best[pl.id].lv<=sp)continue;
+    best[pl.id]={id:pl.id,name:pl.fullName,pos:pl.primaryPosition?.abbreviation||'',age,lv:sp,isP,st:s.stat,org:club.org,club:club.name,bats:pl.batSide?.code,throws:pl.pitchHand?.code}}
+  const out=Object.values(best).map(p=>{p.value=prospectValue(p);p.rs=prospectRank(p);return p}).sort((a,b)=>b.rs-a.rs);
+  /* estimated future grade (FV) from where he ranks among every prospect in baseball: about 15 are 70s, the top 100 or so are 60+, a typical club has 6 to 10 at 55+ */
+  out.forEach((p,i)=>p.fv=i<15?70:i<45?65:i<110?60:i<260?55:i<520?50:i<900?45:40);
+  return out});
+/* ranking score for the farm tab: the Trade finder's prospect value, with older players and relievers marked down, since clubs and scouts value youth and starting pitchers more */
+function prospectRank(p){const s=p.st||{};
+  const agePen=p.age>=27?.55:p.age>=26?.7:p.age>=25?.85:1;
+  const rel=p.isP&&(s.gamesPlayed||0)>=8&&(s.gamesStarted||0)<(s.gamesPlayed||0)/2?.7:1;
+  return p.value*agePen*rel}
+/* estimated 20-80 grades for a prospect, from the Scouting tab's method; null when he hasn't played enough to grade */
+function farmGrade(p){
+  const s=p.st||{};if(p._g!==undefined)return p._g;
+  const sp=p.isP&&(s.gamesStarted||0)>=(s.gamesPlayed||1)/2,role=roleOf(p.fv,p.isP?(sp?ROLE_S:ROLE_R):ROLE_H);
+  if(p.isP?(s.battersFaced||0)<60:(s.plateAppearances||0)<60)return p._g={tools:null,ovr:p.fv,role};
+  const r=scoutReport({fullName:p.name,primaryPosition:{abbreviation:p.pos},batSide:{code:p.bats},pitchHand:{code:p.throws},currentAge:p.age},{stat:{...s,age:p.age},sport:{id:p.lv},group:p.isP?'pitching':'hitting',season},null);
+  return p._g={tools:r.tools,ovr:p.fv,role};
+}
+const SHORT={'Hit (contact)':'Contact','Plate discipline':'Discipline','Overall bat':'Overall bat','Run prevention':'Run prevention','Limits homers':'Limits homers','Miss bats':'Misses bats'};
+const toolChip=([n,g])=>`<span class="chip" style="border-color:${gradeColor(g)}">${esc(SHORT[n]||n)} <b>${g}</b></span>`;
+const TOPN=15;
+function orgSummary(pool){
+  const by={};for(const p of pool)(by[p.org]||(by[p.org]=[])).push(p);
+  return Object.keys(teams).map(Number).map(id=>{const ps=(by[id]||[]).slice(0,TOPN);
+    const score=ps.reduce((a,p)=>a+p.rs,0),g55=(by[id]||[]).filter(p=>p.fv>=55).length;
+    const young=ps.length?ps.reduce((a,p)=>a+(TYP[p.lv]-p.age),0)/ps.length:0;
+    return {id,score,g55,young,top:ps[0]||null,n:(by[id]||[]).length}}).sort((a,b)=>b.score-a.score).map((o,i)=>({...o,rank:i+1}));
+}
+function orgRecords(mt,S,P){
+  const o={};for(const t of Object.values(mt)){const r=S[t.id]?.regularSeason;const e=o[t.org]||(o[t.org]={w:0,l:0,po:0,titles:0,n:0});e.n++;
+    if(r){e.w+=r.wins;e.l+=r.losses}const pt=playoffText(t.id,P);if(pt.po)e.po++;e.titles+=pt.titles}
+  const ids=Object.keys(o).map(Number);for(const id of ids)o[id].pct=o[id].w+o[id].l?o[id].w/(o[id].w+o[id].l):0;
+  ids.sort((a,b)=>o[b].pct-o[a].pct).forEach((id,i)=>o[id].rank=i+1);return o;
+}
+const pctS=v=>fmt(v,3);
 async function viewFarm(){
-  const tm=teams[teamId];loading('Loading '+(tm?.name||'')+' farm system…');
+  const tm=teams[teamId],v=FS.view;
+  const T=[['sum','Standings & playoffs'],['pros','Top prospects'],['cmp','Compare all 30 farm systems'],['ros','Rosters by level']];
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">The ${season} season for the club’s minor league teams (called affiliates): how each one did, the best prospects and how the system compares with the other 29 clubs</div></div></div>
+  <div class="levels" role="tablist">${T.map(([k,l])=>`<button aria-pressed="${k===v}" data-fv="${k}">${esc(l)}</button>`).join('')}</div><div id="farmtop"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
+  main.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FS.view=b.dataset.fv;store.set('farmView',FS.view);viewFarm().catch(fail)});
+  const body=$('#farmtop');
+  try{await ({sum:farmSum,pros:farmPros,cmp:farmCmp,ros:farmRosters}[v]||farmSum)(body)}
+  catch(e){body.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`}
+}
+async function farmSum(body){
+  body.innerHTML='<div class="empty"><span class="spin"></span>Loading standings and playoff results for every affiliate…</div>';
+  const [mt,S,P]=await Promise.all([milbTeams(),milbStand(),milbPlayoffs()]);
+  const affs=Object.values(mt).filter(t=>t.org===teamId).sort((a,b)=>a.lv-b.lv||a.name.localeCompare(b.name));
+  if(!affs.length){body.innerHTML='<div class="empty">No affiliates found for this season.</div>';return}
+  const O=orgRecords(mt,S,P),me=O[teamId]||{w:0,l:0,po:0,titles:0,pct:0,rank:'—'};
+  const rows=affs.map(t=>{const r=S[t.id]?.regularSeason,h1=S[t.id]?.firstHalf,h2=S[t.id]?.secondHalf,pt=playoffText(t.id,P);return{t,r,h1,h2,pt}});
+  const best=rows.filter(x=>x.r).sort((a,b)=>num(b.r.winningPercentage)-num(a.r.winningPercentage))[0];
+  const hl=x=>x?`${x.wins}-${x.losses}`:'—';
+  body.innerHTML=`<div class="kpis">
+    <div class="kpi mine"><span>All affiliates combined</span><b>${me.w}-${me.l}</b><small>${pctS(me.pct)} · ${ordinal(me.rank)} of 30 clubs</small></div>
+    <div class="kpi"><span>Made the playoffs</span><b>${me.po} of ${affs.length}</b><small>affiliates</small></div>
+    <div class="kpi"><span>Titles won</span><b>${me.titles}</b><small>league or championship series</small></div>
+    <div class="kpi"><span>Best record</span><b>${best?esc(best.r.winningPercentage):'—'}</b><small>${best?esc(best.t.name)+' ('+esc(LVN[best.t.lv])+')':'&nbsp;'}</small></div></div>
+  <div class="scroll"><table class="d"><thead><tr>${['Level','Club','League · division','W-L','Pct','Place','1st half','2nd half','Run diff','Playoffs'].map((h,i)=>`<th data-i="${i}" scope="col"${i<3||i===9?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${rows.map(({t,r,h1,h2,pt})=>{const rd=r?.runDifferential;return `<tr><td class="l"><span hidden>${t.lv}</span>${esc(LEVEL[t.lv])}</td><td class="l"><button class="pl" data-faff="${t.id}">${esc(t.name)}</button></td><td class="l">${esc(t.league)}${t.div&&t.div!==t.league?'<br><span class="note">'+esc(t.div)+'</span>':''}</td>
+    <td>${r?r.wins+'-'+r.losses:'—'}</td><td>${esc(r?.winningPercentage||'')}</td><td>${r?.divisionRank?ordinal(+r.divisionRank)+(r.gamesBack&&r.gamesBack!=='-'?'<br><span class="note">'+esc(r.gamesBack)+' back</span>':''):'—'}</td>
+    <td>${hl(h1)}</td><td>${hl(h2)}</td><td${rd<0?' style="color:var(--hot)"':''}>${rd==null?'':(rd>0?'+':'')+rd}</td>
+    <td class="l wrapc">${pt.titles?'<b class="up">'+esc(pt.t)+'</b>':esc(pt.t)}${pt.earlier?.length?'<br><span class="note">Earlier: '+esc(pt.earlier.join(' · '))+'</span>':''}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <div class="estnote"><b>How to read this.</b> Each big-league club has about six minor league teams, from Triple-A (one step below the majors) down to Rookie ball (the youngest players, at the club’s spring training complex or in the Dominican Republic). Most leagues split the season into a first half and a second half, and the team that wins its division in either half makes the playoffs. <b>Winning in the minors is nice, but it isn’t the main goal:</b> clubs move their best players up quickly, so a strong farm system can have losing teams. The prospects tab shows the players who matter most.</div>
+  <p class="note">Records, places, halves and playoff games are MLB’s official ${season} results. “Place” is the finish in the division over the full season; “Run diff” is runs scored minus runs allowed. Click a club to see its roster and stats.</p>`;
+  body.querySelectorAll('[data-faff]').forEach(b=>b.onclick=()=>{farmLevel=+b.dataset.faff;FS.view='ros';store.set('farmView','ros');viewFarm().catch(fail)});
+}
+async function farmPros(body){
+  body.innerHTML='<div class="empty"><span class="spin"></span>Loading every minor leaguer’s season to find the top prospects…</div>';
+  const pool=await milbPool(),tm=teams[teamId];
+  const mine=pool.filter(p=>p.org===teamId).slice(0,30);
+  const OS=orgSummary(pool),me=OS.find(o=>o.id===teamId);
+  const graded=mine.map(p=>({p,g:farmGrade(p)}));
+  const hits=graded.filter(x=>!x.p.isP).length,arms=graded.length-hits;
+  body.innerHTML=`<div class="estnote"><b>These grades are estimates, not scouts’ grades.</b> GM Desk works them out from each player’s ${season} minor league stats, his age and how high a level he reached, the same way as on the Scouting tab. They can’t see things only scouts see, like how hard a pitcher throws or how a swing looks, so treat them as a starting point. MLB’s own prospect rankings (MLB Pipeline) aren’t in the free data feed: <a href="${pipeUrl(teamId)}" target="_blank" rel="noopener">see the ${esc(tm?.teamName||'')} Top 30 on MLB.com</a>.</div>
+  <div class="kpis">
+    <div class="kpi mine"><span>Farm system rank (estimate)</span><b>${me?ordinal(me.rank):'—'}</b><small>of 30 · farm score ${me?fmt(me.score,1):'—'}</small></div>
+    <div class="kpi"><span>Prospects graded 55 or better</span><b>${me?.g55??'—'}</b><small>future everyday players or mid-rotation arms</small></div>
+    <div class="kpi"><span>Top prospect</span><b style="font-size:24px">${mine[0]?esc(mine[0].name):'—'}</b><small>${mine[0]?esc(mine[0].pos)+', '+mine[0].age+', '+esc(LEVEL[mine[0].lv]):''}</small></div>
+    <div class="kpi"><span>Top 30 mix</span><b>${hits} / ${arms}</b><small>hitters / pitchers</small></div></div>
+  <h3>Top ${mine.length} prospects</h3>
+  <p class="note">Players 27 and under who are still prospects (no big-league games before ${season}, and not past MLB’s rookie limits of 130 at-bats or 50 innings), ranked by score: level reached × how well he played × how young he is for that level, with players 25 and older and relievers marked down because they have less room to grow. Click a name for the full scouting report and stats.</p>
+  ${mine.length?`<div class="scroll"><table class="d"><thead><tr>${['#','Player','Pos','Age','Level','Est. grade','Projects as','Strengths','Concerns',`${season} line`,'Score'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,6,7,8,9].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${graded.map(({p,g},i)=>{const T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
+    return `<tr><td>${i+1}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button><br><span class="note">${esc(p.club)}</span></td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
+    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
+    <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
+    <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.rs,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
+  <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player’s score ranks among every prospect in baseball: about the top 15 get 70, the top 110 get 60 or better, and the top 260 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
+}
+async function farmCmp(body){
+  body.innerHTML='<div class="empty"><span class="spin"></span>Loading all 30 farm systems (every minor leaguer’s season, standings and playoffs)…</div>';
+  const [pool,mt,S,P]=await Promise.all([milbPool(),milbTeams(),milbStand(),milbPlayoffs()]);
+  const OS=orgSummary(pool),O=orgRecords(mt,S,P),me=OS.find(o=>o.id===teamId);
+  const mx=Math.max(...OS.map(o=>o.score))||1;
+  body.innerHTML=`<div class="estnote"><b>The farm score is an estimate.</b> It adds up the scores of each club’s best ${TOPN} prospects (level reached × how well they played × how young they are for the level, as on the Top prospects tab), from ${season} minor league stats. It is GM Desk’s own measure, not MLB Pipeline’s or any other publication’s ranking. Records and playoff results are MLB’s official results.</div>
+  ${me?`<p>The <b>${esc(teams[teamId]?.name||'')}</b> rank <b>${ordinal(me.rank)}</b> of 30 by farm score${O[teamId]?`, and their affiliates had the <b>${ordinal(O[teamId].rank)}</b>-best combined record (${O[teamId].w}-${O[teamId].l})`:''}.</p>`:''}
+  <div class="scroll"><table class="d"><thead><tr>${['Rank','Club','Farm score','Graded 55+','Top prospect','Younger than level','Affiliates W-L','Pct','Playoff teams','Titles'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${OS.map(o=>{const r=O[o.id]||{w:0,l:0,pct:0,po:0,titles:0,n:0},t=o.top;
+    return `<tr${o.id===teamId?' class="me"':''}><td>${o.rank}</td><td class="l"><button class="pl" data-fteam="${o.id}">${esc(teams[o.id]?.name||o.id)}</button></td>
+    <td><span hidden>${fmt(o.score,2)}</span><span style="display:inline-block;width:${Math.round(60*o.score/mx)}px;height:8px;border-radius:4px;background:var(--accent);margin-right:6px;vertical-align:middle"></span>${fmt(o.score,1)}</td>
+    <td>${o.g55}</td><td class="l">${t?`<button class="pl" data-pid="${t.id}">${esc(t.name)}</button> <span class="note">${esc(t.pos)}, ${t.age}, ${esc(LVN[t.lv])}</span>`:'—'}</td>
+    <td>${(o.young>0?'+':'')+fmt(o.young,1)} yrs</td><td>${r.w}-${r.l}</td><td>${pctS(r.pct)}</td><td>${r.po} of ${r.n}</td><td>${r.titles||''}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <p class="note"><b>Graded 55+</b> counts prospects whose estimated overall grade is 55 or better (likely future regulars or mid-rotation starters). <b>Younger than level</b> is how many years younger than a typical player at the same level the top ${TOPN} are, on average (higher is better: young players doing well at a high level are the best bets). Click a column to sort, or a club to open its farm system. Players are counted with the club they played for most recently in ${season}, so offseason trades aren’t reflected.</p>`;
+  body.querySelectorAll('[data-fteam]').forEach(b=>b.onclick=e=>{e.stopPropagation();setTeam(+b.dataset.fteam);FS.view='pros';store.set('farmView','pros');viewFarm().catch(fail)});
+}
+async function farmRosters(body){
   const a=await get(`/teams/affiliates?teamIds=${teamId}&season=${season}`);
   const affs=(a.teams||[]).filter(t=>LEVEL[t.sport?.id]).sort((x,y)=>x.sport.id-y.sport.id||x.name.localeCompare(y.name));
-  if(!affs.length){main.innerHTML='<div class="empty">No affiliates found.</div>';return}
+  if(!affs.length){body.innerHTML='<div class="empty">No affiliates found.</div>';return}
   if(!affs.find(t=>t.id===farmLevel))farmLevel=affs[0].id;
   const af=affs.find(t=>t.id===farmLevel);
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">${affs.length} affiliates · ${season} stats at each level · sort by Age to spot players young for their level</div></div></div>
+  body.innerHTML=`<p class="note">${affs.length} affiliates · ${season} stats at each level · sort by Age to spot players young for their level</p>
   <div class="levels">${affs.map(t=>`<button aria-pressed="${t.id===farmLevel}" data-aff="${t.id}"><b>${esc(LEVEL[t.sport.id])}</b> · ${esc(t.name)}</button>`).join('')}</div><div id="farmbody"><div class="empty"><span class="spin"></span>Loading ${esc(af.name)}…</div></div>`;
-  main.querySelectorAll('[data-aff]').forEach(b=>b.onclick=()=>{farmLevel=+b.dataset.aff;viewFarm().catch(fail)});
+  body.querySelectorAll('[data-aff]').forEach(b=>b.onclick=()=>{farmLevel=+b.dataset.aff;farmRosters(body).catch(fail)});
   const r=await get(`/teams/${af.id}/roster?rosterType=fullSeason&season=${season}&hydrate=person(stats(type=season,season=${season},sportId=${af.sport.id},group=[hitting,pitching]))`);
   const ro=r.roster||[];
   $('#farmbody').innerHTML=`<p class="note">${esc(af.name)} (${esc(LEVEL[af.sport.id])}${af.league?.name?', '+esc(af.league.name):''}) · ${ro.length} players used this season</p>${ro.length?rosterSections(ro):'<div class="empty">No roster published for this club.</div>'}`;
