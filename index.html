@@ -141,7 +141,7 @@ table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:
 .tk-lab{font:700 19px "Barlow Condensed",sans-serif;fill:#fff;pointer-events:none}.tk-lab.dk{fill:#0e2238}.tk-dim{font:600 14px Barlow,sans-serif;fill:#e9f2ea;pointer-events:none}
 .fleg i.tk-suite-k{background:light-dark(#9aa69f,#3a4a42)}
 .tkbtn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tknum{display:flex;align-items:center;gap:4px;font-weight:600}.tknum input{width:6em;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:right}
-.inj .why{display:block;font-size:13px;line-height:1.35;white-space:nowrap}.inj .why b{font-weight:600}.rbar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:70px;overflow:hidden}.rbar i{display:block;height:100%}
+.inj .why{display:block;font-size:12px;line-height:1.35;white-space:nowrap}.inj .why b{font-weight:600}.rbar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:70px;overflow:hidden}.rbar i{display:block;height:100%}
 .tkst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.tkst div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.tkst span{font-size:13px;color:var(--mute)}.tkst b{font:700 26px/1.1 "Barlow Condensed",sans-serif}.tkst small{font-size:13px}
 </style>
 </head>
@@ -633,7 +633,7 @@ async function aiSearch(text,box,PD,SM){
     ${sections.map(s=>{const shown=s.rows.slice(0,25);
       const head=s.kind==='trade'?`Trade targets${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`:`Free agents you can sign${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`;
       const sub=s.kind==='trade'?`Players on other clubs, best trade value first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. “Build offer” makes a prospect package below.`:`Still unsigned on MLB’s ${season} free agent list${F?'':' (couldn’t load it)'}. Club is the team he left. Price and years are estimates, as on the <a href="#fa">Free agency</a> tab.`;
-      const ext=s.kind==='trade'?[['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['Injury risk',r=>riskCell(r.id)],['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Build offer</button>`]]
+      const ext=s.kind==='trade'?[['Injury risk',r=>riskCell(r.id)],['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Build offer</button>`]]
         :[['Est. price / yr',r=>$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>r.yrs],['Injury risk',r=>riskCell(r.id)],...(PD?[['',r=>`<button data-aifa="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])];
       return `<h3>${head}</h3><p class="note">${sub}${s.rows.length>25?' Showing the top 25.':''}</p>${s.rows.length?advTable(shown,s.cols,ext):'<div class="empty">Nobody fits all of that. Try loosening one part (for example a lower number or an older age).</div>'}`}).join('')}
     <p class="note">Stats are ${season} regular season. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) so tiny samples don’t sneak in; say “qualified” for full-time players only.</p>`;
@@ -671,7 +671,7 @@ async function viewTrade(){
     rows.sort((a,b)=>b.Value-a.Value);rows=rows.slice(0,40);
     const cols=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['K-BB%',1,1],['xwOBA',3,-1],['WAR',1,1],['Proj WAR',1,1]]:[['PA',0,0],['OPS',3,1],['wRC+',0,1],['xwOBA',3,1],['Def',1,1],['WAR',1,1],['Proj WAR',1,1]];
     rows.forEach(r=>{if(!isP)r.OPS=r.OBP+r.SLG});
-    $('#tout').innerHTML=`<p class="note">${rows.length} fits, best trade value first. Projected WAR is a full-season pace, trimmed for small samples and age.</p>`+advTable(rows,cols,[['Club status',r=>esc(clubStatus(SM,r.teamId))],['Control',r=>esc(ctlText(r))],['Trade value',r=>fmt(r.Value,1)],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['Injury risk',r=>riskCell(r.id)],['',r=>`<button class="go" data-pack="${r.id}" style="min-height:36px">Build offer</button>`]]);
+    $('#tout').innerHTML=`<p class="note">${rows.length} fits, best trade value first. Projected WAR is a full-season pace, trimmed for small samples and age.</p>`+advTable(rows,cols,[['Injury risk',r=>riskCell(r.id)],['Club status',r=>esc(clubStatus(SM,r.teamId))],['Control',r=>esc(ctlText(r))],['Trade value',r=>fmt(r.Value,1)],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-pack="${r.id}" style="min-height:36px">Build offer</button>`]]);
     fillRisk($('#tout'));$('#tout').querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>buildPackage(rows.find(r=>r.id===+b.dataset.pack)).catch(fail));
   };
   main.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.need;$('#tneed').value=TF.need;save();draw()});
@@ -1221,7 +1221,7 @@ function injRisk(s){
   if(n3)add(`IL in ${Y-2}`,3);
   const d1=yr(Y).reduce((t,x)=>t+x.days,0);if(d1>=60)add(`Missed ${d1} days in ${Y}`,4);
   const recent=st.filter(x=>x.y>=Y-2),areas={};recent.forEach(x=>{if(!['Not given','Other','Illness'].includes(x.area)&&!/recover|rehab/i.test(x.why))areas[x.area]=(areas[x.area]||0)+1});
-  const rep=Object.entries(areas).find(([,c])=>c>=2);if(rep)add(`Same area hurt again (${rep[0].toLowerCase()})`,4);
+  const rep=Object.entries(areas).find(([,c])=>c>=2);if(rep)add(`Same area again (${rep[0].toLowerCase()})`,4);
   if(isP&&st.some(x=>x.y>=Y-1&&/tommy john|ucl|ulnar collateral|internal brace/i.test(x.why)))add('Elbow surgery in the last 2 years',4);
   const status=injStatus(s,st);if(status.k==='il'||status.k==='end')add(status.k==='il'?'Still on the IL':`Ended ${Y} on the IL`,5);
   if(isP){const ipL=s.ip[Y]||0,prev=Math.max(0,...Object.entries(s.ip).filter(([y])=>+y<Y).map(([,v])=>v));
