@@ -40,9 +40,29 @@ select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:8p
 select,input{background:var(--field2);color:var(--chalk);border:1px solid var(--field-line);padding:0 10px}
 button{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-nav{display:flex;gap:4px;max-width:1240px;margin:16px auto 0;overflow-x:auto}
-nav a{flex:none;color:var(--chalk2);text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;padding:12px 16px;border-radius:8px 8px 0 0;min-height:44px}
-nav a[aria-current]{background:var(--bg);color:var(--ink)}
+/* top navigation: a few groups, each a dropdown menu (markup in <nav id="nav">) */
+nav{display:flex;flex-wrap:wrap;gap:4px;max-width:1240px;margin:16px auto 0}
+nav a,nav .nb{flex:none;color:var(--chalk2);text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;padding:10px 16px;border-radius:8px 8px 0 0;min-height:44px;display:inline-flex;align-items:center;gap:6px;background:none;border:0}
+nav .nb:hover,nav>a:hover,nav .ng.open .nb{color:var(--chalk);background:var(--field2)}
+nav>a[aria-current],nav .ng.cur .nb{background:var(--bg);color:var(--ink)}
+nav .nb::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);opacity:.7;transition:transform .15s}
+nav .ng.open .nb::after{transform:translateY(2px) rotate(-135deg)}
+nav .nb small{font:500 14px Barlow,sans-serif;color:var(--mute)}
+nav .ng{position:relative;flex:none}
+nav .nm{display:none;position:absolute;z-index:50;top:calc(100% + 4px);left:0;min-width:220px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(0 0 0/.22);padding:6px}
+nav .ng.open .nm{display:grid}
+nav .nm a{display:block;color:var(--ink);font:500 16px Barlow,sans-serif;border-radius:6px;padding:8px 12px;min-height:44px}
+nav .nm a:hover,nav .nm a:focus-visible{background:var(--accent-bg);color:var(--ink)}
+nav .nm a[aria-current]{color:var(--accent);font-weight:600;box-shadow:inset 3px 0 var(--accent)}
+nav .nm a span{display:block;font-size:13px;color:var(--mute);font-weight:400;line-height:1.3}
+@media (max-width:640px){
+  nav{gap:2px}
+  nav>a,nav .nb{font-size:16px;padding:10px 9px;border-radius:8px}
+  nav>a[aria-current],nav .ng.cur .nb{border-radius:8px 8px 0 0}
+  nav .nb small{display:none}
+  nav .ng{position:static}
+  nav .nm{position:fixed;left:12px;right:12px;top:auto;min-width:0;max-height:70vh;overflow:auto}
+}
 main{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px}
 .head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:16px}
 h2{font-size:32px}h3{font-size:22px;margin:24px 0 8px}
@@ -208,8 +228,38 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
       <label class="s">Season <select id="season" aria-label="Season"></select></label>
     </div>
   </div>
-  <nav id="nav">
-    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#staff">Staff</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#draft">Draft Room</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#tags">Player finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
+  <!-- Navigation. To add a tab: add one <a href="#key">Name<span>short description</span></a> line inside the group it belongs to
+       (and add key:viewFn to VIEWS in the script). A tab left out of every group still shows up under "More" automatically. -->
+  <nav id="nav" aria-label="Sections">
+    <a href="#desk">GM terminal</a>
+    <div class="ng"><button class="nb" type="button">Today</button><div class="nm">
+      <a href="#scores">Scores<span>Live and final games</span></a>
+      <a href="#standings">Standings<span>Divisions and wild card</span></a>
+      <a href="#cal">Calendar<span>Key league dates and deadlines</span></a>
+    </div></div>
+    <div class="ng"><button class="nb" type="button">Team</button><div class="nm">
+      <a href="#roster">Roster<span>Active and 40-man roster</span></a>
+      <a href="#payroll">Payroll<span>Salaries, tax line, what-ifs</span></a>
+      <a href="#farm">Farm system<span>Minor league affiliates</span></a>
+      <a href="#draft">Draft Room<span>Draft, Rule 5, international</span></a>
+      <a href="#staff">Staff<span>Front office and coaches</span></a>
+    </div></div>
+    <div class="ng"><button class="nb" type="button">Players</button><div class="nm">
+      <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
+      <a href="#scout">Scouting<span>Reports and 20-80 grades</span></a>
+      <a href="#tags">Player finder<span>Search by strengths</span></a>
+      <a href="#inj">Injuries<span>Injured list and news</span></a>
+    </div></div>
+    <div class="ng"><button class="nb" type="button">Market</button><div class="nm">
+      <a href="#trade">Trade finder<span>Needs, fits and offers</span></a>
+      <a href="#fa">Free agency<span>Available players</span></a>
+      <a href="#moves">Transactions<span>Recent signings and moves</span></a>
+    </div></div>
+    <div class="ng"><button class="nb" type="button">Business</button><div class="nm">
+      <a href="#fin">Finances<span>Income, debt, team value</span></a>
+      <a href="#econ">Economics<span>Pricing and revenue model</span></a>
+      <a href="#tickets">Tickets<span>Seat map and ticket pricing</span></a>
+    </div></div>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -3214,9 +3264,43 @@ async function viewTags(){
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
 const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags};
-function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
+/* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
+function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  document.querySelectorAll('nav .ng').forEach(g=>{const a=g.querySelector('a[aria-current]'),b=g.querySelector('.nb');g.classList.toggle('cur',!!a);
+    b.innerHTML=esc(b.dataset.label)+(a?` <small>${esc(a.firstChild.textContent.trim())}</small>`:'')});
+  closeMenus()}
+function closeMenus(except){document.querySelectorAll('nav .ng.open').forEach(g=>{if(g!==except){g.classList.remove('open');g.querySelector('.nb').setAttribute('aria-expanded','false')}})}
+function initNav(){
+  const nav=$('#nav');
+  // any tab not placed in a group lands in a "More" menu so it is never lost
+  const linked=new Set([...nav.querySelectorAll('a')].map(a=>a.getAttribute('href').slice(1)));
+  const extra=Object.keys(VIEWS).filter(k=>!linked.has(k));
+  if(extra.length)nav.insertAdjacentHTML('beforeend',`<div class="ng"><button class="nb" type="button">More</button><div class="nm">${extra.map(k=>`<a href="#${k}">${esc(k[0].toUpperCase()+k.slice(1))}</a>`).join('')}</div></div>`);
+  nav.querySelectorAll('.ng').forEach((g,i)=>{
+    const b=g.querySelector('.nb'),m=g.querySelector('.nm'),items=()=>[...m.querySelectorAll('a')];
+    b.dataset.label=b.textContent.trim();m.id='navm'+i;b.setAttribute('aria-controls',m.id);b.setAttribute('aria-expanded','false');b.setAttribute('aria-haspopup','true');
+    const open=focus=>{closeMenus(g);g.classList.add('open');b.setAttribute('aria-expanded','true');
+      if(innerWidth<=640){const r=b.getBoundingClientRect();m.style.top=(r.bottom+4)+'px'}else m.style.top='';
+      if(focus!=null){const l=items();(l[focus<0?l.length-1:focus]||l[0]).focus()}};
+    b.onclick=()=>g.classList.contains('open')?closeMenus():open();
+    b.onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();open(0)}else if(e.key==='ArrowUp'){e.preventDefault();open(-1)}};
+    m.onkeydown=e=>{const l=items(),i=l.indexOf(document.activeElement);
+      if(e.key==='ArrowDown'){e.preventDefault();l[(i+1)%l.length].focus()}
+      else if(e.key==='ArrowUp'){e.preventDefault();l[(i-1+l.length)%l.length].focus()}
+      else if(e.key==='Home'){e.preventDefault();l[0].focus()}else if(e.key==='End'){e.preventDefault();l[l.length-1].focus()}
+      else if(e.key==='Escape'){closeMenus();b.focus()}else if(e.key==='Tab')closeMenus()};
+    m.onclick=e=>{if(e.target.closest('a'))closeMenus()};
+  });
+  document.addEventListener('click',e=>{if(!e.target.closest('nav .ng'))closeMenus()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenus()});
+  addEventListener('resize',()=>closeMenus());
+  addEventListener('hashchange',()=>markNav());markNav();
+}
+function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
+  markNav(v);
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
+initNav();
 (async()=>{
   try{
     const t=await get(`/teams?sportId=1&season=${curSeason}`);
