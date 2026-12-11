@@ -2573,7 +2573,7 @@ function tagBlock(recs){
     const list=vis.length?vis:[r.best];
     return head+`<ul class="tgl">${list.map(t=>`<li>${tagChip(t)}<span>${esc(t.why)}</span></li>`).join('')}</ul>
     ${!vis.length?`<p class="note">His best skill, but not quite top-15% level, so it doesn’t count as a strength in the Player finder.</p>`:''}`}).join('')+
-  `<p class="note">How strengths work: each tag means top 15% of ${recs[0].lv===1?'MLB':'the level'} (★ = top 5%), blending ${tagYearsTxt()} with this year counting most. Small samples are pulled toward average first, so a hot month won’t earn a tag. <a href="#tags">Search every player by strength →</a></p>`;
+  `<p class="note">How strengths work: each tag means top 15% of ${recs[0].lv===1?'MLB':'the level'} (★ = top 5%), blending ${tagYearsTxt()} with this year counting most. Small samples are pulled toward average first, so a hot month won’t earn a tag. <a href="#tags" onclick="document.getElementById('dlg').close()">Search every player by strength →</a></p>`;
 }
 const tagYearsTxt=()=>`${season-2}–${String(season).slice(2)}`;
 async function tagFillProfile(id){const box=$('#ptags');if(!box)return;
@@ -2691,7 +2691,7 @@ async function viewTags(){
       return `<tr><td><button class="pl" data-pid="${r.id}">${esc(r.name)}</button></td><td class="l">${esc(r.Club||'—')}</td><td class="l">${esc(r.lvl)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td><td class="l">${esc(isP?r.thr:r.bats)}</td><td>${isP?fmt(r.ipY0,0):r.paY0}</td>
       <td>${s==null?'<span class="note">—</span>':$m(s)+(r.lv===1?'':' <span class="note">min.</span>')}</td>
       <td class="l tgw">${want.length?fit.map(t=>`<div>${tagChip(t,1)} <span class="note">${esc(t.why)}</span></div>`).join(''):other.slice(0,4).map(t=>tagChip(t)).join('')}</td>
-      <td class="l tgw">${(want.length?other:other.slice(4)).map(t=>tagChip(t)).join('')||'<span class="note">—</span>'}</td>
+      <td class="l tgw">${(()=>{const o=want.length?other:other.slice(4);return o.length?o.slice(0,5).map(t=>tagChip(t)).join('')+(o.length>5?` <span class="note">+${o.length-5} more</span>`:''):'<span class="note">—</span>'})()}</td>
       <td>${canOffer?`<button class="go" data-tgpack="${r.id}" style="min-height:36px">Build offer</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nobody has all of that. Try fewer strengths, a different level, or remove the salary cap.</div>')+
       `<p class="note">Salary is the ${PY()} figure from the contracts file (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}); minor leaguers show the MLB minimum they’d earn if called up; “—” means not on file. “Build offer” uses the Trade finder’s prospect packages from your farm system.</p>`;
     $('#tgout').querySelectorAll('[data-tgpack]').forEach(b=>b.onclick=async()=>{const L2=await league(),id=+b.dataset.tgpack;const base=(isP?L2.Pi:L2.H).find(x=>x.id===id);
