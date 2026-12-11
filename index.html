@@ -1997,7 +1997,7 @@ const espn=p=>fetch(ESPN+p).then(r=>{if(!r.ok)throw new Error(r.status);return r
 let ESPNT=null;
 const espnTeam=(list,tid)=>{const t=teams[tid];if(!t)return null;const a=normName(t.name),b=normName(t.teamName||'');return list.find(x=>normName(x.displayName)===a)||list.find(x=>b&&normName(x.displayName).endsWith(b))};
 let deskTimer=null,DESKN=store.get('desknote')||'';
-const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':Math.round(m/1440)+' days ago'};
+const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':(m=Math.round(m/1440))+(m===1?' day ago':' days ago')};
 async function viewDesk(quiet){
   clearInterval(deskTimer);
   const tid=teamId,tm=teams[tid];
@@ -2010,7 +2010,7 @@ async function viewDesk(quiet){
     calEvents(tid),
     espn('/injuries').catch(()=>null),
     (async()=>{if(!ESPNT){const j=await espn('/injuries');ESPNT=j.injuries.map(t=>({id:t.id,displayName:t.displayName}))}const et=espnTeam(ESPNT,tid);return et?espn(`/news?team=${et.id}&limit=8`):null})().catch(()=>null),
-    espn('/news?limit=6').catch(()=>null),
+    espn('/news?limit=15').catch(()=>null),
     get(`/transactions?teamId=${tid}&startDate=${ymd(back)}&endDate=${d0}`).then(r=>r.transactions||[]).catch(()=>null),
     get(`/transactions?sportId=1&startDate=${ymd(wk)}&endDate=${d0}`).then(r=>r.transactions||[]).catch(()=>null),
     get(`/standings?leagueId=103,104&season=${curSeason}&standingsTypes=regularSeason`).catch(()=>null)]);
@@ -2022,7 +2022,7 @@ async function viewDesk(quiet){
   const nameId={};
   try{const ro=await get(`/teams/${tid}/roster?rosterType=40Man`);(ro.roster||[]).forEach(r=>nameId[normName(r.person.fullName)]=r.person.id)}catch(e){}
   const injs=(et?.injuries||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  const ilMoves=(tMoves||[]).filter(t=>/injured list/i.test(t.description||'')).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const ilMoves=(tMoves||[]).filter(t=>/injured list/i.test(t.description||'')&&(t.toTeam?.id===tid||t.fromTeam?.id===tid)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   /* games: today, else the next scheduled one */
   const next=(cx?.games||[]).find(g=>g._d>=d0&&g.status?.abstractGameState!=='Final');
   const live=(todayG||[]).some(g=>g.status.abstractGameState==='Live');
@@ -2030,8 +2030,8 @@ async function viewDesk(quiet){
   const up=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=d0).slice(0,6);
   const nd=up[0];
   const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`;
-  const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&(t.toTeam?.sport?.id??1)===1).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
-  const news=(j,n)=>(j?.articles||[]).filter(a=>a.headline).slice(0,n).map(a=>`<li><a href="${esc(a.links?.web?.href||'#')}" target="_blank" rel="noopener">${esc(a.headline)}</a><div class="note">${esc(a.description||'')} · ${esc(ago(a.published))}</div></li>`).join('');
+  const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&!/minor league contract/i.test(t.description)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
+  const news=(j,n)=>(j?.articles||[]).filter(a=>a.headline&&(a.categories||[]).filter(c=>c.type==='league').every(c=>c.leagueId===10)).slice(0,n).map(a=>`<li><a href="${esc(a.links?.web?.href||'#')}" target="_blank" rel="noopener">${esc(a.headline)}</a><div class="note">${esc(a.description||'')} · ${esc(ago(a.published))}</div></li>`).join('');
   const lst=(arr,f)=>arr.length?arr.map(f).join(', '):'<span class="note">None</span>';
   const offseason=!todayG?.length&&!(next&&next._d===d0);
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} · GM terminal</h2><div class="note">${esc(now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))} · updated ${esc(now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))} · refreshes every ${live?'30 seconds while your game is live':'2 minutes'}</div></div>
@@ -2062,10 +2062,10 @@ async function viewDesk(quiet){
     <div class="alert"><b>Option decisions coming (${R.opts.length})</b><div>${lst(R.opts,p=>`${plBtn(p)} <span class="note">${esc(p.t)} for ${p.y}${p.v?', '+$m(p.v):''}</span>`)}</div></div>
     <div class="alert"><b>First time arbitration-eligible next winter (${R.firstArb.length})</b><div>${lst(R.firstArb,plBtn)}</div></div>
     <p class="note">From the contracts file (Spotrac, ${esc(ctAsOf())}) and MLB’s 40-man roster. Minor-league options remaining aren’t in any free data, so they aren’t tracked.</p>`:'<p class="note">Roster data didn’t load.</p>'}</section>
-   <section class="card"><h3>Your club’s moves, last 30 days</h3>${tMoves?((()=>{const m=tMoves.filter(t=>t.description&&t.typeCode!=='NUM').sort((a,b)=>(b.date||'').localeCompare(a.date||''));return m.length?m.slice(0,10).map(moveRow).join(''):'<p class="note">No moves in the last 30 days.</p>'})()):'<p class="note">Transactions didn’t load.</p>'}
+   <section class="card"><h3>Your club’s moves, last 30 days</h3>${tMoves?((()=>{const m=tMoves.filter(t=>t.description&&t.typeCode!=='NUM'&&(t.toTeam?.id===tid||t.fromTeam?.id===tid)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return m.length?m.slice(0,10).map(moveRow).join(''):'<p class="note">No moves in the last 30 days.</p>'})()):'<p class="note">Transactions didn’t load.</p>'}
     <p class="note">Source: MLB Stats API, live. <a href="#moves">All transactions →</a></p></section>
    <section class="card"><h3>Around the league, last 7 days</h3>${lMoves?(bigL.length?bigL.map(moveRow).join(''):'<p class="note">No trades or major-league signings this week.</p>'):'<p class="note">Transactions didn’t load.</p>'}
-    <p class="note">Trades, signings, waiver claims and releases. Source: MLB Stats API, live.</p></section>
+    <p class="note">Trades, major-league signings, waiver claims and releases (minor-league deals left out). Source: MLB Stats API, live.</p></section>
    <section class="card"><h3>${esc(tm?.teamName||'Club')} news</h3>${tNews?`<ul class="news">${news(tNews,8)||'<li class="note">No recent stories.</li>'}</ul>`:'<p class="note">News didn’t load.</p>'}<p class="note">Source: ESPN’s public news feed. Opens on ESPN.</p></section>
    <section class="card"><h3>League news</h3>${lNews?`<ul class="news">${news(lNews,6)}</ul>`:'<p class="note">News didn’t load.</p>'}<p class="note">Source: ESPN’s public news feed.</p></section>
    <section class="card wide"><h3>My desk notes</h3><label class="note" for="dnote">Your own to-do list and reminders. Saved in this browser as you type.</label><textarea id="dnote" placeholder="e.g. Call agent about extension once the lockout ends">${esc(DESKN)}</textarea></section>
