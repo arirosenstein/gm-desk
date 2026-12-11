@@ -2030,7 +2030,7 @@ async function viewDesk(quiet){
   const up=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=d0).slice(0,6);
   const nd=up[0];
   const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`;
-  const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&!/minor league contract/i.test(t.description)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
+  const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&!/minor league contract/i.test(t.description)).filter((t,i,a)=>a.findIndex(u=>u.description===t.description)===i).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
   const news=(j,n)=>(j?.articles||[]).filter(a=>a.headline&&(a.categories||[]).filter(c=>c.type==='league').every(c=>c.leagueId===10)).slice(0,n).map(a=>`<li><a href="${esc(a.links?.web?.href||'#')}" target="_blank" rel="noopener">${esc(a.headline)}</a><div class="note">${esc(a.description||'')} · ${esc(ago(a.published))}</div></li>`).join('');
   const lst=(arr,f)=>arr.length?arr.map(f).join(', '):'<span class="note">None</span>';
   const offseason=!todayG?.length&&!(next&&next._d===d0);
@@ -2062,7 +2062,7 @@ async function viewDesk(quiet){
     <div class="alert"><b>Option decisions coming (${R.opts.length})</b><div>${lst(R.opts,p=>`${plBtn(p)} <span class="note">${esc(p.t)} for ${p.y}${p.v?', '+$m(p.v):''}</span>`)}</div></div>
     <div class="alert"><b>First time arbitration-eligible next winter (${R.firstArb.length})</b><div>${lst(R.firstArb,plBtn)}</div></div>
     <p class="note">From the contracts file (Spotrac, ${esc(ctAsOf())}) and MLB’s 40-man roster. Minor-league options remaining aren’t in any free data, so they aren’t tracked.</p>`:'<p class="note">Roster data didn’t load.</p>'}</section>
-   <section class="card"><h3>Your club’s moves, last 30 days</h3>${tMoves?((()=>{const m=tMoves.filter(t=>t.description&&t.typeCode!=='NUM'&&(t.toTeam?.id===tid||t.fromTeam?.id===tid)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return m.length?m.slice(0,10).map(moveRow).join(''):'<p class="note">No moves in the last 30 days.</p>'})()):'<p class="note">Transactions didn’t load.</p>'}
+   <section class="card"><h3>Your club’s moves, last 30 days</h3>${tMoves?((()=>{const m=tMoves.filter(t=>t.description&&t.typeCode!=='NUM'&&(t.toTeam?.id===tid||t.fromTeam?.id===tid)).filter((t,i,a)=>a.findIndex(u=>u.description===t.description)===i).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return m.length?m.slice(0,10).map(moveRow).join(''):'<p class="note">No moves in the last 30 days.</p>'})()):'<p class="note">Transactions didn’t load.</p>'}
     <p class="note">Source: MLB Stats API, live. <a href="#moves">All transactions →</a></p></section>
    <section class="card"><h3>Around the league, last 7 days</h3>${lMoves?(bigL.length?bigL.map(moveRow).join(''):'<p class="note">No trades or major-league signings this week.</p>'):'<p class="note">Transactions didn’t load.</p>'}
     <p class="note">Trades, major-league signings, waiver claims and releases (minor-league deals left out). Source: MLB Stats API, live.</p></section>
