@@ -506,7 +506,13 @@ function projectPlayer(p){
 function parseContracts(text,players){
   const names=players.map(p=>({p,n:normName(p.name)})).filter(x=>x.n.length>4).sort((a,b)=>b.n.length-a.n.length);
   const money=t=>{const m=String(t).match(/\$?\s*([\d][\d,]*(?:\.\d+)?)\s*([mk]|million)?\b/i);if(!m)return null;let v=parseFloat(m[1].replace(/,/g,''));const u=(m[2]||'').toLowerCase();if(u==='k')v/=1000;else if(!u&&v>=1000)v/=1e6;return v};
-  let H=null;const out=[],miss=[];
+  let H=null,pend=null,after=null;const out=[],miss=[];
+  const yrSal=ln=>{const y=ln.match(new RegExp('(?:^|[^\\d])'+String(season%100).padStart(2,'0')+'\\s*:\\s*\\$\\s*([\\d.]+)\\s*(m|k)?','i'));if(!y)return null;let v=parseFloat(y[1]);if((y[2]||'m').toLowerCase()==='k')v/=1000;return v};
+  /* Cot's style: "9 years/$360M (2023-31)", with optional year-by-year lines like "26:$40M" */
+  const cots=ln=>{const m=ln.match(/(\d+)\s*years?\s*\/\s*\$\s*([\d.,]+)\s*(m|million|k)?\s*\(\s*(\d{4})(?:\s*-\s*(\d{2,4}))?\s*\)/i);if(!m)return null;
+    let tot=parseFloat(m[2].replace(/,/g,''));const u=(m[3]||'m').toLowerCase();if(u==='k')tot/=1000;else if(!m[3]&&tot>=1000)tot/=1e6;
+    let end=m[5]?+m[5]:+m[4];if(end<100)end=2000+end;let aav=tot/(+m[1]||1);const y=yrSal(ln);if(y!=null)aav=y;return{aav,end}};
+  const push=(p,aav,end)=>{if(end!=null&&end<season)return;out.push({p,aav:+aav.toFixed(3),end})};
   for(const raw of text.split(/\r?\n/)){
     const ln=raw.trim();if(!ln)continue;
     const cells=ln.split(/\t/).map(c=>c.trim());
@@ -516,6 +522,11 @@ function parseContracts(text,players){
       H={aav:f(/aav|average/),val:f(/^value|total/),yrs:f(/^yrs|years|length/),end:f(/^end|thru|through|last/),fa:f(/free agent|^fa/),sal:f(/salary|cap hit|payroll/)};continue}
     const nl=normName(ln.replace(/\t/g,' '));
     const hit=names.find(x=>(' '+nl+' ').includes(' '+x.n+' '));
+    const ct=cots(ln);
+    if(ct&&(hit||pend)){const n0=out.length;push((hit||pend).p,ct.aav,ct.end);after=out.length>n0?out.at(-1):null;pend=null;continue}
+    if(!hit&&(pend||after)){const y=yrSal(ln);if(y!=null&&after)after.aav=+y.toFixed(3);continue}
+    if(hit&&!/\d/.test(ln.replace(/\b[123]b\b/gi,''))){if(pend)miss.push(pend.p.name);pend=hit;after=null;continue}
+    after=null;
     if(!hit){if(/\d/.test(ln))miss.push((ln.split(/\t|,/).find(c=>/[a-z]{3}/i.test(c))||ln).trim().slice(0,40));continue}
     let aav=null,end=null;
     if(H&&cells.length>2){
@@ -536,9 +547,9 @@ function parseContracts(text,players){
       if(end==null&&yrs.length)end=Math.max(...yrs);
     }
     if(aav==null||isNaN(aav)){miss.push(hit.p.name);continue}
-    if(end!=null&&end<season)continue; // an old contract that has already ended
-    out.push({p:hit.p,aav:+aav.toFixed(3),end});
+    push(hit.p,aav,end);
   }
+  if(pend)miss.push(pend.p.name);
   return{out,miss};
 }
 function commitView(list,line){
@@ -657,6 +668,7 @@ async function viewPayroll(){
   <h3>Enter real contracts in bulk</h3>
   <details class="card ep"><summary style="cursor:pointer;min-height:44px;padding-top:10px">Paste a list of names, salaries and end years</summary>
     <p class="note"><b>Fastest way:</b> open <a href="https://www.spotrac.com/mlb/contracts" target="_blank" rel="noopener">Spotrac’s MLB contracts page</a> in your browser, select the whole table with your mouse (include the header row), copy it, and paste it here. The app finds each player’s yearly average (AAV) and the last year of the deal. Players on any club’s 40-man roster are matched, so one paste can cover the whole league.</p>
+    <p class="note"><b>Cot’s Contracts works too:</b> open a club’s page on <a href="https://legacy.baseballprospectus.com/compensation/cots/" target="_blank" rel="noopener">Cot’s Baseball Contracts</a>, copy the player list and paste it. The app reads lines like “9 years/$360M (2023-31)” and uses the ${season} salary from lines like “${String(season%100).padStart(2,'0')}:$40M” when they’re there.</p>
     <p class="note">You can also type one player per line: a name, the yearly salary, and the last year of the contract, like “Freddie Freeman, 27M, 2027” or “Freddie Freeman $27,000,000 2027”. Everything is saved on this computer only.</p>
     <textarea id="ppaste" placeholder="Paste the copied table here, or type: Player name, salary, last year"></textarea><p><button class="go" id="papply">Use these salaries</button> <span class="note" id="pres"></span></p></details>
   <h3>Every club</h3><p class="note">Estimated ${season} payroll for each 40-man roster (with any salaries you entered). Click a club to open it.</p><div id="plg"></div>
