@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GM Desk</title>
+<meta name="claude:search" content="A front-office desk for baseball general managers that loads live data from MLB. It shows scores and linescores, division standings, every club's roster with season stats, and each organization's minor-league farm system by level. It looks like a ballpark scoreboard with green fields and chalk-white type, like a team's internal scouting portal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a working front office tool, calm and dense like a newspaper box score page.
+   IDEA: the outfield scoreboard and the clubhouse roster card.
+   PICTURE: the live scoreboard itself, game cards with linescores, right at the top.
+   COLOUR and TYPE: outfield green field, chalk white, one bright scoreboard amber for runs and leaders; Barlow Condensed + Barlow.
+   LAYOUT: green masthead band with team picker and tabs, one content column up to 1240px, tables that sort. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f3,#0c1612);--panel:light-dark(#ffffff,#13211b);--ink:light-dark(#14201a,#e9efe9);--mute:light-dark(#5b6b62,#9fb2a7);--line:light-dark(#dfe5df,#22362c);--field:#0f3d2e;--field2:#16523d;--chalk:#f4f6f1;--amber:#ffb627;--hot:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+.top{background:var(--field);color:var(--chalk);padding:18px max(5vw,16px) 0}
+.row1{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,5vw,44px)}h1 span{color:var(--amber)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label.s{font-size:14px;color:#c9d6cd;display:flex;gap:6px;align-items:center}
+select,input,button{font:inherit;font-size:16px;min-height:44px;border-radius:8px}
+select,input{background:var(--field2);color:var(--chalk);border:1px solid #2f6a53;padding:0 10px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 14px}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+nav{display:flex;gap:4px;max-width:1240px;margin:16px auto 0;overflow-x:auto}
+nav a{flex:none;color:#c9d6cd;text-decoration:none;font:600 18px "Barlow Condensed",sans-serif;padding:12px 16px;border-radius:8px 8px 0 0;min-height:44px}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px}
+.head{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h2{font-size:32px}h3{font-size:22px;margin:24px 0 8px}
+.note{color:var(--mute);font-size:14px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px}
+.g{background:var(--field);color:var(--chalk);border-radius:12px;padding:14px 16px;box-shadow:0 2px 0 #0007}
+.g .st{font-size:13px;color:#c9d6cd;display:flex;justify-content:space-between;gap:8px}
+.g .live{color:var(--amber);font-weight:600}
+.g .t{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:17px;padding:4px 0}
+.g .t b{font:700 20px "Barlow Condensed",sans-serif}.g .t .sc{font:700 28px "Barlow Condensed",sans-serif;color:var(--amber);min-width:1.4em;text-align:right}
+.g .t.lose{opacity:.7}.g .t .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+.ls td,.ls th{padding:2px 3px;text-align:center;border-top:1px solid #2f6a53;color:#dfe8e2}.ls th{color:#9fb8a9;font-weight:500}
+.ls .rhe{color:var(--amber);font-weight:600}
+.divs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 14px 10px}
+table.d{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.d th,table.d td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+table.d th{font-size:13px;color:var(--mute);font-weight:600;cursor:pointer;user-select:none}
+table.d th:first-child,table.d td:first-child,table.d .l{text-align:left}
+table.d tr:last-child td{border-bottom:0}
+table.d tbody tr:hover{background:light-dark(#eef3ee,#1a2b23)}
+.lead{color:var(--hot);font-weight:600}
+.pl{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline dotted var(--mute)}
+.tag{font-size:12px;border-radius:99px;padding:1px 8px;background:light-dark(#fde8e7,#4a1d1a);color:var(--hot);margin-left:6px}
+.scroll{overflow-x:auto}
+.levels{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.levels button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--field2);border-radius:50%;animation:r 1s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes r{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+dialog{border:0;border-radius:14px;padding:0;max-width:min(900px,94vw);width:100%;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000a}
+.dh{background:var(--field);color:var(--chalk);padding:18px 20px;display:flex;justify-content:space-between;gap:12px;align-items:start}
+.dh button{background:var(--field2);color:var(--chalk);border-color:#2f6a53}
+.db{padding:12px 20px 20px}
+@media(max-width:600px){table{font-size:13px}.top{padding-top:12px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row1">
+    <h1>GM <span>Desk</span></h1>
+    <div class="ctl">
+      <label class="s">Club <select id="team" aria-label="Club"></select></label>
+      <label class="s">Season <select id="season" aria-label="Season"></select></label>
+    </div>
+  </div>
+  <nav id="nav">
+    <a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#farm">Farm system</a>
+  </nav>
+</header>
+<main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
+<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:#c9d6cd"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
+<script>
+{
+const API='https://statsapi.mlb.com/api/v1';
+const $=s=>document.querySelector(s), main=$('#main');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=async p=>{const r=await fetch(API+p);if(!r.ok)throw new Error('MLB data returned '+r.status);return r.json()};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=new Date(), curSeason=today.getMonth()<3?today.getFullYear()-1:today.getFullYear();
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const DIV={201:'AL East',202:'AL Central',200:'AL West',204:'NL East',205:'NL Central',203:'NL West'};
+const LEVEL={11:'Triple-A',12:'Double-A',13:'High-A',14:'Single-A',16:'Rookie'};
+let teams={}, season=+(store.get('season')||curSeason), teamId=+(store.get('team')||147), scoreDate=null, liveTimer=null, farmLevel=null;
+const loading=t=>main.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`;
+const fail=e=>main.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`;
+
+/* ---------- sortable stat tables ---------- */
+const HIT=[['G','gamesPlayed'],['PA','plateAppearances'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops'],['HR','homeRuns'],['RBI','rbi'],['SB','stolenBases'],['BB%',s=>s.plateAppearances?(100*s.baseOnBalls/s.plateAppearances).toFixed(1):''],['K%',s=>s.plateAppearances?(100*s.strikeOuts/s.plateAppearances).toFixed(1):'']];
+const PIT=[['G','gamesPlayed'],['GS','gamesStarted'],['IP','inningsPitched'],['ERA','era'],['WHIP','whip'],['K','strikeOuts'],['BB','baseOnBalls'],['K/9','strikeoutsPer9Inn'],['BB/9','walksPer9Inn'],['SV','saves']];
+const LOWBEST=new Set(['ERA','WHIP','BB/9','K%']);
+const val=(s,f)=>s?(typeof f==='function'?f(s):s[f]??''):'';
+function statTable(players,cols,opt={}){
+  if(!players.length)return '<p class="note">No players.</p>';
+  const head=['Player','Pos','B/T','Age',...cols.map(c=>c[0])];
+  const rows=players.map(p=>{const s=p.stat;return{p,cells:[p.name,p.pos,p.bt,p.age,...cols.map(c=>val(s,c[1]))]}});
+  const leaders=cols.map((c,i)=>{const nums=rows.map(r=>parseFloat(r.cells[i+4])).filter(n=>!isNaN(n));if(nums.length<3||['G','GS','PA','IP'].includes(c[0]))return null;return LOWBEST.has(c[0])?Math.min(...nums):Math.max(...nums)});
+  const id='t'+Math.random().toString(36).slice(2,8);
+  return `<div class="scroll"><table class="d" id="${id}"><thead><tr>${head.map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.cells.map((c,i)=>{
+    if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
+    const lead=i>=4&&leaders[i-4]!==null&&parseFloat(c)===leaders[i-4]&&opt.lead!==false;
+    return `<td class="${i<3?'l':''}${lead?' lead':''}">${esc(c)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+document.addEventListener('click',e=>{
+  const th=e.target.closest('table.d th');if(th){const t=th.closest('table'),i=+th.dataset.i,dir=th.dataset.dir==='d'?'a':'d';th.dataset.dir=dir;
+    const rs=[...t.tBodies[0].rows];const k=r=>{const x=r.cells[i].textContent.trim(),n=parseFloat(x);return isNaN(n)?x:n};
+    rs.sort((a,b)=>{const A=k(a),B=k(b);const c=typeof A==='number'&&typeof B==='number'?A-B:String(A).localeCompare(String(B));return dir==='a'?c:-c});rs.forEach(r=>t.tBodies[0].appendChild(r));return}
+  const pl=e.target.closest('[data-pid]');if(pl)openPlayer(pl.dataset.pid);
+});
+function toPlayers(roster,group){
+  return roster.map(r=>{const pr=r.person,st=(pr.stats||[]).find(s=>s.group?.displayName===group);
+    return{id:pr.id,name:pr.fullName,pos:r.position?.abbreviation||pr.primaryPosition?.abbreviation||'',bt:(pr.batSide?.code||'')+'/'+(pr.pitchHand?.code||''),age:pr.currentAge??'',
+      stat:st?.splits?.[0]?.stat||null,note:r.status&&r.status.code!=='A'?r.status.description:''}});
+}
+function rosterSections(roster){
+  const isP=r=>r.position?.type==='Pitcher'&&r.position?.abbreviation!=='TWP';
+  const pit=roster.filter(isP),hit=roster.filter(r=>!isP(r)),two=roster.filter(r=>r.position?.abbreviation==='TWP');
+  const pitByStat=toPlayers([...pit,...two],'pitching').sort((a,b)=>(+(b.stat?.inningsPitched)||0)-(+(a.stat?.inningsPitched)||0));
+  const hitByStat=toPlayers(hit,'hitting').sort((a,b)=>(b.stat?.plateAppearances||0)-(a.stat?.plateAppearances||0));
+  return `<h3>Position players (${hit.length})</h3>${statTable(hitByStat,HIT)}<h3>Pitchers (${pitByStat.length})</h3>${statTable(pitByStat,PIT)}`;
+}
+
+/* ---------- views ---------- */
+async function viewScores(){
+  clearInterval(liveTimer);
+  loading('Finding games…');
+  if(!scoreDate){
+    const d0=ymd(today),s=await get(`/schedule?sportId=1&date=${d0}`);
+    if(s.totalGames)scoreDate=d0;else{
+      const back=new Date(today);back.setDate(back.getDate()-150);
+      const r=await get(`/schedule?sportId=1&startDate=${ymd(back)}&endDate=${d0}`);
+      const days=(r.dates||[]).filter(d=>d.games.length);scoreDate=days.length?days.at(-1).date:d0;
+    }
+  }
+  const s=await get(`/schedule?sportId=1&date=${scoreDate}&hydrate=linescore,team`);
+  const games=s.dates?.[0]?.games||[];
+  const isToday=scoreDate===ymd(today);
+  const label=parseYmd(scoreDate).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  main.innerHTML=`<div class="head"><div><h2>${isToday?'Today’s games':'Scores'}</h2><div class="note">${esc(label)}${!isToday&&scoreDate<ymd(today)?' · most recent day with games is shown by default':''}</div></div>
+   <div class="ctl"><button id="prev">← Day before</button><input type="date" id="dpick" value="${esc(scoreDate)}" aria-label="Pick a date" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><button id="next">Day after →</button><button id="tod">Today</button></div></div>
+   ${games.length?`<div class="games">${games.map(gameCard).join('')}</div>`:'<div class="empty">No MLB games on this day.</div>'}`;
+  const shift=n=>{const d=parseYmd(scoreDate);d.setDate(d.getDate()+n);scoreDate=ymd(d);viewScores().catch(fail)};
+  $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tod').onclick=()=>{scoreDate=ymd(today);viewScores().catch(fail)};
+  $('#dpick').onchange=e=>{if(e.target.value){scoreDate=e.target.value;viewScores().catch(fail)}};
+  if(games.some(g=>g.status.abstractGameState==='Live'))liveTimer=setInterval(()=>{if(location.hash==='#scores'||!location.hash)viewScores().catch(()=>{})},30000);
+}
+function gameCard(g){
+  const a=g.teams.away,h=g.teams.home,ls=g.linescore,st=g.status.abstractGameState;
+  const time=new Date(g.gameDate).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const status=st==='Live'?`<span class="live">● ${esc((ls?.inningState||'')+' '+(ls?.currentInningOrdinal||''))}</span>`:st==='Final'?esc(g.status.detailedState):esc(g.status.detailedState==='Scheduled'?time:g.status.detailedState);
+  const row=(t,side)=>`<div class="t ${st==='Final'&&!t.isWinner?'lose':''}"><b>${esc(t.team.abbreviation||'')}</b><span class="nm">${esc(t.team.teamName||t.team.name)} <span class="note" style="color:#9fb8a9">${esc(t.leagueRecord?t.leagueRecord.wins+'-'+t.leagueRecord.losses:'')}</span></span><span class="sc">${t.score??''}</span></div>`;
+  let line='';
+  if(ls?.innings?.length){const inn=ls.innings;
+    line=`<table class="ls"><tr><th></th>${inn.map(i=>`<th>${i.num}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr>${['away','home'].map(sd=>`<tr><td style="text-align:left">${esc(g.teams[sd].team.abbreviation||'')}</td>${inn.map(i=>`<td>${i[sd]?.runs??''}</td>`).join('')}<td class="rhe">${ls.teams[sd].runs??''}</td><td class="rhe">${ls.teams[sd].hits??''}</td><td class="rhe">${ls.teams[sd].errors??''}</td></tr>`).join('')}</table>`}
+  return `<article class="g"><div class="st"><span>${status}</span><span>${esc(g.seriesDescription&&g.gameType!=='R'?g.seriesDescription:g.venue?.name||'')}</span></div>${row(a)}${row(h)}${line}</article>`;
+}
+async function viewStandings(){
+  loading('Loading standings…');
+  const s=await get(`/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`);
+  if(!s.records?.length){main.innerHTML='<div class="empty">No standings for this season yet.</div>';return}
+  const order=[201,202,200,204,205,203];
+  const recs=order.map(id=>s.records.find(r=>r.division?.id===id)).filter(Boolean);
+  main.innerHTML=`<div class="head"><div><h2>${season} standings</h2><div class="note">Regular season · last updated ${esc(new Date(recs[0].lastUpdated).toLocaleString())} · click a club to open its roster</div></div></div>
+  <div class="divs">${recs.map(r=>`<section class="card"><h3 style="margin-top:8px">${esc(DIV[r.division.id])}</h3><div class="scroll"><table class="d"><thead><tr><th>Club</th><th>W</th><th>L</th><th>Pct</th><th>GB</th><th>WCGB</th><th>L10</th><th>Strk</th><th>Diff</th></tr></thead><tbody>
+  ${r.teamRecords.map(t=>{const l10=t.records?.splitRecords?.find(x=>x.type==='lastTen');const tm=teams[t.team.id];const diff=t.runDifferential;
+   return `<tr><td><button class="pl" data-team="${t.team.id}">${esc(tm?.name||t.team.name)}</button>${t.clinchIndicator?` <span class="note">${esc(t.clinchIndicator)}</span>`:''}</td><td>${t.wins}</td><td>${t.losses}</td><td>${esc(t.winningPercentage)}</td><td>${esc(t.gamesBack)}</td><td>${esc(t.wildCardGamesBack||'')}</td><td>${l10?l10.wins+'-'+l10.losses:''}</td><td>${esc(t.streak?.streakCode||'')}</td><td style="color:${diff>0?'inherit':'var(--hot)'}">${diff>0?'+':''}${diff??''}</td></tr>`}).join('')}
+  </tbody></table></div></section>`).join('')}</div><p class="note">Clinch marks: z = best record in league, y = division, w = wild card, x = playoff spot.</p>`;
+  main.querySelectorAll('[data-team]').forEach(b=>b.onclick=e=>{e.stopPropagation();setTeam(+b.dataset.team);location.hash='roster'});
+}
+async function viewRoster(){
+  const tm=teams[teamId];const type=store.get('rtype')||'40Man';
+  loading('Loading '+(tm?.name||'roster')+'…');
+  const r=await get(`/teams/${teamId}/roster?rosterType=${type}&season=${season}&hydrate=person(stats(type=season,season=${season},group=[hitting,pitching]))`);
+  const roster=r.roster||[];
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} roster</h2><div class="note">${esc(DIV[tm?.division?.id]||'')} · ${season} major-league stats · click a column to sort, a name for career history · red = club best</div></div>
+  <div class="ctl"><select id="rtype" aria-label="Roster type" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><option value="40Man">40-man roster</option><option value="active">Active (26-man)</option><option value="fullSeason">Everyone used this season</option></select></div></div>
+  ${roster.length?rosterSections(roster):'<div class="empty">No roster found for this season.</div>'}`;
+  $('#rtype').value=type;$('#rtype').onchange=e=>{store.set('rtype',e.target.value);viewRoster().catch(fail)};
+}
+async function viewFarm(){
+  const tm=teams[teamId];loading('Loading '+(tm?.name||'')+' farm system…');
+  const a=await get(`/teams/affiliates?teamIds=${teamId}&season=${season}`);
+  const affs=(a.teams||[]).filter(t=>LEVEL[t.sport?.id]).sort((x,y)=>x.sport.id-y.sport.id||x.name.localeCompare(y.name));
+  if(!affs.length){main.innerHTML='<div class="empty">No affiliates found.</div>';return}
+  if(!affs.find(t=>t.id===farmLevel))farmLevel=affs[0].id;
+  const af=affs.find(t=>t.id===farmLevel);
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">${affs.length} affiliates · ${season} stats at each level · sort by Age to spot players young for their level</div></div></div>
+  <div class="levels">${affs.map(t=>`<button aria-pressed="${t.id===farmLevel}" data-aff="${t.id}"><b>${esc(LEVEL[t.sport.id])}</b> · ${esc(t.name)}</button>`).join('')}</div><div id="farmbody"><div class="empty"><span class="spin"></span>Loading ${esc(af.name)}…</div></div>`;
+  main.querySelectorAll('[data-aff]').forEach(b=>b.onclick=()=>{farmLevel=+b.dataset.aff;viewFarm().catch(fail)});
+  const r=await get(`/teams/${af.id}/roster?rosterType=fullSeason&season=${season}&hydrate=person(stats(type=season,season=${season},sportId=${af.sport.id},group=[hitting,pitching]))`);
+  const ro=r.roster||[];
+  $('#farmbody').innerHTML=`<p class="note">${esc(af.name)} (${esc(LEVEL[af.sport.id])}${af.league?.name?', '+esc(af.league.name):''}) · ${ro.length} players used this season</p>${ro.length?rosterSections(ro):'<div class="empty">No roster published for this club.</div>'}`;
+}
+async function openPlayer(id){
+  const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';d.showModal();
+  try{
+    const p=(await get(`/people/${id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=[yearByYear],leagueListId=mlb_milb)`)).people[0];
+    $('#dn').textContent=p.fullName+(p.primaryNumber?' #'+p.primaryNumber:'');
+    $('#dm').textContent=[p.primaryPosition?.name,`Bats ${p.batSide?.code||'?'} / Throws ${p.pitchHand?.code||'?'}`,p.currentAge&&`Age ${p.currentAge}`,p.height&&`${p.height}, ${p.weight} lb`,p.birthCountry&&`Born ${[p.birthCity,p.birthCountry].filter(Boolean).join(', ')}`,p.draftYear&&`Drafted ${p.draftYear}`,p.mlbDebutDate&&`MLB debut ${p.mlbDebutDate}`,p.currentTeam?.name].filter(Boolean).join(' · ');
+    const lvl=id=>({1:'MLB',11:'AAA',12:'AA',13:'A+',14:'A',16:'Rk'}[id]||'');
+    const block=(g,cols)=>{const st=(p.stats||[]).find(s=>s.group.displayName===g);if(!st?.splits?.length)return '';
+      const rows=st.splits.filter(s=>s.team).map(s=>({id:p.id,name:s.season+' '+(s.team?.name||'Total'),pos:lvl(s.sport?.id),bt:'',age:s.stat.age??'',stat:s.stat}));
+      return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')};
+    $('#dbody').innerHTML=(block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>';
+  }catch(e){$('#dbody').innerHTML='<p class="note">Couldn\'t load this player.</p>'}
+}
+$('#dx').onclick=()=>$('#dlg').close();
+
+/* ---------- routing and setup ---------- */
+function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null}
+const VIEWS={scores:viewScores,standings:viewStandings,roster:viewRoster,farm:viewFarm};
+function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'scores';
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
+(async()=>{
+  try{
+    const t=await get(`/teams?sportId=1&season=${curSeason}`);
+    t.teams.forEach(x=>teams[x.id]=x);
+    const list=t.teams.slice().sort((a,b)=>a.name.localeCompare(b.name));
+    $('#team').innerHTML=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+    if(!teams[teamId])teamId=list[0].id;$('#team').value=teamId;
+    $('#season').innerHTML=Array.from({length:12},(_,i)=>curSeason-i).map(y=>`<option>${y}</option>`).join('');$('#season').value=season;
+    $('#team').onchange=e=>{setTeam(+e.target.value);route()};
+    $('#season').onchange=e=>{season=+e.target.value;store.set('season',season);route()};
+    addEventListener('hashchange',route);route();
+  }catch(e){fail(e)}
+})();
+}
+</script>
+</body>
+</html>
