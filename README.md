@@ -14,8 +14,9 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Scouting**: search any player, see estimated 20-80 grades, and keep personal notes
 - **Transactions**: the latest league moves
 - **Economics**: ticket, beer, hot dog, parking and jersey prices with what-if sliders, the most profitable ticket price, a revenue and cost breakdown (revenue sharing and luxury tax included), and a league comparison
+- **Finances**: each club's estimated income statement, balance sheet, cash flow, debt, payroll commitments and franchise value, built on Forbes' 2026 valuations and the Economics and Payroll tabs' numbers
 
-Contract years, salaries, scouting grades and all Economics money figures are estimates (Economics attendance and seat counts are real). The free MLB data does not include salaries or real scout grades. Payroll estimates are tuned to the Opening Day payrolls in the AP's 2026 salary study, and any salary you type in is saved in your own browser.
+Contract years, salaries, scouting grades and all Economics and Finances money figures are estimates (Economics attendance and seat counts are real). The free MLB data does not include salaries or real scout grades. Payroll estimates are tuned to the Opening Day payrolls in the AP's 2026 salary study, and any salary you type in is saved in your own browser.
 
 ## How to open it
 
