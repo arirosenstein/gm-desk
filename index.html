@@ -95,6 +95,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 @media(max-width:600px){table{font-size:13px}.top{padding-top:12px}.gr{grid-template-columns:7.5em minmax(0,1fr) 2.4em}}
 .estnote{background:light-dark(#fff6e0,#2e2610);border:1px solid light-dark(#f0d48a,#5a4a1c);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.kpis.k6{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}
 .kpi span{font-size:13px;color:var(--mute)}.kpi b{font:700 32px/1.1 "Barlow Condensed",sans-serif}.kpi small{font-size:14px}
 .up{color:light-dark(#1d7a46,#6fd39a);font-weight:600}
@@ -505,12 +506,15 @@ async function payrollData(msg){
   const mk=(r,team)=>{const pr=r.person,id=pr.id,rp=r.position?.abbreviation,h=hRow[id],p=pRow[id];
     const twp=rp==='TWP'||L.P[id]?.pos==='TWP',isP=!twp&&r.position?.type==='Pitcher';
     const war=(isP?0:h?.WAR||0)+(isP||twp?p?.WAR||0:0);
+    const yrs=[[(isP||twp?p:null)||(!isP?h:null)?war:null,3],[W1[id],2],[W2[id],1]].filter(x=>x[0]!=null);
+    const wv=yrs.length?yrs.reduce((a,x)=>a+x[0]*x[1],0)/yrs.reduce((a,x)=>a+x[1],0):0;
     let b;if(isP)b=p?p.Pos:'RP';else if(twp)b='DH';else{const pos=L.P[id]?.pos||rp;b=pos==='OF'?'LF':pos;if(!BUCKETS.includes(b))b='X'}
     const svc=svcYears(pr.mlbDebutDate||L.P[id]?.debut);
-    return{id,name:pr.fullName,age:pr.currentAge??L.P[id]?.age??'',team,b,war,svc,st:salStatus(svc),raw:rawEst(svc,war),fa:faRaw(war),isP};
+    return{id,name:pr.fullName,age:pr.currentAge??L.P[id]?.age??'',team,b,war,svc,st:salStatus(svc),wv,raw:rawEst(svc,wv),fa:faRaw(wv),isP};
   };
   const apIds=Object.keys(ap).map(Number);
-  const [cur,od]=await Promise.all([Promise.all(ids.map(id=>q(id))),Promise.all(apIds.map(id=>q(id,season+'-04-01')))]);
+  const hist=y=>Promise.all(['hitting','pitching'].map(g=>get(`/stats?stats=sabermetrics&group=${g}&season=${y}&sportId=1&playerPool=ALL&limit=4000`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[]))).then(([h,p])=>{const a={},b={};h.forEach(x=>a[x.player.id]=x.stat.war||0);p.forEach(x=>b[x.player.id]=x.stat.war||0);const m={};for(const id of new Set([...Object.keys(a),...Object.keys(b)]))m[id]=(a[id]||0)+(b[id]||0);return m});
+  const [W1,W2,cur,od]=await Promise.all([hist(season-1),hist(season-2),Promise.all(ids.map(id=>q(id))),Promise.all(apIds.map(id=>q(id,season+'-04-01')))]);
   /* calibrate: how much do veteran contracts need scaling so the model matches the published Opening Day totals? */
   const ks=[];const cal=apIds.map((id,i)=>{const ps=od[i].map(r=>mk(r,id));const fixed=ps.reduce((a,p)=>a+(p.raw??0),0),fa=ps.reduce((a,p)=>a+(p.raw==null?p.fa:0),0);if(ps.length&&fa>0)ks.push((ap[id]-fixed)/fa);return{id,ap:ap[id],ps}});
   ks.sort((a,b)=>a-b);const k=ks.length?clamp(ks[Math.floor(ks.length/2)],.3,3):1;
@@ -522,7 +526,7 @@ async function payrollData(msg){
 const sumPlayers=list=>{const o={total:0,war:0,n:list.length,pos:{}};for(const p of list){o.total+=p.sal;o.war+=p.war;const x=o.pos[p.b]??={sal:0,war:0,n:0};x.sal+=p.sal;x.war+=p.war;x.n++}return o};
 function payTotals(D){for(const id in D.teams){const t=D.teams[id];t.players.forEach(p=>{p.ov=SALOV[ovKey(p.id)];p.sal=p.ov??p.est});t.sum=sumPlayers(t.players)}return D}
 const clubPay=(D,id)=>{payTotals(D);return D.teams[id]?.sum.total||0};
-const salOfRow=(r,D)=>{const p=D.byId[r.id];if(p)return p.ov??SALOV[ovKey(p.id)]??p.est;const svc=svcYears(r.debut);return rawEst(svc,r.WAR||0)??clamp(faRaw(r.WAR||0)*D.k,1,45)};
+const salOfRow=(r,D)=>{const p=D.byId[r.id];if(p)return p.ov??SALOV[ovKey(p.id)]??p.est;const svc=svcYears(r.debut);return rawEst(svc,r.WAR||0)??clamp(faRaw(r.WAR||0)*D.k,1,45)};;
 let PEND=null;
 const normName=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
 async function viewPayroll(){
@@ -553,9 +557,9 @@ async function viewPayroll(){
   const before=D.teams[teamId].sum.total;
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} payroll</h2><div class="note">${esc(dvName)} · ${season} salaries for the current 40-man roster, grouped by position · click a column to sort, a name for the player card</div></div>
     <div class="ctl"><button id="pclear">Clear salaries I typed in</button></div></div>
-  <p class="estnote"><b>Salaries are estimates.</b> MLB’s free data has no contracts, so each salary is worked out from service time and ${season} WAR, then tuned so it matches the Opening Day payrolls the AP published${APPAY[season]?'':' (for 2026)'}. Type a real figure into any salary box and the whole page, the league comparison and the Trade Finder use it instead. See “How this is worked out” at the bottom.</p>
+  <p class="estnote"><b>Salaries are estimates.</b> MLB’s free data has no contracts, so each salary is worked out from service time and WAR (this season and the two before), then tuned so it matches the Opening Day payrolls the AP published${APPAY[season]?'':' (for 2026)'}. Type a real figure into any salary box and the whole page, the league comparison and the Trade Finder use it instead. See “How this is worked out” at the bottom.</p>
   ${pend?`<div class="estnote" style="border-color:var(--field2)"><b>Showing a proposed trade (Offer ${esc(pend.offer)}).</b> Adding ${esc(pend.inP.name)} from ${esc(pend.fromClub)} (${$m(pend.inP.sal)}) for ${esc(pend.outNames.join(', '))}. Payroll ${$m(before)} → <b>${$m(me.total)}</b>${outP.length?` (${outP.map(p=>esc(p.name)).join(', ')} leave${outP.length===1?'s':''} the 40-man)`:''}. <button id="pend" style="min-height:36px;margin-left:8px">Clear trade</button> <button id="pback" style="min-height:36px">Back to Trade Finder</button></div>`:''}
-  <div class="kpis">${tile('Est. payroll',$m(me.total),`${ordinal(tot.rank)} highest of 30`)+tile('MLB average',$m(tot.mlb),diff(me.total,tot.mlb))+tile(lgName+' average',$m(tot.lg),diff(me.total,tot.lg))+tile(esc(dvName)+' average',$m(tot.dv),diff(me.total,tot.dv))
+  <div class="kpis k6">${tile('Est. payroll',$m(me.total),`${ordinal(tot.rank)} highest of 30`)+tile('MLB average',$m(tot.mlb),diff(me.total,tot.mlb))+tile(lgName+' average',$m(tot.lg),diff(me.total,tot.lg))+tile(esc(dvName)+' average',$m(tot.dv),diff(me.total,tot.dv))
    +tile('Luxury tax line',$m(line),me.total>line?`<span class="dn">over by ${$m(me.total-line)}</span>`:`${$m(line-me.total)} of room`)+tile('Cost per WAR',myPW?$m(myPW):'—',`MLB ${$m(lgPW)}${myPW?` · <span class="${myPW<lgPW?'up':'dn'}">${myPW<lgPW?'cheaper':'pricier'}</span>`:''}`)}</div>
   <h3>Spending by position: ${esc(tm?.abbreviation||'')} vs the rest of baseball</h3>
   <p class="note">How many dollars the club has tied up at each spot, against a typical club in MLB, the ${lgName} and the ${esc(dvName)}. The number in brackets is how far above (+) or below (−) that average you are. “$ per WAR” is what each win costs you there: green if it’s clearly cheaper than the MLB rate for that position, red if clearly pricier. “Shop” opens the Trade Finder for that spot.</p>
@@ -571,7 +575,7 @@ async function viewPayroll(){
   <h3>Every club</h3><p class="note">Estimated ${season} payroll for each 40-man roster (with any salaries you entered). Click a club to open it.</p><div id="plg"></div>
   <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
     <li>Service time is estimated from the year of each player’s big-league debut, so it can be off for players who bounced up and down.</li>
-    <li>Under 3 years: the league minimum (${$m(minSal(season))} in ${season}). 3 to 5 years: an arbitration salary that rises with each year and with WAR. 6 years or more: a veteran contract, priced at about $${(6.5*D.k).toFixed(1)}M per ${season} WAR plus a base, between $1M and $45M.</li>
+    <li>Under 3 years: the league minimum (${$m(minSal(season))} in ${season}). 3 to 5 years: an arbitration salary that rises with each year and with WAR. 6 years or more: a veteran contract, priced at about $${(6.5*D.k).toFixed(1)}M per WAR plus a base. WAR here is a blend of ${season} (counted three times), ${season-1} (twice) and ${season-2} (once), so one injured or off year doesn’t sink a star’s price, between $1M and $45M.</li>
     <li>The price per WAR was tuned so the model’s Opening Day totals match the AP’s published payrolls for the clubs it reported: ${D.cal.length?D.cal.map(c=>`${esc(abbr(c.id))} ${$m(c.ap)} (model ${$m(c.model)})`).join(', '):'no published totals for this season, so the 2026 rate is used'}.</li>
     <li>It can’t know about long deals signed years ago, deferred money, signing bonuses or buyouts, so a star on an old bargain deal or a veteran on a big deal who had a poor year will be off. Type the real figure in to fix any of them.</li>
     <li>Luxury tax line: ${$m(line)}${TAXLINE[season]?'':' (the 2026 line; the labor deal expired after the 2026 season, so later years may change)'}. The tax actually counts the average yearly value of each contract, which this page can’t see.</li>
