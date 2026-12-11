@@ -3303,6 +3303,7 @@ const TS_AREAS=[
   {k:'phr',g:'Pitching',label:'Keeping it in the park',res:[T=>T.p&&num(T.p.homeRunsPer9),-1,v=>fmt(v,2)+' HR per 9'],r:['hr','P',v=>fmt(100*v,1)+'% of batters homer'],good:'Keeps the ball in the park',bad:'Gives up too many homers',need:'Pitcher who keeps the ball in the park',needTxt:'an arm who limits homers'},
   {k:'pL',g:'Pitching',label:'Pitching vs lefty hitters',res:[T=>T.pl&&num(T.pl.ops),-1,v=>f3(v)+' OPS allowed'],r:['tL','P',v=>f3(v)+' wOBA allowed'],good:'Tough on lefty hitters',bad:'Lefty hitters hurt this staff',need:'Lefty reliever who gets lefties out',needTxt:'a lefty who gets lefties out'},
   {k:'pR',g:'Pitching',label:'Pitching vs righty hitters',res:[T=>T.pr&&num(T.pr.ops),-1,v=>f3(v)+' OPS allowed'],r:['tR','P',v=>f3(v)+' wOBA allowed'],good:'Tough on righty hitters',bad:'Righty hitters hurt this staff',need:'Reliever who gets righties out',needTxt:'an arm who gets righties out'}];
+const TS_POSW={C:'a catcher','1B':'a first baseman','2B':'a second baseman','3B':'a third baseman',SS:'a shortstop',LF:'a left fielder',CF:'a center fielder',RF:'a right fielder',DH:'a DH',SP:'a starter',RP:'a reliever'};
 const TS_LOWBEST=new Set(['con','ctl','hr','tL','tR','ace']);
 const TS_CAP=r=>r.kind==='h'?650:r.role==='SP'?750:300; /* playing-time weight: plate appearances or batters faced, capped */
 /* team stats for every club (one request per split; asking for two splits at once cuts the list short) */
@@ -3411,8 +3412,8 @@ function tsDraw(st){
   const bl=[status&&`${off&&me?`Last season (${me.wins}-${me.losses}) it was a `:'A '}${status.toLowerCase()}`,
     S5.length?`best at: ${S5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:'',
     W5.length?`weakest at: ${W5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:''].filter(Boolean);
-  const needs=[...W5.map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
-    ...thinPos.slice(0,3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${p.b==='SP'?'a starter':p.b==='RP'?'a reliever':'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${season}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
+  const needs=[...W5.slice(0,SMAX-Math.min(2,thinPos.length)).map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
+    ...thinPos.slice(0,W5.length>=SMAX?2:3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${TS_POSW[p.b]||'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${season}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
   const card=(o)=>{const c=(x,src)=>x?.rank?`${esc(src==='ro'?o.a.r[2](x.v):o.a.res[2](x.v))} ${tsPill(x.rank,x.n)}`:'<span class="note">—</span>';
     return `<tr><td class="l">${esc(o.a.label)}</td><td>${RV?c(o.ro,'ro'):'<span class="note">…</span>'}</td><td>${c(o.res,'res')}</td></tr>`};
   const groups=[...new Set(TS_AREAS.map(a=>a.g))];
@@ -3424,9 +3425,10 @@ function tsDraw(st){
   ${st.err.tags?`<div class="estnote">The player stats behind roster strengths didn’t load, so the verdicts below use ${season} team results only.</div>`:''}
   ${pending?'':`<div class="ts-grid">
     <section class="card ts-s"><h3>Strengths</h3>${S5.length?`<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
-    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.map(o=>line(o,false)).join('')}</ul>`:'<p class="note">Nothing below the league middle.</p>'}</section>
+    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.slice(0,SMAX).map(o=>line(o,false)).join('')}</ul>${W5.length>SMAX?`<p class="note">+${W5.length-SMAX} more bottom-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing below the league middle.</p>'}</section>
   </div>
   <h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No clear holes.</p>'}`}
+  ${tid===115?'<p class="note"><b>Coors Field:</b> the Rockies’ raw numbers (runs, OPS, ERA) are pushed up by their mile-high park. wRC+ is park-adjusted; the rest are not, so read Colorado’s ranks with that in mind.</p>':''}
   <h3>Report card</h3><p class="note">Rank out of 30 (green = top 5, red = bottom 5). <b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${season} results</b> = what the team actually did.</p>
   <div class="scroll"><table class="d ts-rc"><thead><tr><th class="l">Area</th><th>Roster now</th><th>${season} results</th></tr></thead><tbody>
   ${groups.map(g=>`<tr class="ts-g"><td class="l" colspan="3">${esc(g)}</td></tr>`+rows.filter(o=>o.a.g===g).map(card).join('')).join('')}</tbody></table></div>
