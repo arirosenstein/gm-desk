@@ -2482,12 +2482,13 @@ async function drYear(y){
 
 async function viewDraft(){
   const tab=DRS.tab,tm=teams[teamId];
-  const T=[['over','Overview'],['ama','Amateur draft (high school & college)'],['r5','Rule 5 Draft'],['intl','International signings']];
+  if(!DRS.ny){loading('Loading the Draft Room…');try{DRS.ny=(await drLatest())+1}catch(e){}}
+  const T=[['over','Overview'],['d27',DRS.ny?`${DRS.ny} draft (coming up)`:'Next draft (coming up)'],['ama','Past drafts (high school & college)'],['r5','Rule 5 Draft'],['intl','International signings']];
   main.innerHTML=`<div class="head"><div><h2>Draft Room</h2><div class="note">Every way a club adds young talent: the amateur draft, the Rule 5 Draft and international signings · ${esc(tm?.name||'')}</div></div></div>
   <div class="levels" role="tablist">${T.map(([k,l])=>`<button aria-pressed="${k===tab}" data-drt="${k}">${esc(l)}</button>`).join('')}</div><div id="drbody"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
   main.querySelectorAll('[data-drt]').forEach(b=>b.onclick=()=>{DRS.tab=b.dataset.drt;store.set('drTab',DRS.tab);viewDraft().catch(fail)});
   const body=$('#drbody');
-  try{await ({over:drOver,ama:drAma,r5:drR5,intl:drIntl}[tab]||drOver)(body)}
+  try{await ({over:drOver,d27:drD27,ama:drAma,r5:drR5,intl:drIntl}[tab]||drOver)(body)}
   catch(e){body.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`}
 }
 
@@ -2499,7 +2500,7 @@ async function drOver(body){
     <p><b>Who:</b> high school seniors, junior college players, and 4-year college players after their junior year (or once they turn 21). 20 rounds, held each July during All-Star Week.</p>
     <p><b>Next:</b> ${ny} draft ${dr?`${esc(drDate(dr.d))} ${drPill(dr)}`:''}<br><span class="note">${esc(dr?.n||'')} The lottery for the top 6 picks is normally held at the Winter Meetings${wm?.s==='cancelled'?', which were cancelled this year; no new date has been announced':''}.</span></p>
     <div class="alert" id="drov-a"><span class="spin"></span>Estimating the ${tm?esc(tm.teamName||tm.name)+'’':''}s ${ny} first-round pick…</div>
-    <p><button class="go" data-go="ama">Open the amateur draft</button></p></section>
+    <p><button class="go" data-go="d27">See the ${ny} draft and top prospects</button> <button data-go="ama">Past drafts</button></p></section>
    <section class="card"><h3>Rule 5 Draft</h3>
     <p><b>Who:</b> minor leaguers who have been in pro ball long enough (4 or 5 seasons, depending on age when signed) and are not on their club’s 40-man roster. Other clubs can take them.</p>
     <p><b>Major league phase:</b> ${r5?`${esc(drDate(r5.d))} ${drPill(r5)}`:''}<br><span class="note">${esc(r5?.n||'')}</span></p>
@@ -2543,7 +2544,6 @@ async function drAma(body){
   /* who teams picked, by round group */
   const grp=['r1','r5','r10','r20'].map(k=>{const g=d.picks.filter(RD[k][1]).filter(p=>!DRS.mine||p.team?.id===teamId);const c=['hs','col','jc'].map(t=>g.filter(p=>drKind(p.school?.schoolClass).k===t).length);return [RD[k][0],g.length,c]});
   body.innerHTML=`<div class="estnote"><b>How it works:</b> clubs take turns picking amateur players for 20 rounds, worst records first (the top 6 are set by a lottery). A drafted high school player can turn the club down and go to college; college players usually sign. Each pick in rounds 1-10 has a <b>slot value</b>, MLB’s suggested bonus. ${drSrc(['r4','cba'])}</div>
-  <div id="drnext"></div>
   <h3>${y} draft: every pick</h3>
   <div class="filters"><label>Draft year<select id="dry">${years.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select></label>
    <label>Player type<select id="drk"><option value="all">Everyone</option><option value="hs">High school</option><option value="col">4-year college</option><option value="jc">Junior college</option></select></label>
@@ -2573,24 +2573,93 @@ async function drAma(body){
     const p=list[+b.dataset.blurb],row=document.createElement('tr');row.className='drbl';
     row.innerHTML=`<td colspan="12" style="white-space:normal;text-align:left;background:var(--bg)"><p style="margin:4px 0;max-width:80ch">${esc(p.blurb)}</p>${p.scoutingReport?`<a href="${esc(p.scoutingReport)}" target="_blank" rel="noopener">Watch MLB’s scouting video</a>`:''} <span class="note">Write-up from MLB Pipeline, before the draft.</span></td>`;
     tr.after(row);b.setAttribute('aria-expanded','true')});
-  drNext(latest+1).catch(()=>{const el=$('#drnext');if(el)el.innerHTML=''});
 }
 
-async function drNext(ny){
+/* ----- the upcoming draft: estimated order, who is eligible, top prospects ----- */
+/* Players near the top of early public boards for 2027 (facts only: name, position, school). Tier = where the two boards below
+   agree they rank: 1 = top 10, 2 = rest of the first round. Not MLB's ranking; replaced by MLB's own list once /draft/prospects/2027 has ranks. */
+const D27SEED={asOf:'2026-12-11',src:[['FloBaseball: Top 100 2027 prospects, Vol. 1 (Nov 2026)','https://www.flobaseball.tv/rankings/16346459-top-100-mlb-draft-2027-prospects/56657-top-100-mlb-draft-2027-prospects'],['DraftBallr: 2027 consensus board','https://draftballr.com/draft/mlb/2027']],
+  list:[['Brendan Lawson','SS','Florida','col',1],['Dax Whitney','RHP','Oregon State','col',1],['Dylan Seward','SS','Norco HS (CA)','hs',1],['Tomas Valincius','LHP','Mississippi State','col',1],
+   ['Landon Hairston','OF','Arizona State','col',1],['Gavin Kelly','C/2B','West Virginia','col',1],['Chris Levonas','RHP','Wake Forest','col',1],['Chase Fralick','C/1B','Auburn','col',1],
+   ['Malachi Butler','SS','McEachern HS (GA)','hs',2],['Carter Hadnot','SS','Aquinas HS (CA)','hs',2],['Jimmy Janicki','C/3B','Troy','col',2],['Ryan McPherson','RHP','Mississippi State','col',2],
+   ['Trent Grindlinger','C','Tennessee','col',2],['Lubin Rincon','SS','The Bennett School (TX)','hs',2],['Dylan Volantis','LHP','Texas','col',2],['Aidan King','RHP','Florida','col',2],
+   ['Teddy Tokheim','OF/1B','Stanford','col',2],['Connor Salerno','LHP','Sun Valley HS (NC)','hs',2],['Duke Stone','RHP','Mississippi State','col',2],['Sebastian Castillo','SS','Byron Nelson HS (TX)','hs',2],
+   ['Graham Houston','SS','Venice HS (FL)','hs',2],['Chase Fuller','SS/RHP','Lincoln HS (FL)','hs',2],['Camden Clark','RHP','Southern Miss','col',2],['Jackson Barberi','RHP','Florida','col',2],
+   ['Adrian Rodriguez','SS','Texas','col',2],['Sam Cozart','RHP','Texas','col',2],['Landon Mack','RHP','Tennessee','col',2],['Wylan Moss','RHP','UCLA','col',2]]};
+const D27KEY=ny=>'draftList'+ny;
+const POSRX=/^(?:[LR]HP|SP|RP|P|C|1B|2B|3B|SS|IF|OF|LF|CF|RF|DH|UT|TWP)(?:\/(?:[LR]HP|P|C|1B|2B|3B|SS|IF|OF|LF|CF|RF|DH))*$/i;
+const hsGuess=s=>/\b(HS|High|Academy|Prep|School|Christian)\b|\([A-Z]{2}\)\s*$/i.test(s)&&!/\b(University|College|State)\b/i.test(s);
+/* Read a pasted board: one player per line, e.g. "1. Brendan Lawson, SS, Florida" or rows copied from a table (tabs).
+   A number at the start is the rank; a position-looking piece is the position; the rest is the school. */
+function d27Parse(text){
+  const out=[];let n=0;
+  for(let line of String(text||'').split(/\r?\n/)){line=line.trim();if(!line)continue;
+    let parts=line.includes('\t')?line.split('\t'):line.includes('|')?line.split('|'):line.split(/,| - | – /);
+    parts=parts.map(s=>s.trim()).filter(Boolean);if(!parts.length)continue;
+    let rank=null;const m=parts[0].match(/^#?(\d{1,3})[.)]?\s*(.*)$/);
+    if(m){rank=+m[1];if(m[2])parts[0]=m[2];else parts.shift()}
+    if(!parts.length)continue;
+    const pi=parts.findIndex((s,i)=>i>0&&POSRX.test(s.replace(/\s+/g,'')));
+    const name=parts[0];if(!/[a-z]/i.test(name)||/^(rank|player|name)$/i.test(name))continue;
+    const pos=pi>0?parts[pi].replace(/\s+/g,'').toUpperCase():'';
+    const school=parts.filter((_,i)=>i>0&&i!==pi).join(', ');
+    n++;out.push({rank:rank??n,name,pos,school,k:hsGuess(school)?'hs':'col'});
+  }
+  return out.sort((a,b)=>a.rank-b.rank);
+}
+/* where a ranked player sits against your estimated pick: a rough guide, since clubs use their own boards */
+function d27Fit(rank,pick){if(!pick||!rank)return '';if(rank<pick-5)return '<span class="note">Likely gone</span>';if(rank<=pick+8)return '<b class="up">Could be there</b>';return '<span class="note">Likely there</span>'}
+
+async function drD27(body){
+  const latest=await drLatest(),ny=latest+1,tm=teams[teamId],dr=drFoc('MLB Draft, round 1 (expected)'),wm=drFoc('Winter Meetings (San Diego)');
+  const hsYear=ny,colYear=ny-3;
+  body.innerHTML=`<div class="estnote"><b>Who can be picked in ${ny}:</b> high school players graduating in ${hsYear} (and not yet in college), players at 4-year colleges who have finished their junior year (most finished high school in ${colYear}) or are 21 within 45 days after the draft, and junior college players at any time. Players from outside the U.S., Canada and Puerto Rico aren’t drafted; see International signings. ${drSrc(['r4'])}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))">
+   <div class="kpi"><span>Draft opens</span><b style="font-size:24px">${dr?esc(drDate(dr.d)):'July'}</b><small class="note">${drPill(dr)} ${esc(dr?.n||'')}</small></div>
+   <div class="kpi"><span>Draft lottery (top 6 picks)</span><b style="font-size:24px">${wm?.s==='cancelled'?'Date not set':'December'}</b><small class="note">${wm?.s==='cancelled'?'Normally at the Winter Meetings, which were cancelled by the lockout.':'Held at the Winter Meetings.'}</small></div>
+   <div class="kpi mine" id="d27me"><span>${esc(tm?.teamName||'Your club')}: first pick</span><b><span class="spin"></span></b><small class="note">Estimate</small></div></div>
+  <div id="d27pros"><div class="empty"><span class="spin"></span>Looking for MLB’s ${ny} prospect list…</div></div>
+  <div id="drnext"></div>`;
+  const [o,pr]=await Promise.all([drOrder(ny-1).catch(()=>null),get(`/draft/prospects/${ny}`).catch(()=>({prospects:[]}))]);
+  const me=o?.rows.find(r=>r.id===teamId),pick=me?Math.round(me.exp):null;
+  const k=$('#d27me');if(k)k.innerHTML=`<span>${esc(tm?.teamName||'Your club')}: first pick</span><b>${me?(me.lot?'About '+pick:'No. '+me.base):'—'}</b><small class="note">Estimate${me?.lot?`: ${me.p1.toFixed(1)}% chance at No. 1, no later than ${me.worst}`:me?', after the clubs that missed the postseason':''}. Each later round, clubs pick in about the same spot.</small>`;
+  /* prospects: MLB's own list once it has ranks, your pasted list, or the starter list */
+  const mlb=(pr.prospects||[]).filter(p=>p.rank).sort((a,b)=>a.rank-b.rank).slice(0,250);
+  const saved=(()=>{try{return JSON.parse(store.get(D27KEY(ny))||'null')}catch(e){return null}})();
+  const box=$('#d27pros');if(!box)return;
+  const fitHead=pick?`Available at pick ${pick}?`:'';
+  const table=(rows,cols)=>`<div class="scroll"><table class="d"><thead><tr>${cols.map((h,i)=>`<th data-i="${i}" scope="col"${/Player|Pos|From|School|available/i.test(h)?' class="l"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  let main27='';
+  if(mlb.length){
+    main27=`<h3>MLB Pipeline’s top ${ny} prospects</h3><p class="note">From MLB’s own data. Click a name for the player card.${pick?` “Available at pick ${pick}?” compares each rank with your club’s estimated pick: a rough guide, since every club has its own board.`:''}</p>`+
+     table(mlb.map(p=>{const kd=drKind(p.school?.schoolClass);return `<tr><td>${p.rank}</td><td class="l">${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td><td class="l">${esc(kd.short)} <span class="note">${esc(kd.cls)}</span></td><td class="l">${esc(p.school?.name||'')}</td><td>${esc(p.person?.currentAge??'')}</td>${pick?`<td class="l">${d27Fit(p.rank,pick)}</td>`:''}</tr>`}),['Rank','Player','Pos','From','School','Age',...(pick?[fitHead]:[])]);
+  }
+  const yours=saved?.list?.length?`<h3>Your ${ny} board <span class="cal-s">${esc(saved.label||'pasted list')}</span></h3><p class="note">${saved.list.length} players you pasted in ${saved.at?'on '+esc(drDate(saved.at)):''}, saved in this browser only.${pick?` “Available at pick ${pick}?” compares each rank with your club’s estimated pick: a rough guide.`:''}</p>`+
+     table(saved.list.map(p=>`<tr><td>${p.rank}</td><td class="l">${esc(p.name)}</td><td class="l">${esc(p.pos)}</td><td class="l">${p.k==='hs'?'High school':'College'}</td><td class="l">${esc(p.school)}</td>${pick?`<td class="l">${d27Fit(p.rank,pick)}</td>`:''}</tr>`),['Rank','Player','Pos','From','School',...(pick?[fitHead]:[])]):'';
+  const seed=!mlb.length?`<h3>Players to know for ${ny} <span class="cal-s s-expected">Early boards</span></h3>
+    <p>MLB hasn’t published its ${ny} prospect rankings yet (they usually appear in the spring, and this page shows them by itself when they do). Until then, these ${D27SEED.list.length} players are near the top of the early public boards. ${D27SEED.list.filter(p=>p[3]==='hs').length} are high school players and ${D27SEED.list.filter(p=>p[3]==='col').length} are in college.</p>
+    <p class="note">“Top 10” means both boards below have him about 10th or better; “1st round” means about 11th to 30th. Rankings change a lot over a college season. Sources (checked ${esc(drDate(D27SEED.asOf))}): ${D27SEED.src.map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}.${pick?` Your club’s estimated pick is about ${pick}, so ${pick<=10?'the top-10 group':'players in the “1st round” group'} are the ones who could still be there.`:''}</p>`+
+    table(D27SEED.list.map(([n,ps,sc,kd,t])=>`<tr${pick&&((t===1&&pick<=12)||(t===2&&pick>8))?' class="me"':''}><td class="l">${t===1?'Top 10':'1st round'}</td><td class="l">${esc(n)}</td><td class="l">${esc(ps)}</td><td class="l">${kd==='hs'?'High school':'College'}</td><td class="l">${esc(sc)}</td></tr>`),['Early-board range','Player','Pos','From','School']):'';
+  box.innerHTML=main27+yours+seed+`<details class="card" style="margin-top:16px" ${saved?.list?.length?'':'open'}><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">${saved?.list?.length?'Replace or clear your board':'Bring in a full ranking you’re reading (paste)'}</summary>
+    <p>Reading a ${ny} ranking somewhere (MLB Pipeline, Baseball America, a mock draft)? Copy the list and paste it here, one player per line, like <code>1. Brendan Lawson, SS, Florida</code>. Rows copied from a web table work too. It stays in this browser and shows above with “Available at your pick?” next to each name.</p>
+    <label class="note" for="d27lab">Where the list is from (optional)</label><input id="d27lab" style="display:block;margin:4px 0 8px;min-width:min(100%,320px);background:var(--bg);color:var(--ink);border:1px solid var(--line)" placeholder="e.g. MLB Pipeline, March" value="${esc(saved?.label||'')}">
+    <textarea id="d27txt" placeholder="1. Player name, POS, School&#10;2. Player name, POS, School"></textarea>
+    <p><button class="go" id="d27use">Use this list</button> ${saved?.list?.length?'<button id="d27clr">Clear my list</button>':''} <span class="note" id="d27msg" role="status"></span></p></details>`;
+  $('#d27use').onclick=()=>{const list=d27Parse($('#d27txt').value);const msg=$('#d27msg');
+    if(!list.length){msg.textContent='I couldn’t find any players in that. Put one player per line, like “1. Name, SS, School”.';return}
+    store.set(D27KEY(ny),JSON.stringify({label:$('#d27lab').value.trim(),at:ymd(new Date()),list}));drD27(body).catch(fail)};
+  const c=$('#d27clr');if(c)c.onclick=()=>{try{localStorage.removeItem(D27KEY(ny))}catch(e){}drD27(body).catch(fail)};
+  drNext(ny,o).catch(()=>{const el=$('#drnext');if(el)el.innerHTML=''});
+}
+
+async function drNext(ny,o){
   const el=$('#drnext');if(!el)return;
-  el.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3><div class="empty"><span class="spin"></span>Working out the order from ${ny-1} standings…</div></div>`;
-  const [o,pr]=await Promise.all([drOrder(ny-1),get(`/draft/prospects/${ny}`).catch(()=>({prospects:[]}))]);
-  const me=o.rows.find(r=>r.id===teamId),dr=drFoc('MLB Draft, round 1 (expected)');
-  const pros=(pr.prospects||[]).filter(p=>p.rank).sort((a,b)=>a.rank-b.rank).slice(0,100);
-  const box=$('#drnext');if(!box)return;
-  box.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3>
-  <p>${dr?`The ${ny} draft is expected to open ${esc(drDate(dr.d))}. `:''}${me?`<b>${esc(teams[teamId]?.teamName||'')}: ${me.lot?`around pick ${Math.round(me.exp)} on average, no later than pick ${me.worst}, with a ${me.p1.toFixed(1)}% chance at No. 1.`:`pick ${me.base}.`}</b>`:''}</p>
+  o=o||await drOrder(ny-1);
+  el.innerHTML=`<div class="card" style="margin-top:16px"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3>
   <p class="note">How this is estimated: the 18 clubs that missed the ${o.S} postseason are in the lottery, worst record first, with MLB’s published odds; the lottery was simulated 20,000 times. The 12 postseason clubs pick 19-30 by how far they went${o.done?'':' (the season isn’t over, so this uses records today)'}. Not counted: tie-breakers, MLB’s rule that keeps some clubs out of the lottery after recent lottery picks, extra and lost picks, and any change in the new labor deal. ${drSrc(['lot','lot25','cba'])}</p>
   <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">See all 30 clubs</summary>
   <div class="scroll"><table class="d"><thead><tr>${['Pick before lottery','Club',`${o.S} record`,'Chance of No. 1','Chance of top 6','Average pick','Latest possible pick'].map((h,i)=>`<th data-i="${i}" scope="col"${i===1?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
-  ${o.rows.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.base}</td><td class="l">${esc(teams[r.id]?.name||'')}${r.lot?'':' <span class="note">postseason</span>'}</td><td>${r.w}-${r.l}</td><td>${r.lot?r.p1.toFixed(1)+'%':'—'}</td><td>${r.lot?r.p6.toFixed(0)+'%':'—'}</td><td>${r.lot?r.exp.toFixed(1):r.base}</td><td>${r.worst}</td></tr>`).join('')}</tbody></table></div></details>
-  <h3 style="font-size:19px">Top prospects for ${ny}</h3>${pros.length?`<div class="scroll"><table class="d"><thead><tr>${['Rank','Player','Pos','Type','School','Age'].map((h,i)=>`<th data-i="${i}" scope="col"${[2,3,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${pros.map(p=>{const k=drKind(p.school?.schoolClass);return `<tr><td>${p.rank}</td><td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td><td class="l">${esc(k.label)} <span class="note">${esc(k.cls)}</span></td><td class="l">${esc(p.school?.name||'')}</td><td>${esc(p.person?.currentAge??'')}</td></tr>`}).join('')}</tbody></table></div>`
-  :`<p class="note">MLB hasn’t published its ${ny} prospect list yet; it usually appears in the spring before the draft. Until then, the ${ny-1} picks below show what each kind of player looks like.</p>`}</div>`;
+  ${o.rows.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.base}</td><td class="l">${esc(teams[r.id]?.name||'')}${r.lot?'':' <span class="note">postseason</span>'}</td><td>${r.w}-${r.l}</td><td>${r.lot?r.p1.toFixed(1)+'%':'—'}</td><td>${r.lot?r.p6.toFixed(0)+'%':'—'}</td><td>${r.lot?r.exp.toFixed(1):r.base}</td><td>${r.worst}</td></tr>`).join('')}</tbody></table></div></details></div>`;
 }
 
 async function drR5(body){
