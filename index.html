@@ -2402,8 +2402,8 @@ async function drOrder(S){
     for(let s=0;s<N;s++){const left=out.map((_,i)=>i),got=[];
       for(let k=0;k<6&&left.length;k++){const tot=left.reduce((a,i)=>a+odds[i],0);let x=Math.random()*tot,j=0;for(;j<left.length-1;j++){x-=odds[left[j]];if(x<=0)break}got.push(left.splice(j,1)[0])}
       const order=[...got,...left];order.forEach((i,p)=>{if(p===0)first[i]++;if(p<6)top6[i]++;sum[i]+=p+1;cnt[i][p+1]=(cnt[i][p+1]||0)+1})}
-    const rows=out.map((r,i)=>({...r,base:i+1,lot:true,p1:100*first[i]/N,p6:100*top6[i]/N,exp:sum[i]/N,likely:+Object.entries(cnt[i]).sort((a,b)=>b[1]-a[1])[0][0]}))
-      .concat(ins.map((r,i)=>({...r,base:n+i+1,lot:false,exp:n+i+1,likely:n+i+1,round:deep[r.id]})));
+    const rows=out.map((r,i)=>({...r,base:i+1,lot:true,p1:100*first[i]/N,p6:100*top6[i]/N,exp:sum[i]/N,worst:+Object.keys(cnt[i]).reduce((a,b)=>Math.max(a,+b),0)}))
+      .concat(ins.map((r,i)=>({...r,base:n+i+1,lot:false,exp:n+i+1,worst:n+i+1,round:deep[r.id]})));
     return {S,done,rows};
   });
 }
@@ -2514,7 +2514,7 @@ async function drOver(body){
     el.innerHTML=r.lot?`<b>Estimate: around pick ${Math.round(r.exp)}</b>${tm?esc(tm.teamName||'')+' ':''}finished ${r.w}-${r.l}, ${ordinal(r.base)} worst in MLB. Chance of the No. 1 pick: ${r.p1.toFixed(1)}%, of a top-6 pick: ${r.p6.toFixed(0)}%.`
       :`<b>Estimate: pick ${r.base}</b>${o.done?'A postseason club, so it picks after the 18 that missed (by how far it went).':'If the season ended today.'}`}).catch(()=>{const el=$('#drov-a');if(el)el.textContent='Couldn’t load standings.'});
   r5Org(teamId).then(o=>{const el=$('#drov-b');if(!el)return;const W=curSeason,ex=o.list.filter(p=>p.c&&p.c.first<=W),nx=o.list.filter(p=>p.c&&p.c.first===W+1);
-    el.innerHTML=`<b>Estimate: ${ex.length} of your minor leaguers are eligible now</b>Not on the 40-man (${o.n40} of 40 spots used). ${nx.length} more become eligible next winter (${W+1}).`}).catch(()=>{const el=$('#drov-b');if(el)el.textContent='Couldn’t load your organization.'});
+    el.innerHTML=`<b>Estimate: ${ex.length} of your minor leaguers are eligible now</b>They’re off the 40-man roster (${o.n40} of 40 spots used), so other clubs could take them. ${nx.length} more become eligible next winter (${W+1}).`}).catch(()=>{const el=$('#drov-b');if(el)el.textContent='Couldn’t load your organization.'});
   const iy=today>=new Date(today.getFullYear(),0,15)?today.getFullYear():today.getFullYear()-1;
   intlYear(teamId,iy).then(l=>{const el=$('#drov-c');if(!el)return;const p=iy===2026?pool26(teamId):null;
     el.innerHTML=`<b>${l.length} international signing${l.length===1?'':'s'} in the ${iy} period</b>${p?`Bonus pool: ${drMoney(p)}. `:''}From MLB’s transactions; bonus amounts aren’t in MLB’s free data.`}).catch(()=>{const el=$('#drov-c');if(el)el.textContent='Couldn’t load signings.'});
@@ -2546,15 +2546,14 @@ async function drAma(body){
   ${d.picks.length?`<div class="kpis k6"><div class="kpi"><span>Picks shown</span><b>${list.length}</b></div><div class="kpi"><span>High school</span><b>${kinds[0]}</b></div><div class="kpi"><span>4-year college</span><b>${kinds[1]}</b></div><div class="kpi"><span>Junior college</span><b>${kinds[2]}</b></div><div class="kpi"><span>Bonuses reported</span><b>${drMoney(bon)||'$0'}</b><small class="note">${nb} of ${list.length} picks</small></div><div class="kpi"><span>Average age on draft day</span><b>${ages.length?(ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1):'—'}</b></div></div>
   <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">High school or college? Who ${DRS.mine?'your club':'clubs'} picked, by round</summary><div class="scroll"><table class="d"><thead><tr><th class="l">Rounds</th><th>Picks</th><th>High school</th><th>4-year college</th><th>Junior college</th></tr></thead><tbody>${grp.map(([l,n,c])=>`<tr><td>${esc(l)}</td><td>${n}</td>${c.map(v=>`<td>${v}${n?` <span class="note">(${Math.round(100*v/n)}%)</span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">High school picks are younger and riskier but have more time to grow; college picks are closer to the majors.</p></details>
   <p class="note">Click a column to sort, a name for the player card, or “Report” for MLB’s scouting write-up. Bonus is blank when no signing was reported (the player may have gone to college instead). Rounds after 10 have no slot; bonuses over $150K there count against the pool.</p>
-  <div class="scroll"><table class="d" id="drt"><thead><tr>${['Pick','Round','Club','Player','Pos','Type','School','Age','Slot value','Bonus','Bonus vs slot','MLB rank',''].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,5,6].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  <div class="scroll"><table class="d" id="drt"><thead><tr>${['Pick','Round','Club','Player','Pos','Type','School','Age','Slot value','Bonus','Bonus vs slot','MLB rank'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,5,6].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
   ${list.map((p,i)=>{const k=drKind(p.school?.schoolClass),sl=+p.pickValue||0,b=+p.signingBonus||0,a=drAge(p.person?.birthDate,dd);
     const vs=sl&&b?Math.round(100*(b-sl)/sl):null;
     return `<tr${p.team?.id===teamId?' class="me"':''}><td>${p.displayPickNumber??p.pickNumber}</td><td class="l">${esc(drRound(p.pickRound))}</td><td class="l">${esc(abbr(p.team?.id)||p.team?.name||'')}</td>
-    <td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:esc(p.person?.fullName||'')}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td>
+    <td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:esc(p.person?.fullName||'')}${p.blurb?` <button class="chip" data-blurb="${i}" aria-expanded="false">Report</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td>
     <td class="l">${esc(k.label)}${k.cls?` <span class="note">${esc(k.cls)}</span>`:''}</td><td class="l">${esc(p.school?.name||'')}${p.school?.state?` <span class="note">${esc(p.school.state)}</span>`:''}</td>
     <td>${a?a.toFixed(1):''}</td><td>${sl?drMoney(sl):'<span class="note">—</span>'}</td><td>${b?drMoney(b):''}</td>
-    <td class="${vs==null?'':vs>0?'up':vs<-10?'dn':''}">${vs==null?'':(vs>0?'+':'')+vs+'%'}</td><td>${p.rank??''}</td>
-    <td>${p.blurb?`<button class="chip" data-blurb="${i}" aria-expanded="false">Report</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`
+    <td class="${vs==null?'':vs>0?'up':vs<-10?'dn':''}">${vs==null?'':(vs>0?'+':'')+vs+'%'}</td><td>${p.rank??''}</td></tr>`}).join('')}</tbody></table></div>`
   :'<div class="empty">MLB hasn’t published this draft yet.</div>'}`;
   const re=()=>drAma(body).catch(fail);
   $('#dry').onchange=e=>{DRS.year=+e.target.value;body.innerHTML='<div class="empty"><span class="spin"></span>Loading the '+DRS.year+' draft…</div>';re()};
@@ -2565,7 +2564,7 @@ async function drAma(body){
   body.querySelector('#drt')?.addEventListener('click',e=>{const b=e.target.closest('[data-blurb]');if(!b)return;const tr=b.closest('tr'),nx=tr.nextElementSibling;
     if(nx?.classList.contains('drbl')){nx.remove();b.setAttribute('aria-expanded','false');return}
     const p=list[+b.dataset.blurb],row=document.createElement('tr');row.className='drbl';
-    row.innerHTML=`<td colspan="13" style="white-space:normal;text-align:left;background:var(--bg)"><p style="margin:4px 0;max-width:80ch">${esc(p.blurb)}</p>${p.scoutingReport?`<a href="${esc(p.scoutingReport)}" target="_blank" rel="noopener">Watch MLB’s scouting video</a>`:''} <span class="note">Write-up from MLB Pipeline, before the draft.</span></td>`;
+    row.innerHTML=`<td colspan="12" style="white-space:normal;text-align:left;background:var(--bg)"><p style="margin:4px 0;max-width:80ch">${esc(p.blurb)}</p>${p.scoutingReport?`<a href="${esc(p.scoutingReport)}" target="_blank" rel="noopener">Watch MLB’s scouting video</a>`:''} <span class="note">Write-up from MLB Pipeline, before the draft.</span></td>`;
     tr.after(row);b.setAttribute('aria-expanded','true')});
   drNext(latest+1).catch(()=>{const el=$('#drnext');if(el)el.innerHTML=''});
 }
@@ -2578,11 +2577,11 @@ async function drNext(ny){
   const pros=(pr.prospects||[]).filter(p=>p.rank).sort((a,b)=>a.rank-b.rank).slice(0,100);
   const box=$('#drnext');if(!box)return;
   box.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3>
-  <p>${dr?`The ${ny} draft is expected to open ${esc(drDate(dr.d))}. `:''}${me?`<b>${esc(teams[teamId]?.teamName||'')}: ${me.lot?`around pick ${Math.round(me.exp)}, most likely pick ${me.likely}, with a ${me.p1.toFixed(1)}% chance at No. 1.`:`pick ${me.base}.`}</b>`:''}</p>
+  <p>${dr?`The ${ny} draft is expected to open ${esc(drDate(dr.d))}. `:''}${me?`<b>${esc(teams[teamId]?.teamName||'')}: ${me.lot?`around pick ${Math.round(me.exp)} on average, no later than pick ${me.worst}, with a ${me.p1.toFixed(1)}% chance at No. 1.`:`pick ${me.base}.`}</b>`:''}</p>
   <p class="note">How this is estimated: the 18 clubs that missed the ${o.S} postseason are in the lottery, worst record first, with MLB’s published odds; the lottery was simulated 20,000 times. The 12 postseason clubs pick 19-30 by how far they went${o.done?'':' (the season isn’t over, so this uses records today)'}. Not counted: tie-breakers, MLB’s rule that keeps some clubs out of the lottery after recent lottery picks, extra and lost picks, and any change in the new labor deal. ${drSrc(['lot','lot25','cba'])}</p>
   <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">See all 30 clubs</summary>
-  <div class="scroll"><table class="d"><thead><tr>${['Pick before lottery','Club',`${o.S} record`,'Chance of No. 1','Chance of top 6','Average pick','Most likely pick'].map((h,i)=>`<th data-i="${i}" scope="col"${i===1?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
-  ${o.rows.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.base}</td><td class="l">${esc(teams[r.id]?.name||'')}${r.lot?'':' <span class="note">postseason</span>'}</td><td>${r.w}-${r.l}</td><td>${r.lot?r.p1.toFixed(1)+'%':'—'}</td><td>${r.lot?r.p6.toFixed(0)+'%':'—'}</td><td>${r.lot?r.exp.toFixed(1):r.base}</td><td>${r.likely}</td></tr>`).join('')}</tbody></table></div></details>
+  <div class="scroll"><table class="d"><thead><tr>${['Pick before lottery','Club',`${o.S} record`,'Chance of No. 1','Chance of top 6','Average pick','Latest possible pick'].map((h,i)=>`<th data-i="${i}" scope="col"${i===1?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${o.rows.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.base}</td><td class="l">${esc(teams[r.id]?.name||'')}${r.lot?'':' <span class="note">postseason</span>'}</td><td>${r.w}-${r.l}</td><td>${r.lot?r.p1.toFixed(1)+'%':'—'}</td><td>${r.lot?r.p6.toFixed(0)+'%':'—'}</td><td>${r.lot?r.exp.toFixed(1):r.base}</td><td>${r.worst}</td></tr>`).join('')}</tbody></table></div></details>
   <h3 style="font-size:19px">Top prospects for ${ny}</h3>${pros.length?`<div class="scroll"><table class="d"><thead><tr>${['Rank','Player','Pos','Type','School','Age'].map((h,i)=>`<th data-i="${i}" scope="col"${[2,3,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${pros.map(p=>{const k=drKind(p.school?.schoolClass);return `<tr><td>${p.rank}</td><td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td><td class="l">${esc(k.label)} <span class="note">${esc(k.cls)}</span></td><td class="l">${esc(p.school?.name||'')}</td><td>${esc(p.person?.currentAge??'')}</td></tr>`}).join('')}</tbody></table></div>`
   :`<p class="note">MLB hasn’t published its ${ny} prospect list yet; it usually appears in the spring before the draft. Until then, the ${ny-1} picks below show what each kind of player looks like.</p>`}</div>`;
 }
@@ -2593,7 +2592,7 @@ async function drR5(body){
   body.innerHTML=`<div class="estnote"><b>How it works:</b> a club has to put a minor leaguer on its 40-man roster to protect him once he’s been in pro ball for <b>5 seasons if he signed at 18 or younger</b> (most high school and international signings) or <b>4 seasons if he signed at 19 or older</b> (most college players). Unprotected players can be taken by other clubs each December.
    <br><b>Major league phase:</b> the new club pays $100,000 and must keep the player on its big league roster all season (active at least 90 days), or offer him back for $50,000.
    <b>Minor league phase:</b> the new club pays $24,500 and can send the player anywhere in its system. ${drSrc(['r5','r5m'])}</div>
-  <div class="kpis"><div class="kpi"><span>Major league phase, ${W}</span><b style="font-size:24px">${r5?esc(CSTAT[r5.s]):'—'}</b><small class="note">${esc(r5?.n||'')} ${drSrc(['r5p'])}</small></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="kpi"><span>Major league phase, ${W}</span><b style="font-size:24px">${r5?esc(CSTAT[r5.s]):'—'}</b><small class="note">${esc(r5?.n||'')} ${drSrc(['r5p'])}</small></div>
    <div class="kpi"><span>Minor league phase, ${W}</span><b style="font-size:24px">${r5m?esc(CSTAT[r5m.s]):'—'}</b><small class="note">${r5m?esc(drDate(r5m.d))+'. ':''}${esc(r5m?.n||'')}</small></div></div>
   <h3>Your players who are eligible <span class="cal-s s-expected">Estimate</span></h3><div id="r5me"><div class="empty"><span class="spin"></span>Checking every player in the ${esc(tm?.name||'')} organization (takes a few seconds)…</div></div>
   <h3>Who was taken</h3>
@@ -2624,7 +2623,7 @@ async function drIntl(body){
   if(!DRS.iy)DRS.iy=base;const y=DRS.iy,tm=teams[teamId],nx=drFoc('International signing period opens');
   const tiers=Object.entries(POOLS26).sort((a,b)=>b[0]-a[0]);
   body.innerHTML=`<div class="estnote"><b>How it works:</b> players born outside the U.S., Canada and Puerto Rico aren’t drafted. Clubs sign them as free agents during a signing period that runs from <b>January 15 to December 15</b>; a player can sign once he is 16 (turning 16 by September 1). Each club gets a <b>bonus pool</b>, a hard limit on what it can spend; bonuses of $10,000 or less don’t count, and clubs can trade pool money. Clubs that sign certain free agents lose some pool money. ${drSrc(['intl','pools'])}</div>
-  <div class="kpis"><div class="kpi"><span>Next period opens</span><b style="font-size:24px">${nx?esc(drDate(nx.d)):'Jan 15'}</b><small class="note">${drPill(nx)} ${esc(nx?.n||'')} MLB has pushed for an international draft before (it was rejected in 2022), so the new labor deal could change this system.</small></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="kpi"><span>Next period opens</span><b style="font-size:24px">${nx?esc(drDate(nx.d)):'Jan 15'}</b><small class="note">${drPill(nx)} ${esc(nx?.n||'')} (MLB proposed an international draft in 2022; the players turned it down.)</small></div>
    <div class="kpi${pool26(teamId)?' mine':''}"><span>${esc(tm?.teamName||'Your club')} 2026 bonus pool</span><b>${drMoney(pool26(teamId))||'—'}</b><small class="note">${pool26(teamId)?`MLB range: ${drMoney(+tiers.at(-1)[0])} to ${drMoney(+tiers[0][0])}. 2027 pools haven’t been announced.`:''}</small></div></div>
   <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">2026 bonus pools for all 30 clubs</summary>
    <div class="scroll"><table class="d"><thead><tr><th class="l">Pool</th><th class="l">Clubs</th></tr></thead><tbody>${tiers.map(([v,ids])=>`<tr${ids.includes(teamId)?' class="me"':''}><td class="l">${drMoney(+v)}</td><td class="l" style="white-space:normal">${ids.map(i=>esc(teams[i]?.teamName||abbr(i))).join(', ')}</td></tr>`).join('')}</tbody></table></div>
