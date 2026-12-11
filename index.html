@@ -141,6 +141,7 @@ table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:
 .tk-lab{font:700 19px "Barlow Condensed",sans-serif;fill:#fff;pointer-events:none}.tk-lab.dk{fill:#0e2238}.tk-dim{font:600 14px Barlow,sans-serif;fill:#e9f2ea;pointer-events:none}
 .fleg i.tk-suite-k{background:light-dark(#9aa69f,#3a4a42)}
 .tkbtn{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.tknum{display:flex;align-items:center;gap:4px;font-weight:600}.tknum input{width:6em;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:right}
+.rbar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:70px;overflow:hidden}.rbar i{display:block;height:100%}
 .tkst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.tkst div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.tkst span{font-size:13px;color:var(--mute)}.tkst b{font:700 26px/1.1 "Barlow Condensed",sans-serif}.tkst small{font-size:13px}
 </style>
 </head>
@@ -154,7 +155,7 @@ table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:
     </div>
   </div>
   <nav id="nav">
-    <a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
+    <a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -632,11 +633,12 @@ async function aiSearch(text,box,PD,SM){
     ${sections.map(s=>{const shown=s.rows.slice(0,25);
       const head=s.kind==='trade'?`Trade targets${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`:`Free agents you can sign${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`;
       const sub=s.kind==='trade'?`Players on other clubs, best trade value first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. “Build offer” makes a prospect package below.`:`Still unsigned on MLB’s ${season} free agent list${F?'':' (couldn’t load it)'}. Club is the team he left. Price and years are estimates, as on the <a href="#fa">Free agency</a> tab.`;
-      const ext=s.kind==='trade'?[['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Build offer</button>`]]
-        :[['Est. price / yr',r=>$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>r.yrs],...(PD?[['',r=>`<button data-aifa="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])];
+      const ext=s.kind==='trade'?[['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['Injury risk',r=>riskCell(r.id)],['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Build offer</button>`]]
+        :[['Est. price / yr',r=>$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>r.yrs],['Injury risk',r=>riskCell(r.id)],...(PD?[['',r=>`<button data-aifa="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])];
       return `<h3>${head}</h3><p class="note">${sub}${s.rows.length>25?' Showing the top 25.':''}</p>${s.rows.length?advTable(shown,s.cols,ext):'<div class="empty">Nobody fits all of that. Try loosening one part (for example a lower number or an older age).</div>'}`}).join('')}
     <p class="note">Stats are ${season} regular season. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) so tiny samples don’t sneak in; say “qualified” for full-time players only.</p>`;
   if(!total&&!q.f.length&&!q.pos.size&&!q.age.length)box.querySelector('.airead').insertAdjacentHTML('beforeend','<div class="note" style="margin-top:6px">I couldn’t find a position, stat or age in that. Try one of the examples.</div>');
+  fillRisk(box);
   const all=sections.flatMap(s=>s.rows.map(r=>[s.kind,r]));
   box.querySelectorAll('[data-aipack]').forEach(b=>b.onclick=()=>{const r=all.find(([k,x])=>k==='trade'&&x.id===+b.dataset.aipack)[1];buildPackage(r).catch(fail)});
   box.querySelectorAll('[data-aifa]').forEach(b=>b.onclick=()=>{const r=all.find(([k,x])=>k==='fa'&&x.id===+b.dataset.aifa)[1];
@@ -669,8 +671,8 @@ async function viewTrade(){
     rows.sort((a,b)=>b.Value-a.Value);rows=rows.slice(0,40);
     const cols=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['K-BB%',1,1],['xwOBA',3,-1],['WAR',1,1],['Proj WAR',1,1]]:[['PA',0,0],['OPS',3,1],['wRC+',0,1],['xwOBA',3,1],['Def',1,1],['WAR',1,1],['Proj WAR',1,1]];
     rows.forEach(r=>{if(!isP)r.OPS=r.OBP+r.SLG});
-    $('#tout').innerHTML=`<p class="note">${rows.length} fits, best trade value first. Projected WAR is a full-season pace, trimmed for small samples and age.</p>`+advTable(rows,cols,[['Club status',r=>esc(clubStatus(SM,r.teamId))],['Control',r=>esc(ctlText(r))],['Trade value',r=>fmt(r.Value,1)],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-pack="${r.id}" style="min-height:36px">Build offer</button>`]]);
-    $('#tout').querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>buildPackage(rows.find(r=>r.id===+b.dataset.pack)).catch(fail));
+    $('#tout').innerHTML=`<p class="note">${rows.length} fits, best trade value first. Projected WAR is a full-season pace, trimmed for small samples and age.</p>`+advTable(rows,cols,[['Club status',r=>esc(clubStatus(SM,r.teamId))],['Control',r=>esc(ctlText(r))],['Trade value',r=>fmt(r.Value,1)],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['Injury risk',r=>riskCell(r.id)],['',r=>`<button class="go" data-pack="${r.id}" style="min-height:36px">Build offer</button>`]]);
+    fillRisk($('#tout'));$('#tout').querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>buildPackage(rows.find(r=>r.id===+b.dataset.pack)).catch(fail));
   };
   main.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.need;$('#tneed').value=TF.need;save();draw()});
   $('#tneed').onchange=e=>{TF.need=e.target.value;save();draw()};$('#thand').onchange=e=>{TF.hand=e.target.value;save();draw()};
@@ -1125,7 +1127,8 @@ async function viewFA(){
     const fitTag=r=>fits(r)?`<span class="tag" style="background:light-dark(#e3f4e6,#173a22);color:var(--good)">${esc(r.b)} need</span>`:'';
     const canPrev=off===0&&D;
     $('#fout').innerHTML=`<p class="note">${n} player${n===1?'':'s'}${n>150?' · showing the best 150, narrow the filters to see more':''}. ${off===0?'Club is the team he left.':'Club is his team today.'} Proj WAR is for the first season of his next deal.</p>`
-      +advTable(rows,[['Proj WAR',1,1],[S+' WAR',1,1]],[['Fits a need',fitTag],[off===0?'Status':'Contract ends',status],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],...(canPrev?[['',r=>r.signed?'':`<button data-fapay="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])]);
+      +advTable(rows,[['Proj WAR',1,1],[S+' WAR',1,1]],[['Fits a need',fitTag],[off===0?'Status':'Contract ends',status],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],['Injury risk',r=>riskCell(r.id)],...(canPrev?[['',r=>r.signed?'':`<button data-fapay="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])]);
+    fillRisk($('#fout'));
     $('#fout').querySelectorAll('[data-fapay]').forEach(b=>b.onclick=()=>{const r=rows.find(x=>x.id===+b.dataset.fapay);
       PEND={team:teamId,season,fa:true,inP:{id:r.id,name:r.name,age:r.Age,team:teamId,b:BUCKETS.includes(r.b)?r.b:'X',war:+r[S+' WAR']||0,svc:svcYears(L.P[r.id]?.debut),st:{k:'fa',t:'Free agent signing (est.)',ctl:null},est:r.aav,sal:r.aav,faEnd:PY()+r.yrs-1,isP:['SP','RP'].includes(r.Pos)},estSal:r.aav,estYrs:r.yrs,back:'fa',out:[],outNames:[],fromClub:r.Club};location.hash='payroll'});
   };
@@ -1135,6 +1138,176 @@ async function viewFA(){
   if($('#favail'))$('#favail').onchange=e=>{FA.avail=e.target.checked;save();draw()};
   $('#fneed').onchange=e=>{FA.need=e.target.checked;save();draw()};
   draw();
+}
+
+/* ---------- injuries ----------
+   IL history comes from each player's MLB transactions (placed on / transferred to / activated from the 10-, 15- or 60-day injured list by a big-league club).
+   The injury chance is a simple, clearly labeled estimate: a starting rate by role, plus points for age, recent IL stints, repeat injuries and pitcher workload.
+   The points were set from MLB's own 2024-2026 transactions (see "How the chance is worked out" on the tab). It is not a medical prediction. */
+const INJ={};
+const INJNEXT=today.getMonth()>=9?curSeason+1:curSeason; // the season the chance is for (Oct-Dec: next season)
+(()=>{try{const c=JSON.parse(store.get('inj')||'{}');if(c.d===ymd(today)&&c.v===2)Object.assign(INJ,c.p)}catch(e){}})();
+const injSave=()=>{try{store.set('inj',JSON.stringify({d:ymd(today),v:2,p:INJ}))}catch(e){}};
+const MON={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,september:8,october:9,november:10,december:11};
+const injArea=t=>{t=String(t||'').toLowerCase();
+  for(const[a,re]of[['Elbow',/elbow|ucl|ulnar|tommy john|flexor|pronator/],['Shoulder',/shoulder|rotator|labrum|lat\b|latissimus|teres|capsule|scapula/],['Hamstring',/hamstring/],['Oblique / side',/oblique|intercostal|rib/],['Back / neck',/back|lumbar|spine|neck|thoracic|disc|disk/],['Knee',/knee|patell|acl|mcl|meniscus/],['Hip / groin',/hip|groin|adductor|abdominal|hernia|core/],['Foot / ankle',/ankle|foot|toe|heel|achilles|plantar/],['Hand / wrist',/hand|wrist|finger|thumb|hamate|blister|fingernail/],['Leg',/calf|quad|thigh|shin|leg\b|fibula|tibia/],['Head',/concussion|head|jaw|face|eye/],['Arm',/forearm|biceps|triceps|arm\b/],['Illness',/illness|virus|covid|appendic|infection/]])if(re.test(t))return a;
+  return t?'Other':'Not given'};
+/* turn one player's transactions into IL stints: [start, end or null, list length, injury, MLB club] */
+function injParse(p){
+  const tx=(p.transactions||[]).filter(t=>t.description&&/injured list/i.test(t.description)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.id-b.id);
+  const S=[];let open=null;
+  const why=d=>{const m=d.split(/injured list(?:\s+retroactive to [A-Za-z]+ \d{1,2}, \d{4})?\.\s*/i)[1];return m?m.trim().replace(/\.$/,'').slice(0,90):''};
+  for(const t of tx){const d=t.description,club=t.toTeam?.id;if(!teams[club])continue; // big-league clubs only (rehab moves at farm clubs are skipped)
+    const day=t.effectiveDate||t.date;
+    let m=d.match(/placed .*? on the (\d+)-day injured list/i);
+    if(m){if(+m[1]===7)continue;
+      const rt=d.match(/retroactive to ([A-Za-z]+) (\d{1,2}), (\d{4})/);let st=day;
+      if(rt&&MON[rt[1].toLowerCase()]!=null)st=ymd(new Date(+rt[3],MON[rt[1].toLowerCase()],+rt[2]));
+      if(open&&open[0].slice(0,4)===st.slice(0,4)){if(!open[3])open[3]=why(d);continue} // a repeat entry for the same stint
+      if(open)open[1]=open[0].slice(0,4)+'-11-01';
+      open=[st,null,+m[1],why(d),club];S.push(open);continue}
+    m=d.match(/transferred .*? to the 60-day injured list/i);
+    if(m){if(open){open[2]=60;if(!open[3])open[3]=why(d)}else{open=[day,null,60,why(d),club];S.push(open)}continue}
+    if(/(activated|reinstated) .*? from the \d+-day injured list/i.test(d)&&open){open[1]=day;open=null}
+  }
+  /* yearly MLB innings and starts, for workload and starter/reliever */
+  const ipBy={},gs={};
+  for(const s of(p.stats||[]).find(x=>x.group?.displayName==='pitching')?.splits||[]){if(s.sport&&s.sport.id!==1)continue;const y=s.season;
+    const v=[ip(s.stat.inningsPitched),s.stat.gamesStarted||0,s.stat.gamesPlayed||0];
+    if(!s.team){ipBy[y]=v[0];gs[y]=[v[1],v[2]];gs[y].tot=1}else if(!gs[y]?.tot){ipBy[y]=(ipBy[y]||0)+v[0];gs[y]=[(gs[y]?.[0]||0)+v[1],(gs[y]?.[1]||0)+v[2]]}}
+  const ys=Object.keys(gs).sort();const last=ys.at(-1);
+  const pa=p.primaryPosition?.abbreviation;
+  const role=pa==='TWP'?'TWP':p.primaryPosition?.type==='Pitcher'?(last&&gs[last][1]&&gs[last][0]>=gs[last][1]/2?'SP':'RP'):pa;
+  return{n:p.fullName,a:p.currentAge??null,r:role||'',s:S,ip:Object.fromEntries(Object.entries(ipBy).map(([y,v])=>[y,Math.round(v)]))};
+}
+/* load IL histories for any players not loaded yet (40 at a time) */
+async function injLoad(ids,onProgress){
+  const need=[...new Set(ids.map(Number))].filter(id=>id&&!INJ[id]);
+  const chunks=[];for(let i=0;i<need.length;i+=40)chunks.push(need.slice(i,i+40));
+  let done=0;
+  const run=async()=>{while(chunks.length){const c=chunks.shift();
+    try{const r=await get(`/people?personIds=${c.join(',')}&hydrate=transactions,stats(type=yearByYear,group=pitching)`);(r.people||[]).forEach(p=>INJ[p.id]=injParse(p))}catch(e){}
+    done+=c.length;if(onProgress)onProgress(done,need.length)}};
+  await Promise.all([run(),run(),run()]);
+  if(need.length)injSave();
+  return INJ;
+}
+/* stints with days missed (counted inside the regular season, roughly Mar 20 to Oct 1) */
+function injStints(s){
+  return s.s.map(([st,en,len,why,club])=>{const a=parseYmd(st),b=en?parseYmd(en):today,y=+st.slice(0,4);
+    let days=0;for(let yy=a.getFullYear();yy<=b.getFullYear();yy++){const lo=Math.max(a,new Date(yy,2,20)),hi=Math.min(b,new Date(yy,9,1));if(hi>lo)days+=Math.round((hi-lo)/864e5)}
+    return{st,en,len,why,club,y,days,area:injArea(why),open:!en}});
+}
+function injStatus(s,st){
+  const o=st.filter(x=>x.open).at(-1);
+  if(o&&(today-parseYmd(o.st))/864e5<400)return{k:'il',t:`Not yet back from the ${o.len}-day IL`,sub:`since ${parseYmd(o.st).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}${o.why?' · '+o.why:''}`};
+  const endS=st.find(x=>x.y===curSeason&&x.en&&x.en>=curSeason+'-09-25');
+  if(endS&&today.getMonth()>=9)return{k:'end',t:`Finished ${curSeason} on the IL`,sub:endS.why||''};
+  const rec=st.find(x=>x.en&&(today-parseYmd(x.en))/864e5<=30);
+  if(rec)return{k:'back',t:'Recently back from the IL',sub:rec.why||''};
+  return{k:'ok',t:'Healthy',sub:''};
+}
+/* the estimate: chance of at least one IL stint in INJNEXT */
+function injRisk(s){
+  const st=injStints(s),Y=curSeason,isP=['SP','RP','TWP','P'].includes(s.r),why=[];
+  const base=s.r==='SP'||s.r==='TWP'?43:isP?40:s.r==='C'?28:31;
+  why.push([s.r==='SP'?'Starting pitcher':s.r==='TWP'?'Two-way player':isP?'Relief pitcher':s.r==='C'?'Catcher':'Position player',base,true]);
+  const add=(t,v)=>{if(v)why.push([t,v])};
+  const a=+s.a;
+  if(a)add(`Age ${a}`,a<=25?-2:a<=31?0:a<=34?5:isP?10:8);
+  const yr=y=>st.filter(x=>x.y===y),n1=yr(Y).length,n2=yr(Y-1).length,n3=yr(Y-2).length;
+  if(n1)add(`${n1} IL stint${n1>1?'s':''} in ${Y}`,(isP?11:14)+Math.min(8,4*(n1-1)));
+  if(n2)add(`IL in ${Y-1}`,isP?7:8);
+  if(n3)add(`IL in ${Y-2}`,3);
+  const d1=yr(Y).reduce((t,x)=>t+x.days,0);if(d1>=60)add(`Missed ${d1} days in ${Y}`,4);
+  const recent=st.filter(x=>x.y>=Y-2),areas={};recent.forEach(x=>{if(!['Not given','Other','Illness'].includes(x.area))areas[x.area]=(areas[x.area]||0)+1});
+  const rep=Object.entries(areas).find(([,c])=>c>=2);if(rep)add(`Same area hurt again (${rep[0].toLowerCase()})`,4);
+  if(isP&&st.some(x=>x.y>=Y-1&&/tommy john|ucl|ulnar collateral|internal brace/i.test(x.why)))add('Elbow surgery in the last 2 years',4);
+  const status=injStatus(s,st);if(status.k==='il'||status.k==='end')add(status.k==='il'?'Still on the IL':`Ended ${Y} on the IL`,5);
+  if(isP){const ipL=s.ip[Y]||0,prev=Math.max(0,...Object.entries(s.ip).filter(([y])=>+y<Y).map(([,v])=>v));
+    if(ipL>=120&&ipL-prev>=40)add(`Big jump in innings (${ipL} in ${Y}, ${prev} before)`,4);else if(ipL>=190)add(`Heavy workload (${ipL} innings)`,2)}
+  const pct=clamp(Math.round(why.reduce((t,x)=>t+x[1],0)),15,85);
+  return{pct,band:pct>=55?'Higher':pct>=40?'Average':'Lower',why,st,status};
+}
+const riskColor=b=>b==='Higher'?'var(--hot)':b==='Average'?'light-dark(#a86a00,#ffb627)':'var(--good)';
+const riskCell=id=>`<span class="rk" data-risk="${esc(id)}"><span class="note">…</span></span>`;
+const riskHtml=s=>{if(!s)return '<span class="note">—</span>';const R=injRisk(s);
+  return `<b style="color:${riskColor(R.band)}">${R.pct}%</b> <span class="note">${R.band.toLowerCase()}</span>${R.status.k==='il'?' <span class="tag">on IL</span>':''}`};
+/* fill every injury-risk cell inside a container once the histories have loaded */
+async function fillRisk(root){
+  const cells=[...root.querySelectorAll('[data-risk]')];if(!cells.length)return;
+  await injLoad(cells.map(c=>c.dataset.risk));
+  cells.forEach(c=>{const s=INJ[c.dataset.risk];c.innerHTML=riskHtml(s);if(s){const R=injRisk(s);c.title='Estimated chance of an IL stint in '+INJNEXT+': '+R.why.map(w=>w[0]+(w[2]?' (start at '+w[1]+'%)':' '+(w[1]>0?'+':'')+w[1])).join(', ')}});
+}
+/* player card box */
+function injBlock(s){if(!s)return '';const R=injRisk(s),st=R.st.slice().reverse();
+  return `<h3>Injuries</h3><div class="ovr"><div class="big" style="color:${riskColor(R.band)}">${R.pct}%</div><div><b>Estimated chance of an IL stint in ${INJNEXT}</b> (${R.band.toLowerCase()} than most)<br><span class="note">${esc(R.status.t)}${R.status.sub?' · '+esc(R.status.sub):''}</span></div></div>
+  <p class="note">How it adds up: ${R.why.map(w=>esc(w[0])+' '+(w[2]?w[1]+'%':(w[1]>0?'+':'')+w[1])).join(' · ')}. A simple estimate from age, role, past IL stints and workload, not a medical prediction. See the <a href="#inj">Injuries</a> tab.</p>
+  ${st.length?`<div class="scroll"><table class="d"><thead><tr><th>Placed</th><th>Back</th><th>List</th><th>Days missed</th><th class="l">Injury</th><th class="l">Club</th></tr></thead><tbody>${st.map(x=>`<tr><td>${esc(x.st)}</td><td>${x.en?esc(x.en):'not yet'}</td><td>${x.len}-day</td><td>${x.days}</td><td class="l" style="white-space:normal">${esc(x.why||'not given')}</td><td class="l">${esc(abbr(x.club))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No big-league injured list stints on record.</p>'}`}
+
+const INV=JSON.parse(store.get('inv')||'{}');
+async function viewInj(){
+  const tm=teams[teamId],mode=INV.m||'club';
+  loading('Loading injured list history…');
+  let ids=[],from={},signed={};
+  if(mode==='club'){
+    const r=await get(`/teams/${teamId}/roster?rosterType=40Man&season=${curSeason}`);
+    (r.roster||[]).forEach(x=>{ids.push(x.person.id);from[x.person.id]=x.status?.code})}
+  else{const F=await faLists(loading);const seen=new Set();
+    for(const f of F.now){const id=f.player?.id;if(!id||seen.has(id)||NOTFA.test(f.notes||''))continue;seen.add(id);if(f.newTeam?.id){if(!INV.signed)continue;signed[id]=f.newTeam.id}ids.push(id);from[id]=f.originalTeam?.id}}
+  await injLoad(ids,(d,n)=>loading(`Loading injured list history… ${d} of ${n} players`));
+  const rows=ids.map(id=>{const s=INJ[id];if(!s)return null;const R=injRisk(s);
+    const y=k=>R.st.filter(x=>x.y===k);
+    const last=R.st.at(-1);
+    const onIL=R.status.k==='il'||/^D\d/.test(from[id]||'');
+    return{id,s,R,name:s.n,pos:s.r,age:s.a??'',club:mode==='club'?tm?.abbreviation:abbr(from[id]),n1:y(curSeason).length,n2:y(curSeason-1).length,n3:y(curSeason-2).length,days:y(curSeason).reduce((t,x)=>t+x.days,0),last,onIL,isP:['SP','RP','TWP'].includes(s.r)}}).filter(Boolean);
+  const pool=rows;
+  const kp=pool.filter(r=>r.n1).length,dm=pool.reduce((t,r)=>t+r.days,0),nowIL=pool.filter(r=>r.onIL).length,hi=pool.filter(r=>r.R.band==='Higher').length;
+  const top=pool.slice().sort((a,b)=>b.R.pct-a.R.pct)[0];
+  main.innerHTML=`<div class="head"><div><h2>Injuries${mode==='club'?' · '+esc(tm?.name||''):' · free agents'}</h2><div class="note">Who is hurt now, every big-league injured list stint since ${curSeason-2}, and a simple estimate of each player’s chance of landing on the IL in ${INJNEXT} · click a name for the full history</div></div>
+  <div class="levels" style="margin:0"><button data-im="club" aria-pressed="${mode==='club'}">${esc(tm?.abbreviation||'My club')} 40-man roster</button><button data-im="fa" aria-pressed="${mode==='fa'}">Free agents</button></div></div>
+  <p class="estnote"><b>What’s real and what’s estimated.</b> Injured list stints, dates and injuries are <b>real</b>, from MLB’s official transactions. “Days missed” counts regular-season days between going on and coming off the list, so it’s close but not exact. The <b>injury chance is an estimate</b>: a starting rate for the player’s role, plus points for age, recent IL stints, repeat injuries and pitcher workload. It is <b>not a medical prediction</b> and knows nothing about a player’s actual health. For scale, about 46% of returning big leaguers went on the IL at least once in ${curSeason}.</p>
+  <div class="kpis"><div class="kpi"><span>On the IL now</span><b>${nowIL}</b><small>${today.getMonth()>=10||today.getMonth()<2?'Clubs clear the IL after the season':'&nbsp;'}</small></div>
+  <div class="kpi"><span>Players who went on the IL in ${curSeason}</span><b>${kp} of ${pool.length}</b><small>&nbsp;</small></div>
+  <div class="kpi"><span>Days missed in ${curSeason}</span><b>${dm.toLocaleString()}</b><small>all of them together</small></div>
+  <div class="kpi"><span>Higher-risk players for ${INJNEXT}</span><b>${hi}</b><small>${top?'Highest: '+esc(top.name)+' '+top.R.pct+'%':'&nbsp;'}</small></div></div>
+  <div class="filters"><label>Show ${fsel('ipos',[['all','Everyone'],['h','Position players'],['p','Pitchers']],INV.pos||'all')}</label>
+  <label>Only ${fsel('ionly',[['all','All players'],['il',`Went on the IL since ${curSeason-2}`],['now','On the IL now'],['hi','Higher risk']],INV.only||'all')}</label>
+  <label>Name<input id="iq" placeholder="Search a player"></label>
+  ${mode==='fa'?`<label class="cb"><input type="checkbox" id="isig"${INV.signed?' checked':''} style="min-height:0;width:20px;height:20px"> Include players who already signed</label>`:''}</div>
+  <div id="iout"></div>
+  <h3>Latest injured list moves around MLB</h3><div id="imv"><div class="empty"><span class="spin"></span></div></div>
+  <details class="note" style="margin-top:16px"><summary>How the injury chance is worked out</summary>
+  <p>It’s the chance that a player goes on the injured list at least once in ${INJNEXT}. Each player starts at the usual rate for his role and gains or loses points. The points come from checking MLB’s own transactions for 2024 to 2026: of players who played in both 2025 and 2026, hitters with no IL stint in the two years before went on it 32% of the time, against 48% with one IL year and 55% with two; for pitchers it was 42%, 53% and 63%. Older players went on it more (pitchers 35 and up: 61%).</p>
+  <ul><li><b>Start:</b> starting pitcher 43%, relief pitcher 40%, catcher 28%, other position player 31% (the rates for players without a recent IL stint).</li>
+  <li><b>Age:</b> 25 or younger −2, 32 to 34 +5, 35 and up +8 (+10 for pitchers).</li>
+  <li><b>IL in ${curSeason}:</b> +14 for a hitter, +11 for a pitcher, and +4 for each extra stint that year (up to +8). <b>IL in ${curSeason-1}:</b> +8 / +7. <b>IL in ${curSeason-2}:</b> +3. <b>60+ days missed in ${curSeason}:</b> +4.</li>
+  <li><b>Same body area twice</b> in three seasons (two hamstring stints, say): +4. <b>Pitcher with Tommy John or other elbow ligament surgery</b> in the last two years: +4.</li>
+  <li><b>Still on the IL, or finished ${curSeason} on it:</b> +5.</li>
+  <li><b>Pitcher workload:</b> 40+ more innings than his previous career high (and 120+ in all): +4; otherwise 190+ innings: +2.</li>
+  <li>The total is kept between 15% and 85%. Under 40% shows as lower, 40 to 54% as average, 55% and up as higher.</li></ul>
+  <p>What it can’t see: how a player feels, medical reports, injuries that didn’t lead to an IL stint, playing style, or minor league injuries. Treat it as a quick flag for “look closer”, not an answer.</p></details>`;
+  const save=()=>store.set('inv',JSON.stringify(INV));
+  const draw=()=>{const q=($('#iq').value||'').toLowerCase(),pos=INV.pos||'all',only=INV.only||'all';
+    let list=pool.filter(r=>(pos==='all'||(pos==='p')===r.isP)&&(only==='all'||only==='il'&&r.n1+r.n2+r.n3>0||only==='now'&&r.onIL||only==='hi'&&r.R.band==='Higher')&&(!q||r.name.toLowerCase().includes(q)));
+    list.sort((a,b)=>b.R.pct-a.R.pct);
+    const st=r=>r.onIL&&r.R.status.k!=='il'?'<b class="dn">On the IL</b>':r.R.status.k==='ok'?'<span class="note">Healthy</span>':`<b class="${r.R.status.k==='back'?'up':'dn'}">${esc(r.R.status.t)}</b>${r.R.status.sub?`<br><span class="note">${esc(r.R.status.sub)}</span>`:''}`;
+    const bar=r=>`<span class="rbar"><i style="width:${r.R.pct}%;background:${riskColor(r.R.band)}"></i></span>`;
+    $('#iout').innerHTML=`<p class="note">${list.length} player${list.length===1?'':'s'}, highest injury chance first. Click a column to sort. ${mode==='fa'?'Club is the team he left.':''}</p>`+(list.length?`<div class="scroll"><table class="d inj"><thead><tr>${['Player','Club','Pos','Age','Status',`IL ${curSeason}`,`IL ${curSeason-1}`,`IL ${curSeason-2}`,`Days missed ${curSeason}`,'Most recent injury',`Chance of IL in ${INJNEXT}`,'Why'].map((h,i)=>`<th data-i="${i}" scope="col"${i===9||i===11||i===4?' class="l"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${list.map(r=>`<tr><td><button class="pl" data-pid="${r.id}">${esc(r.name)}</button>${signed[r.id]?`<span class="tag" style="background:var(--line);color:var(--ink)">signed ${esc(abbr(signed[r.id]))}</span>`:''}</td><td class="l">${esc(r.club||'')}</td><td class="l">${esc(r.pos)}</td><td>${esc(r.age)}</td>
+      <td class="l" style="white-space:normal;min-width:10em">${st(r)}</td><td>${r.n1||''}</td><td>${r.n2||''}</td><td>${r.n3||''}</td><td>${r.days||''}</td>
+      <td class="l" style="white-space:normal;min-width:12em">${r.last?`${esc(r.last.why||'Not given')} <span class="note">(${esc(r.last.st.slice(0,7))}, ${r.last.days} days)</span>`:'<span class="note">No IL stints</span>'}</td>
+      <td><b style="color:${riskColor(r.R.band)}">${r.R.pct}%</b> <span class="note">${r.R.band.toLowerCase()}</span>${bar(r)}</td>
+      <td class="l" style="white-space:normal;min-width:16em;font-size:13px">${r.R.why.filter(w=>!w[2]).map(w=>`<span class="chip">${esc(w[0])} ${w[1]>0?'+':''}${w[1]}</span>`).join('')||'<span class="note">Nothing extra: just the usual rate for his role</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nobody matches.</div>');
+  };
+  main.querySelectorAll('[data-im]').forEach(b=>b.onclick=()=>{INV.m=b.dataset.im;save();viewInj().catch(fail)});
+  $('#ipos').onchange=e=>{INV.pos=e.target.value;save();draw()};$('#ionly').onchange=e=>{INV.only=e.target.value;save();draw()};$('#iq').oninput=draw;
+  if($('#isig'))$('#isig').onchange=e=>{INV.signed=e.target.checked;save();viewInj().catch(fail)};
+  draw();
+  /* league-wide IL moves from the last 30 days */
+  try{const st=new Date(today);st.setDate(st.getDate()-30);
+    const r=await get(`/transactions?startDate=${ymd(st)}&endDate=${ymd(today)}&sportId=1`);
+    const mv=(r.transactions||[]).filter(t=>t.description&&/injured list/i.test(t.description)&&teams[t.toTeam?.id]).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,40);
+    if($('#imv'))$('#imv').innerHTML=mv.length?mv.map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(abbr(t.toTeam?.id))}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">history</button>`:''}</div></div>`).join(''):`<p class="note">No injured list moves by big-league clubs in the last 30 days${today.getMonth()>=10||today.getMonth()<2?' (normal in the offseason)':''}.</p>`}catch(e){if($('#imv'))$('#imv').innerHTML='<p class="note">Couldn’t load recent moves.</p>'}
 }
 
 /* ---------- transactions ---------- */
@@ -1242,7 +1415,8 @@ async function openPlayer(id){
       const rows=st.splits.filter(s=>s.team).map(s=>({id:p.id,name:s.season+' '+(s.team?.name||'Total'),pos:lvl(s.sport?.id),bt:'',age:s.stat.age??'',stat:s.stat}));
       return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')};
     await ctLoad();const ctb=contractBlock(+id);
-    $('#dbody').innerHTML=ctb+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    $('#dbody').innerHTML=ctb+'<div id="pinj"></div>'+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    injLoad([+id]).then(()=>{const b=$('#pinj');if(b&&INJ[id])b.innerHTML=injBlock(INJ[id])}).catch(()=>{});
     $('#rnote').oninput=e=>{store.set('note:'+id,e.target.value);const ix=noteIndex();if(e.target.value.trim())ix[id]={name:p.fullName,ts:Date.now()};else delete ix[id];store.set('notes',JSON.stringify(ix))};
     const c=$('#rcopy');if(c)c.onclick=async()=>{const t=p.fullName+'\n'+$('#rtext').textContent+'\n'+[...document.querySelectorAll('.gr')].map(g=>g.children[0].textContent+': '+g.children[2].textContent).join('\n')+(store.get('note:'+id)?'\nNotes: '+store.get('note:'+id):'');try{await navigator.clipboard.writeText(t);c.textContent='Copied'}catch(e){c.textContent='Copy not allowed here'}};
   }catch(e){$('#dbody').innerHTML='<p class="note">Couldn\'t load this player.</p>'}
@@ -1833,7 +2007,7 @@ async function viewTickets(){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null}
-const VIEWS={scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
+const VIEWS={scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'scores';
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
