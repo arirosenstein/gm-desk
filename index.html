@@ -651,7 +651,7 @@ async function viewEcon(){
     $('#eout').innerHTML=bars(outs,mx);
     // the payroll room line
     const room=r.profit;
-    $('#eout').innerHTML+=`<p class="note">${room>=0?`At these numbers you could add about <b>${$M(room)}</b> of payroll and still break even.`:`At these numbers you lose about <b>${$M(-room)}</b>. Cut payroll or raise revenue to break even.`}</p>`;
+    $('#eout').innerHTML+=`<p class="note">${room>=0?`At these numbers you could add about <b>${$M(room)}</b> of payroll and still break even (before any extra luxury tax).`:`At these numbers you lose about <b>${$M(-room)}</b>. Cut payroll or raise revenue to break even.`}</p>`;
     const fam=4*x.tix+4*x.dog+2*x.beer+x.park,fam0=4*b.tix+4*b.dog+2*b.beer+b.park;
     $('#efam').innerHTML=`<div class="ovr"><div class="big">${$D(fam)}</div><div>4 tickets, 4 hot dogs, 2 beers and parking${fam!==fam0?`<br><span class="note">Was ${$D(fam0)} (${sgn(fam-fam0)}${$D(Math.abs(fam-fam0))})</span>`:''}</div></div>`;
     drawCurve(r);
