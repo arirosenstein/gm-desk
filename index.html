@@ -502,6 +502,56 @@ function projectPlayer(p){
   for(let y=season;y<=p.st.ctl;y++){const s=p.svc+(y-season);const v=y===season?p.sal:s<3?minSal(season):rawEst(s,p.wv??p.war);out.push([y,v,y===season&&p.ov!=null?'mine':s<3?'pre':'arb'])}
   return out;
 }
+/* reads pasted contracts: simple lines ("Name, 27M, 2031") or rows copied from a contracts table such as Spotrac's */
+function parseContracts(text,players){
+  const names=players.map(p=>({p,n:normName(p.name)})).filter(x=>x.n.length>4).sort((a,b)=>b.n.length-a.n.length);
+  const money=t=>{const m=String(t).match(/\$?\s*([\d][\d,]*(?:\.\d+)?)\s*([mk]|million)?\b/i);if(!m)return null;let v=parseFloat(m[1].replace(/,/g,''));const u=(m[2]||'').toLowerCase();if(u==='k')v/=1000;else if(!u&&v>=1000)v/=1e6;return v};
+  let H=null,pend=null,after=null;const out=[],miss=[];
+  const yrSal=ln=>{const y=ln.match(new RegExp('(?:^|[^\\d])'+String(season%100).padStart(2,'0')+'\\s*:\\s*\\$\\s*([\\d.]+)\\s*(m|k)?','i'));if(!y)return null;let v=parseFloat(y[1]);if((y[2]||'m').toLowerCase()==='k')v/=1000;return v};
+  /* Cot's style: "9 years/$360M (2023-31)", with optional year-by-year lines like "26:$40M" */
+  const cots=ln=>{const m=ln.match(/(\d+)\s*years?\s*\/\s*\$\s*([\d.,]+)\s*(m|million|k)?\s*\(\s*(\d{4})(?:\s*-\s*(\d{2,4}))?\s*\)/i);if(!m)return null;
+    let tot=parseFloat(m[2].replace(/,/g,''));const u=(m[3]||'m').toLowerCase();if(u==='k')tot/=1000;else if(!m[3]&&tot>=1000)tot/=1e6;
+    let end=m[5]?+m[5]:+m[4];if(end<100)end=2000+end;let aav=tot/(+m[1]||1);const y=yrSal(ln);if(y!=null)aav=y;return{aav,end}};
+  const push=(p,aav,end)=>{if(end!=null&&end<season)return;out.push({p,aav:+aav.toFixed(3),end})};
+  for(const raw of text.split(/\r?\n/)){
+    const ln=raw.trim();if(!ln)continue;
+    const cells=ln.split(/\t/).map(c=>c.trim());
+    const low=ln.toLowerCase();
+    if(cells.length>2&&/(aav|average|value|salary)/.test(low)&&!/\d{4}.*\$|\$/.test(ln)){ // a header row
+      const f=re=>cells.findIndex(c=>re.test(c.toLowerCase()));
+      H={aav:f(/aav|average/),val:f(/^value|total/),yrs:f(/^yrs|years|length/),end:f(/^end|thru|through|last/),fa:f(/free agent|^fa/),sal:f(/salary|cap hit|payroll/)};continue}
+    const nl=normName(ln.replace(/\t/g,' '));
+    const hit=names.find(x=>(' '+nl+' ').includes(' '+x.n+' '));
+    const ct=cots(ln);
+    if(ct&&(hit||pend)){const n0=out.length;push((hit||pend).p,ct.aav,ct.end);after=out.length>n0?out.at(-1):null;pend=null;continue}
+    if(!hit&&(pend||after)){const y=yrSal(ln);if(y!=null&&after)after.aav=+y.toFixed(3);continue}
+    if(hit&&!/\d/.test(ln.replace(/\b[123]b\b/gi,''))){if(pend)miss.push(pend.p.name);pend=hit;after=null;continue}
+    after=null;
+    if(!hit){if(/\d/.test(ln))miss.push((ln.split(/\t|,/).find(c=>/[a-z]{3}/i.test(c))||ln).trim().slice(0,40));continue}
+    let aav=null,end=null;
+    if(H&&cells.length>2){
+      const g=i=>i>=0?cells[i]:null;
+      aav=money(g(H.aav))??money(g(H.sal));
+      if(aav==null&&g(H.val)&&g(H.yrs))aav=money(g(H.val))/(+g(H.yrs)||1);
+      const e=g(H.end)?.match(/20\d\d/),fa=g(H.fa)?.match(/20\d\d/);end=e?+e[0]:fa?+fa[0]-1:null;
+    }
+    if(aav==null||end==null){
+      const rest=ln.replace(/\t/g,' ');
+      const yrs=[...rest.matchAll(/\b(20\d\d)\b/g)].map(m=>+m[1]);
+      const dol=[...rest.replace(/\b20\d\d\b/g,' ').matchAll(/\$\s*[\d][\d,]*(?:\.\d+)?\s*(?:[mk]|million)?|\b\d+(?:\.\d+)?\s*(?:m|million)\b/gi)].map(m=>money(m[0])).filter(v=>v>0);
+      if(aav==null){
+        if(dol.length>=2){const s=[...dol].sort((a,b)=>a-b);aav=s[s.length-1]>=1.5*s[0]?s[0]:dol[0]}
+        else if(dol.length===1)aav=dol[0];
+        else{const nums=rest.replace(/\b20\d\d\b/g,' ').match(/(?:^|[\s,;:])(\d+(?:\.\d+)?)\s*$/);if(nums)aav=money(nums[1])}
+      }
+      if(end==null&&yrs.length)end=Math.max(...yrs);
+    }
+    if(aav==null||isNaN(aav)){miss.push(hit.p.name);continue}
+    push(hit.p,aav,end);
+  }
+  if(pend)miss.push(pend.p.name);
+  return{out,miss};
+}
 function commitView(list,line){
   const rows=list.map(p=>({p,yrs:projectPlayer(p)}));
   const last=Math.min(season+12,Math.max(season,...rows.flatMap(r=>r.yrs.map(y=>y[0]))));
@@ -607,18 +657,16 @@ async function viewPayroll(){
   <h3>Money committed by year</h3>
   <p class="note">What the club owes each season until its last contract runs out. Green is what you typed in. Blue, yellow and pink are estimates: veteran deals run until the year in the “Paid through” box (a guess unless you type the real year), and players still under club control get the minimum, then arbitration raises, until they can become free agents. Hover a bar for the breakdown.</p>
   <section class="card ep" id="pfut"></section>
-  <h3>Spending by position: ${esc(tm?.abbreviation||'')} vs the rest of baseball</h3>
-  <p class="note">How many dollars the club has tied up at each spot, against a typical club in MLB, the ${lgName} and the ${esc(dvName)}. The number in brackets is how far above (+) or below (−) that average you are. “$ per WAR” is what each win costs you there: green if it’s clearly cheaper than the MLB rate for that position, red if clearly pricier. “Shop” opens the Trade Finder for that spot.</p>
-  <div class="scroll"><table class="d cmp"><thead><tr><th>Position</th><th>Club $</th><th>Rank of 30</th><th>MLB avg</th><th>${lgName} avg</th><th>${esc(dvName)} avg</th><th>Club WAR</th><th>$ per WAR</th><th>MLB $ per WAR</th><th></th></tr></thead><tbody>
-  ${posRows.map(x=>`<tr><td class="l"><button class="pl" data-jump="pay-${x.b}">${esc(x.b)}</button> <span class="note">${esc(POSNAME[x.b])}</span></td><td><b>${$m(x.s.club)}</b></td><td>${ordinal(x.s.rank)}</td><td>${$m(x.s.mlb)} ${diff(x.s.club,x.s.mlb)}</td><td>${$m(x.s.lg)} ${diff(x.s.club,x.s.lg)}</td><td>${$m(x.s.dv)} ${diff(x.s.club,x.s.dv)}</td><td>${fmt(x.w,1)}</td>${pwCell(perWar(x.s.club,x.w),x.mlbPW)}<td>${x.mlbPW?$m(x.mlbPW):'—'}</td><td><button data-shop="${x.b}" style="min-height:36px">Shop</button></td></tr>`).join('')}
-  </tbody></table></div>
-  ${posRows.map(x=>`<div class="posh" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="note">Club <b>${$m(x.s.club)}</b>, ${ordinal(x.s.rank)} of 30 · MLB avg ${$m(x.s.mlb)} · ${lgName} avg ${$m(x.s.lg)} · ${esc(dvName)} avg ${$m(x.s.dv)}</span></div>${plTable(groups[x.b]||[])}`).join('')}
+  <h3>Players by position</h3>
+  ${posRows.map(x=>`<div class="posh" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="note">Club <b>${$m(x.s.club)}</b> · ${fmt(x.w,1)} WAR</span><button data-shop="${x.b}" style="min-height:36px;margin-left:auto">Shop in Trade Finder</button></div>${plTable(groups[x.b]||[])}`).join('')}
   ${groups.X?`<div class="posh"><h3>Other position players (${groups.X.length})</h3></div>${plTable(groups.X)}`:''}
   <h3>Who the money goes to, year by year ($M)</h3><p class="note">Grouped by position. Green cells come from numbers you entered, the rest are estimates.</p><div id="pfuttab"></div>
   <h3>Enter real contracts in bulk</h3>
   <details class="card ep"><summary style="cursor:pointer;min-height:44px;padding-top:10px">Paste a list of names, salaries and end years</summary>
-    <p class="note">One player per line: a name, the yearly salary, and if you know it, the last year of the contract. “Freddie Freeman, 27000000, 2027”, “Freddie Freeman $27M 2027” and “Freddie Freeman 27” all work. Look them up yourself on a contract page you trust (FanGraphs RosterResource, Spotrac or a club press release) and type or paste them here. Names are matched to the ${esc(tm?.abbreviation||'')} 40-man roster and saved on this computer.</p>
-    <textarea id="ppaste" placeholder="Player name, salary"></textarea><p><button class="go" id="papply">Use these salaries</button> <span class="note" id="pres"></span></p></details>
+    <p class="note"><b>Fastest way:</b> open <a href="https://www.spotrac.com/mlb/contracts" target="_blank" rel="noopener">Spotrac’s MLB contracts page</a> in your browser, select the whole table with your mouse (include the header row), copy it, and paste it here. The app finds each player’s yearly average (AAV) and the last year of the deal. Players on any club’s 40-man roster are matched, so one paste can cover the whole league.</p>
+    <p class="note"><b>Cot’s Contracts works too:</b> open a club’s page on <a href="https://legacy.baseballprospectus.com/compensation/cots/" target="_blank" rel="noopener">Cot’s Baseball Contracts</a>, copy the player list and paste it. The app reads lines like “9 years/$360M (2023-31)” and uses the ${season} salary from lines like “${String(season%100).padStart(2,'0')}:$40M” when they’re there.</p>
+    <p class="note">You can also type one player per line: a name, the yearly salary, and the last year of the contract, like “Freddie Freeman, 27M, 2027” or “Freddie Freeman $27,000,000 2027”. Everything is saved on this computer only.</p>
+    <textarea id="ppaste" placeholder="Paste the copied table here, or type: Player name, salary, last year"></textarea><p><button class="go" id="papply">Use these salaries</button> <span class="note" id="pres"></span></p></details>
   <h3>Every club</h3><p class="note">Estimated ${season} payroll for each 40-man roster (with any salaries you entered). Click a club to open it.</p><div id="plg"></div>
   <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
     <li>Service time is estimated from the year of each player’s big-league debut, so it can be off for players who bounced up and down.</li>
@@ -642,13 +690,11 @@ async function viewPayroll(){
      tip.style.left=Math.max(0,Math.min(e.clientX-bx.left+12,bx.width-240))+'px'};r.onmouseleave=()=>tip.hidden=true});}
   if(pend){$('#pend').onclick=()=>{PEND=null;redraw()};$('#pback').onclick=()=>location.hash='trade'}
   $('#papply').onclick=()=>{
-    const byName={};base.forEach(p=>byName[normName(p.name)]=p);let ok=0;const miss=[];
-    for(let ln of $('#ppaste').value.split('\n').map(x=>x.trim()).filter(Boolean)){
-      let yr=null;const ym=ln.match(/^(.*?)[\s,;:\t]+(?:through|thru|to|until|-)?\s*(20\d\d)\s*$/i);if(ym&&/\d/.test(ym[1])){yr=+ym[2];ln=ym[1].trim()}
-      const m=ln.match(/^(.*?)[\s,;:\t$]+\$?\s*([\d,]+(?:\.\d+)?)\s*([mk])?\s*$/i);if(!m){miss.push(ln);continue}
-      let v=parseFloat(m[2].replace(/,/g,''));const u=(m[3]||'').toLowerCase();if(u==='k')v/=1000;else if(!u&&v>=1000)v/=1e6;
-      const p=byName[normName(m[1])];if(!p){miss.push(m[1]);continue}SALOV[ovKey(p.id)]=+v.toFixed(3);if(yr&&yr>=season)CEND[p.id]=yr;ok++}
-    saveOv();const msg=`${ok} contract${ok===1?'':'s'} saved.`+(miss.length?` Not matched: ${miss.slice(0,6).join('; ')}${miss.length>6?'…':''}`:'');const show=()=>{const el=$('#pres');if(el){el.textContent=msg;el.closest('details').open=true}};if(ok)redraw().then(show);else show();
+    const all=Object.values(D.byId),{out,miss}=parseContracts($('#ppaste').value,all);
+    const clubs=new Set();for(const c of out){SALOV[ovKey(c.p.id)]=c.aav;if(c.end)CEND[c.p.id]=Math.min(c.end,season+15);clubs.add(c.p.team)}
+    const ok=out.length;saveOv();
+    const msg=`${ok} contract${ok===1?'':'s'} saved${clubs.size>1?` across ${clubs.size} clubs`:''}.`+(miss.length?` Not matched (not on a 40-man roster, or no salary found): ${miss.slice(0,6).join('; ')}${miss.length>6?` and ${miss.length-6} more`:''}`:'');
+    const show=()=>{const el=$('#pres');if(el){el.textContent=msg;el.closest('details').open=true}};if(ok)redraw().then(show);else show();
   };
   const rows=ids.map(id=>({id,n:teams[id].name,t:T[id]})).sort((a,b)=>b.t.total-a.t.total);
   $('#plg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Club','Est. payroll $M','Rank','vs MLB avg $M','40-man WAR','$M per WAR','vs tax line $M'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr${r.id===teamId?' class="me"':''}><td><button class="pl" data-team="${r.id}">${esc(r.n)}</button></td><td>${r.t.total.toFixed(1)}</td><td>${i+1}</td><td>${(r.t.total-tot.mlb>=0?'+':'')+(r.t.total-tot.mlb).toFixed(1)}</td><td>${fmt(r.t.war,1)}</td><td>${r.t.war>=.5?(r.t.total/r.t.war).toFixed(1):''}</td><td class="${r.t.total>line?'dn':''}">${(r.t.total-line>=0?'+':'')+(r.t.total-line).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
