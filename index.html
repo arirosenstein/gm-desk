@@ -657,12 +657,8 @@ async function viewPayroll(){
   <h3>Money committed by year</h3>
   <p class="note">What the club owes each season until its last contract runs out. Green is what you typed in. Blue, yellow and pink are estimates: veteran deals run until the year in the “Paid through” box (a guess unless you type the real year), and players still under club control get the minimum, then arbitration raises, until they can become free agents. Hover a bar for the breakdown.</p>
   <section class="card ep" id="pfut"></section>
-  <h3>Spending by position: ${esc(tm?.abbreviation||'')} vs the rest of baseball</h3>
-  <p class="note">How many dollars the club has tied up at each spot, against a typical club in MLB, the ${lgName} and the ${esc(dvName)}. The number in brackets is how far above (+) or below (−) that average you are. “$ per WAR” is what each win costs you there: green if it’s clearly cheaper than the MLB rate for that position, red if clearly pricier. “Shop” opens the Trade Finder for that spot.</p>
-  <div class="scroll"><table class="d cmp"><thead><tr><th>Position</th><th>Club $</th><th>Rank of 30</th><th>MLB avg</th><th>${lgName} avg</th><th>${esc(dvName)} avg</th><th>Club WAR</th><th>$ per WAR</th><th>MLB $ per WAR</th><th></th></tr></thead><tbody>
-  ${posRows.map(x=>`<tr><td class="l"><button class="pl" data-jump="pay-${x.b}">${esc(x.b)}</button> <span class="note">${esc(POSNAME[x.b])}</span></td><td><b>${$m(x.s.club)}</b></td><td>${ordinal(x.s.rank)}</td><td>${$m(x.s.mlb)} ${diff(x.s.club,x.s.mlb)}</td><td>${$m(x.s.lg)} ${diff(x.s.club,x.s.lg)}</td><td>${$m(x.s.dv)} ${diff(x.s.club,x.s.dv)}</td><td>${fmt(x.w,1)}</td>${pwCell(perWar(x.s.club,x.w),x.mlbPW)}<td>${x.mlbPW?$m(x.mlbPW):'—'}</td><td><button data-shop="${x.b}" style="min-height:36px">Shop</button></td></tr>`).join('')}
-  </tbody></table></div>
-  ${posRows.map(x=>`<div class="posh" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="note">Club <b>${$m(x.s.club)}</b>, ${ordinal(x.s.rank)} of 30 · MLB avg ${$m(x.s.mlb)} · ${lgName} avg ${$m(x.s.lg)} · ${esc(dvName)} avg ${$m(x.s.dv)}</span></div>${plTable(groups[x.b]||[])}`).join('')}
+  <h3>Players by position</h3>
+  ${posRows.map(x=>`<div class="posh" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="note">Club <b>${$m(x.s.club)}</b> · ${fmt(x.w,1)} WAR</span><button data-shop="${x.b}" style="min-height:36px;margin-left:auto">Shop in Trade Finder</button></div>${plTable(groups[x.b]||[])}`).join('')}
   ${groups.X?`<div class="posh"><h3>Other position players (${groups.X.length})</h3></div>${plTable(groups.X)}`:''}
   <h3>Who the money goes to, year by year ($M)</h3><p class="note">Grouped by position. Green cells come from numbers you entered, the rest are estimates.</p><div id="pfuttab"></div>
   <h3>Enter real contracts in bulk</h3>
