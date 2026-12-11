@@ -535,6 +535,7 @@ function aiParse(text){
   /* handedness, before positions so "left field" stays a position */
   eat(/\b(?:bats|hits|throws) (left|right)(?:[- ]handed)?\b|\b(left|right)[- ]handed(?: (?:hitters?|bats?|batters?|pitchers?|arms?|starters?|relievers?))?\b|\b(lefty|lefties|righty|righties|southpaws?|lhp|rhp|lhh|rhh)\b|\b(switch)[- ]?(?:hitters?|hitting)?\b/g,(m,a,b,c,d)=>{
     const w=a||b||c||d;q.hand=w==='switch'?'S':/^(left|lefty|lefties|southpaw|lhp|lhh)/.test(w)?'L':'R';
+    if(/reliever/.test(m))q.pos.add('RP');if(/starter/.test(m))q.pos.add('SP');
     if(/pitcher|arm|starter|reliever|lhp|rhp|southpaw|throws/.test(m))q.grp=q.grp||'p';else if(/hitter|bat|lhh|rhh|switch|hits/.test(m))q.grp=q.grp||'h'});
   for(const [re,ps,lab] of AI_POS){const g=new RegExp(re.source,'g');if(g.test(t)){ps.forEach(p=>q.pos.add(p));if(lab)q.posLabel=(q.posLabel?q.posLabel+', ':'')+lab;t=t.replace(g,' ; ')}}
   if(/(^|\s)C(\s|$)/.test(text)){q.pos.add('C');t=t.replace(/(^|\s)c(\s|$)/,' ; ')}
@@ -589,7 +590,7 @@ function aiMatch(q,r,{isFA,PD,SM}){
     if(q.sell&&clubStatus(SM,r.teamId)!=='Likely seller')return false}
   return true;
 }
-const AI_EX=['LF who hits above .250 with 20+ HRs and is under 28','Left-handed reliever with a sub-3 ERA and 25%+ strikeouts','Cheap shortstop with good defense, signed through 2028','Starting pitcher under 30 with an ERA under 3.50 from a likely seller','Speedy center fielder with an OBP over .330','Catcher with 15+ home runs, free agents only'];
+const AI_EX=['LF who hits above .250 with 20+ HRs and is under 28','Left-handed reliever with a sub-3 ERA and 25%+ strikeouts','Cheap shortstop with good defense, signed through 2028','Starting pitcher under 30 with an ERA under 3.50 from a likely seller','Speedy center fielder with an OBP over .330','Free agent starting pitcher with 2+ WAR'];
 async function aiSearch(text,box,PD,SM){
   text=String(text||'').trim();if(!text){box.innerHTML='';return}
   box.innerHTML='<div class="empty"><span class="spin"></span>Reading your search and checking every player…</div>';
