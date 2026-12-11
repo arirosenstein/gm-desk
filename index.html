@@ -75,7 +75,7 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .need{display:block;text-align:left;padding:10px 12px;border-radius:10px;min-height:0;background:var(--panel)}
 .need b{font:700 22px "Barlow Condensed",sans-serif;display:block}.need .bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.need .bar i{display:block;height:100%;background:var(--field2)}
 .need.weak{border-color:var(--hot)}
-.cmp td.up{color:var(--good);font-weight:600}.cmp td.dn{color:var(--hot);font-weight:600}
+.cmp .up{color:var(--good);font-weight:600}.cmp .dn{color:var(--hot);font-weight:600}
 .posh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:28px 0 8px;border-top:2px solid var(--line);padding-top:14px}.posh h3{margin:0}
 .posh .note b{color:var(--ink)}.posh .up{color:var(--good);font-weight:600}.posh .dn{color:var(--hot);font-weight:600}.need.weak .bar i{background:var(--hot)}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0}
@@ -266,7 +266,7 @@ function rosterByPosition(roster,L){
     return statTable(ps,[...(group==='pitching'?PIT:HIT),warCol]);
   };
   const rows=BUCKETS.map(b=>({b,...posCompare(b)}));
-  const cell=(club,a)=>{const[c,t]=vsText(club,a);return `<td class="${c}">${fmt(a,1)} <span class="note">(${t})</span></td>`};
+  const cell=(club,a)=>{const[c,t]=vsText(club,a);return `<td>${fmt(a,1)} <span class="${c}">(${t})</span></td>`};
   let html=`<h3>WAR by position: ${esc(me?.abbreviation||'')} vs the rest of baseball</h3>
   <p class="note">“Club WAR” is the total WAR from every player the club has used at that spot this season, the same number the Trade Finder shows. Each average is for a typical club in that group (all 30 MLB clubs, the 15 ${lgName} clubs, the 5 ${esc(dvName)} clubs). The number in brackets is how far your club is above (+, green) or below (−, red) that average.</p>
   <div class="scroll"><table class="d cmp"><thead><tr><th>Position</th><th>Club WAR</th><th>Rank of 30</th><th>MLB avg</th><th>${lgName} avg</th><th>${esc(dvName)} avg</th></tr></thead><tbody>
