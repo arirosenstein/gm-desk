@@ -2587,8 +2587,8 @@ async function tagFillProfile(id){const box=$('#ptags');if(!box)return;
 const TQ=JSON.parse(store.get('tq')||'{}');
 const TAG_EX=['Bench bat who hits lefties','Cheap lefty reliever who gets lefties out','Versatile infielder with speed','Power bat vs righties from a seller','Ground-ball starter under 30','Contact-hitting catcher','Strikeout reliever in the minors'];
 const TAG_WORDS=[
-  ['powL',/\bpower (?:vs\.?|versus|against|off(?: of)?) (?:lefties|lefty pitching|left[- ]handed pitch\w*|lhp|southpaws?)\b/],
-  ['powR',/\bpower (?:vs\.?|versus|against|off(?: of)?) (?:righties|righty pitching|right[- ]handed pitch\w*|rhp)\b/],
+  ['powL',/\bpower (?:bats? |hitters? |threats? )?(?:vs\.?|versus|against|off(?: of)?) (?:lefties|lefty pitching|left[- ]handed pitch\w*|lhp|southpaws?)\b/],
+  ['powR',/\bpower (?:bats? |hitters? |threats? )?(?:vs\.?|versus|against|off(?: of)?) (?:righties|righty pitching|right[- ]handed pitch\w*|rhp)\b/],
   ['tL',/\b(?:gets?(?: out)?|retires?|tough on|handles?|neutrali[sz]es?|dominates?) (?:lefties|left[- ]handed (?:hitters|batters|bats)|lefty (?:hitters|bats)|lhh)\b|\blefty specialist\b|\bloogy\b/],
   ['tR',/\b(?:gets?(?: out)?|retires?|tough on|handles?|neutrali[sz]es?|dominates?) (?:righties|right[- ]handed (?:hitters|batters|bats)|righty (?:hitters|bats)|rhh)\b|\brighty specialist\b/],
   ['vsL',/\b(?:hits?|mash(?:es)?|crush(?:es)?|rakes?|kills?|destroys?|good|great|vs\.?|versus|against|off(?: of)?)\s+(?:lefties|lefty pitching|left[- ]handed pitch\w*|lhp|southpaws?|left[- ]?handers)\b|\blefty (?:masher|killer)\b/],
