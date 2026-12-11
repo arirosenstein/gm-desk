@@ -1194,14 +1194,14 @@ async function injLoad(ids,onProgress){
 }
 /* stints with days missed (counted inside the regular season, roughly Mar 20 to Oct 1) */
 function injStints(s){
-  return s.s.map(([st,en,len,why,club])=>{const a=parseYmd(st),b=en?parseYmd(en):today,y=+st.slice(0,4);
+  return s.s.map(([st,en,len,why,club])=>{const a=parseYmd(st),y=+st.slice(0,4),over=!en&&today>new Date(y,9,5),b=en?parseYmd(en):over?new Date(y,9,1):today;
     let days=0;for(let yy=a.getFullYear();yy<=b.getFullYear();yy++){const lo=Math.max(a,new Date(yy,2,20)),hi=Math.min(b,new Date(yy,9,1));if(hi>lo)days+=Math.round((hi-lo)/864e5)}
-    return{st,en,len,why,club,y,days,area:injArea(why),open:!en}});
+    return{st,en,len,why,club,y,days,area:injArea(why),open:!en&&!over,over}}); // over: never activated, but that season has ended (clubs clear the IL after the season)
 }
 function injStatus(s,st){
   const o=st.filter(x=>x.open).at(-1);
-  if(o&&(today-parseYmd(o.st))/864e5<400)return{k:'il',t:`Not yet back from the ${o.len}-day IL`,sub:`since ${parseYmd(o.st).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}${o.why?' · '+o.why:''}`};
-  const endS=st.find(x=>x.y===curSeason&&x.en&&x.en>=curSeason+'-09-25');
+  if(o)return{k:'il',t:`Not yet back from the ${o.len}-day IL`,sub:`since ${parseYmd(o.st).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}${o.why?' · '+o.why:''}`};
+  const endS=st.find(x=>x.y===curSeason&&(x.over||x.en&&x.en>=curSeason+'-09-25'));
   if(endS&&today.getMonth()>=9)return{k:'end',t:`Finished ${curSeason} on the IL`,sub:endS.why||''};
   const rec=st.find(x=>x.en&&(today-parseYmd(x.en))/864e5<=30);
   if(rec)return{k:'back',t:'Recently back from the IL',sub:rec.why||''};
@@ -1220,7 +1220,7 @@ function injRisk(s){
   if(n2)add(`IL in ${Y-1}`,isP?7:8);
   if(n3)add(`IL in ${Y-2}`,3);
   const d1=yr(Y).reduce((t,x)=>t+x.days,0);if(d1>=60)add(`Missed ${d1} days in ${Y}`,4);
-  const recent=st.filter(x=>x.y>=Y-2),areas={};recent.forEach(x=>{if(!['Not given','Other','Illness'].includes(x.area))areas[x.area]=(areas[x.area]||0)+1});
+  const recent=st.filter(x=>x.y>=Y-2),areas={};recent.forEach(x=>{if(!['Not given','Other','Illness'].includes(x.area)&&!/recover|rehab/i.test(x.why))areas[x.area]=(areas[x.area]||0)+1});
   const rep=Object.entries(areas).find(([,c])=>c>=2);if(rep)add(`Same area hurt again (${rep[0].toLowerCase()})`,4);
   if(isP&&st.some(x=>x.y>=Y-1&&/tommy john|ucl|ulnar collateral|internal brace/i.test(x.why)))add('Elbow surgery in the last 2 years',4);
   const status=injStatus(s,st);if(status.k==='il'||status.k==='end')add(status.k==='il'?'Still on the IL':`Ended ${Y} on the IL`,5);
@@ -1243,7 +1243,7 @@ async function fillRisk(root){
 function injBlock(s){if(!s)return '';const R=injRisk(s),st=R.st.slice().reverse();
   return `<h3>Injuries</h3><div class="ovr"><div class="big" style="color:${riskColor(R.band)}">${R.pct}%</div><div><b>Estimated chance of an IL stint in ${INJNEXT}</b> (${R.band.toLowerCase()} than most)<br><span class="note">${esc(R.status.t)}${R.status.sub?' · '+esc(R.status.sub):''}</span></div></div>
   <p class="note">How it adds up: ${R.why.map(w=>esc(w[0])+' '+(w[2]?w[1]+'%':(w[1]>0?'+':'')+w[1])).join(' · ')}. A simple estimate from age, role, past IL stints and workload, not a medical prediction. See the <a href="#inj">Injuries</a> tab.</p>
-  ${st.length?`<div class="scroll"><table class="d"><thead><tr><th>Placed</th><th>Back</th><th>List</th><th>Days missed</th><th class="l">Injury</th><th class="l">Club</th></tr></thead><tbody>${st.map(x=>`<tr><td>${esc(x.st)}</td><td>${x.en?esc(x.en):'not yet'}</td><td>${x.len}-day</td><td>${x.days}</td><td class="l" style="white-space:normal">${esc(x.why||'not given')}</td><td class="l">${esc(abbr(x.club))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No big-league injured list stints on record.</p>'}`}
+  ${st.length?`<div class="scroll"><table class="d"><thead><tr><th>Placed</th><th>Back</th><th>List</th><th>Days missed</th><th class="l">Injury</th><th class="l">Club</th></tr></thead><tbody>${st.map(x=>`<tr><td>${esc(x.st)}</td><td>${x.en?esc(x.en):x.over?'season ended':'not yet'}</td><td>${x.len}-day</td><td>${x.days}</td><td class="l" style="white-space:normal">${esc(x.why||'not given')}</td><td class="l">${esc(abbr(x.club))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No big-league injured list stints on record.</p>'}`}
 
 const INV=JSON.parse(store.get('inv')||'{}');
 async function viewInj(){
@@ -1297,7 +1297,7 @@ async function viewInj(){
       <td class="l" style="white-space:normal;min-width:10em">${st(r)}</td><td>${r.n1||''}</td><td>${r.n2||''}</td><td>${r.n3||''}</td><td>${r.days||''}</td>
       <td class="l" style="white-space:normal;min-width:12em">${r.last?`${esc(r.last.why||'Not given')} <span class="note">(${esc(r.last.st.slice(0,7))}, ${r.last.days} days)</span>`:'<span class="note">No IL stints</span>'}</td>
       <td><b style="color:${riskColor(r.R.band)}">${r.R.pct}%</b> <span class="note">${r.R.band.toLowerCase()}</span>${bar(r)}</td>
-      <td class="l" style="white-space:normal;min-width:16em;font-size:13px">${r.R.why.filter(w=>!w[2]).map(w=>`<span class="chip">${esc(w[0])} ${w[1]>0?'+':''}${w[1]}</span>`).join('')||'<span class="note">Nothing extra: just the usual rate for his role</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nobody matches.</div>');
+      <td class="l" style="white-space:normal;min-width:19em;font-size:13px">${r.R.why.filter(w=>!w[2]).map(w=>`<span class="chip">${esc(w[0])} ${w[1]>0?'+':''}${w[1]}</span>`).join('')||'<span class="note">Nothing extra: just the usual rate for his role</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Nobody matches.</div>');
   };
   main.querySelectorAll('[data-im]').forEach(b=>b.onclick=()=>{INV.m=b.dataset.im;save();viewInj().catch(fail)});
   $('#ipos').onchange=e=>{INV.pos=e.target.value;save();draw()};$('#ionly').onchange=e=>{INV.only=e.target.value;save();draw()};$('#iq').oninput=draw;
