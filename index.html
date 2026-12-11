@@ -836,13 +836,13 @@ const AI_KEYS=[ // everyday words -> filters
   [/\bveterans?\b|\bvets?\b|\bexperienced\b/,q=>q.age.push({op:'ge',v:31,why:'veteran: 31 or older'})],
   [/\brentals?\b|\bexpiring(?: contracts?| deals?)?\b|\bwalk year\b|\bcontract year\b/,q=>{q.ctl={op:'le',v:0,why:'rental: contract ends this year'}}],
   [/\b(?:cost[- ])?controll(?:ed|able)\b|\byears of control\b|\bcheap control\b/,q=>{q.ctl={op:'ge',v:2,why:'controllable: 2+ more years'}}],
-  [/\bcheap\b|\baffordable\b|\binexpensive\b|\blow salary\b|\bbargains?\b|\bon a budget\b/,q=>{q.sal={op:'le',v:5,why:'cheap: $5M a year or less'}}],
+  [/\bcheap\b|\baffordable\b|\binexpensive\b|\blow salary\b|\bbargains?\b|\bon a budget\b/,q=>{q.sal=q.sal||{op:'le',v:5,why:'cheap: $5M a year or less'}}],
   [/\bqualified\b|\beveryday (?:players?|guys?)\b|\bfull[- ]time\b/,q=>{q.qual=true}],
   [/\b(?:likely |probable )?sellers?\b|\brebuilding\b|\bselling\b|\bbad teams?\b|\bnon-?contenders?\b/,q=>{q.sell=true}],
   [/\bamerican league\b|\bal\b/,q=>{q.lg=103}],[/\bnational league\b|\bnl\b/,q=>{q.lg=104}]];
 const AI_STOP=new Set(('a an the and or who whos who\'s that thats is are be has have had with without plus also but find show me get give us i we want need looking look for some any one guy guys player players someone '+
   'somebody of in his her their he she they to at on from can could would should able hits hit hitting bats bat batter batters hitter hitters position plays play playing pitches throws throw throwing '+
-  'than more less least most old years year yrs yr age aged trade trades target targets sign signing signings options option free agent agents agency available market potential possible good great '+
+  'becomes become becoming hits hitting reaches reach than more less least most old years year yrs yr age aged trade trades target targets sign signing signings options option free agent agents agency available market potential possible good great '+
   'solid decent nice strong high low average guys star stars like just only really very lot lots kind type please list who\'ll will this next season currently right now team teams club clubs mlb').split(' '));
 function aiParse(text){
   const q={raw:text,f:[],age:[],pos:new Set(),hand:null,grp:null,teams:new Set(),sal:null,ctl:null,ctlYear:null,scope:'both',qual:false,sell:false,lg:null,sort:null,why:[]};
@@ -861,6 +861,11 @@ function aiParse(text){
   /* control: "signed through 2028", "3+ years of control" */
   eat(/(?:signed|under contract|under (?:club )?control|controlled|control|locked up|contract runs)\s*(?:through|thru|until|till|to|past|beyond)\s*(20\d\d)/g,(m,y)=>{q.ctlYear=+y});
   eat(/(\d+)\s*(\+|or more)?\s*(?:more\s*)?years (?:of|left of)?\s*(?:club )?control(?: left)?/g,(m,n)=>{q.ctl={op:'ge',v:+n,why:`${n}+ more years of control`}});
+  /* which free agent class: "after 2027", "2028 class", "next winter" (0 = the coming offseason) */
+  eat(/\b(?:after|following|end of)\s+(?:the\s+)?(20\d\d)(?:\s+season)?\b/g,(m,y)=>{q.off=+y-season});
+  eat(/\b(20\d\d)(?:[-–\/](?:20)?\d\d)?\s*(?:free[- ]agent class|fa class|class|offseason|off-season|winter|free agents?|market)\b/g,(m,y)=>{q.off=+y-season;q.offRaw=m.trim()});
+  eat(/\b(?:this|the coming|upcoming)\s+(?:offseason|off-season|winter)\b|\bright now\b|\bcurrently available\b|\bavailable now\b/g,()=>{q.off=0});
+  eat(/\bnext\s+(?:offseason|off-season|winter|year)(?:'s)?(?:\s+class)?\b/g,()=>{q.off=1});
   /* age */
   const ageOk=n=>n>=16&&n<=50;
   eat(/\bin (?:his|their|the|her) (early |mid |late )?(20s|twenties|30s|thirties)\b/g,(m,e,d)=>{const b=/2|tw/.test(d)?20:30;const lo=e==='late '?b+7:e==='mid '?b+4:b,hi=e==='early '?b+3:e==='mid '?b+6:b+9;q.age.push({op:'ge',v:lo},{op:'le',v:hi,why:`age ${lo}-${hi}`})});
@@ -947,6 +952,12 @@ function aiMatch(q,r,{isFA,PD,SM}){
   return true;
 }
 const AI_EX=['LF who hits above .250 with 20+ HRs and is under 28','Left-handed reliever with a sub-3 ERA and 25%+ strikeouts','Cheap shortstop with good defense, signed through 2028','Starting pitcher under 30 with an ERA under 3.50 from a likely seller','Speedy center fielder with an OBP over .330','Free agent starting pitcher with 2+ WAR'];
+/* stat columns for a search: the usual ones plus any stat the search names */
+function aiCols(q,isP,warKey='WAR'){
+  const base=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['WHIP',2,-1],['K%',1,1],['SV',0,0],[warKey,1,1],['Proj WAR',1,1]]:[['PA',0,0],['AVG',3,1],['HR',0,1],['OBP',3,1],['OPS',3,1],['wRC+',0,1],[warKey,1,1],['Proj WAR',1,1]];
+  const extra=[...q.f,...(q.sort?[{k:q.sort.k}]:[])].map(f=>f.k).filter((x,i,a)=>a.indexOf(x)===i&&!base.some(c=>c[0]===x));
+  return [...base.slice(0,-2),...extra.map(x=>{const st=AIS.find(z=>z[0]===x);return[x,st[3],st[4]||(x==='K%'?(isP?1:-1):x==='BB%'?(isP?-1:1):0)]}),...base.slice(-2)];
+}
 async function aiSearch(text,box,PD,SM){
   text=String(text||'').trim();if(!text){box.innerHTML='';return}
   box.innerHTML='<div class="empty"><span class="spin"></span>Reading your search and checking every player…</div>';
@@ -960,9 +971,7 @@ async function aiSearch(text,box,PD,SM){
   const sections=[];
   for(const g of groups){
     const pool=g==='p'?L.Pi:L.H,isP=g==='p';
-    const base=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['WHIP',2,-1],['K%',1,1],['SV',0,0],['WAR',1,1],['Proj WAR',1,1]]:[['PA',0,0],['AVG',3,1],['HR',0,1],['OBP',3,1],['OPS',3,1],['wRC+',0,1],['WAR',1,1],['Proj WAR',1,1]];
-    const extra=[...q.f,...(q.sort?[{k:q.sort.k}]:[])].map(f=>f.k).filter((x,i,a)=>a.indexOf(x)===i&&!base.some(c=>c[0]===x));
-    const cols=[...base.slice(0,-2),...extra.map(x=>{const s=AIS.find(z=>z[0]===x);return[x,s[3],s[4]||(x==='K%'?(isP?1:-1):x==='BB%'?(isP?-1:1):0)]}),...base.slice(-2)];
+    const cols=aiCols(q,isP);
     if(q.scope!=='fa'){
       let rows=pool.filter(r=>r.teamId&&r.teamId!==teamId&&aiMatch(q,r,{PD,SM:SMx}));
       rows.forEach(r=>{r['Proj WAR']=projWAR(r);r.Value=tradeValue(r)});
@@ -1442,6 +1451,10 @@ async function viewFA(){
   const tm=teams[teamId];
   main.innerHTML=`<div class="head"><div><h2>Free agency market</h2><div class="note">The best players who can sign with any club, this offseason and the next three · ranked by projected WAR · click a name for the scouting report</div></div></div>
   <p class="estnote"><b>What’s real and what’s estimated.</b> ${isNow?'This offseason’s':`The ${winter(0)}`} list is <b>MLB’s own free agent list</b>, including who has already signed and where. The later classes come from today’s 40-man rosters and each player’s <b>real contract</b>${ctUsable()?` (Spotrac, as of ${ctAsOf()}, the same file the <a href="#payroll">Payroll</a> tab uses)`:` (typed in on the <a href="#payroll">Payroll</a> tab)`}, or MLB’s own signing notes. The few players with neither are <b>estimated</b> from service time and marked <i>est.</i> Projected WAR, price and years are estimates too. See “How this is worked out” at the bottom.</p>
+  <form class="aibox" id="faif"><label for="faiq"><b>Search upcoming free agents</b> <span class="note">in plain English: position, stats, age when he hits the market, handedness, price, which offseason</span></label>
+  <div class="airow"><input id="faiq" value="${esc(FA.ai||'')}" placeholder="e.g. SS under 30 with 20+ HRs who becomes a free agent after 2027" autocomplete="off">${fsel('faioff',[['all','All four offseasons'],...[0,1,2,3].map(i=>[i,label(i)])],FA.aioff??'all')}<button class="go" type="submit">Search</button>${FA.ai?'<button type="button" id="faiclr">Clear</button>':''}</div>
+  <div class="aiex"><span class="note">Try:</span> ${FA_EX.map(x=>`<button type="button" class="chip" data-faiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
+  <div id="faiout"></div>
   <div class="needs facs">${classes.map(tile).join('')}</div>
   <div class="filters"><label>Position ${fsel('fpos',[['all','All'],['h','All hitters'],['p','All pitchers'],...BUCKETS.filter(b=>b!=='DH').map(b=>[b,b]),['DH','DH / two-way']],FA.pos||'all')}</label>
   <label>Club ${fsel('fclub',[['all','All clubs'],['mine',`${tm?.abbreviation||'My club'}’s own players`],['other','Other clubs']],FA.club||'all')}</label>
@@ -1456,6 +1469,17 @@ async function viewFA(){
     <li><b>Projected WAR:</b> the Trade Finder’s full-season pace for ${S} (counted three times), blended with ${S-1} (twice) and ${S-2} (once), then trimmed 6% a year for every year past 30 at the age he’ll be when he hits the market. It doesn’t expect young players to improve.</li>
     <li><b>Est. price:</b> the Payroll tab’s veteran pricing: about $${(6.5*k).toFixed(1)}M per projected WAR plus a base, kept between $1M and $45M a year. <b>Est. years:</b> longer for younger, better players (one year below 1.5 projected WAR, up to ten for a young star).</li>
     <li><b>Fits a need:</b> the position is one of your club’s three weakest by ${S} WAR, the same ranking the Trade Finder uses.</li></ul></details>`;
+  const statusOf=(r,off)=>{
+      if(off===0)return r.signed?`<span class="note">Signed:</span> ${esc(abbr(r.signed.team)||'')}${r.signed.note?` <span class="note">(${esc(r.signed.note)})</span>`:''}`:`<b class="up">Available</b>${r.how?' <span class="note">(non-tendered)</span>':''}`;
+      const yr=`<b>${r.end}</b>`;
+      if(r.src==='yours')return `${yr} <span class="note">you entered it</span>`;
+      if(r.src==='ct'){const c=r.c,ys=ctYears(c),oo=ys.find(y=>c.y[y][2]==='o'),po=ys.find(y=>c.y[y][2]==='p'),co=ctOpts(c).find(o=>o.y>r.end);
+        const extra=oo?`, can opt out after ${oo-1}`:po?`, player option for ${po}`:co?`, ${co.t} for ${co.y}`:'';
+        return `${yr} <span class="note">${c.k==='con'?esc(ctLabel(c)):c.k==='arb'?'arbitration years, then free agent':'pre-arb, then free agent'}${esc(extra)} · Spotrac</span>`}
+      if(r.src==='mlb')return `${yr} <span class="note">${esc(r.e.how)}, ${r.e.y}-${String((r.e.y+1)%100).padStart(2,'0')} winter (MLB)</span>`;
+      if(r.src==='svc')return `${yr} <span class="note">est. · ${esc(r.st.t)}, ${r.svc} yr${r.svc===1?'':'s'} in MLB</span>`;
+      return `${yr} <span class="note">est. · veteran deal</span>`};
+  const fitTag=r=>fits(r)?`<span class="tag" style="background:var(--good-bg);color:var(--good)">${esc(r.b)} need</span>`:'';
   const save=()=>store.set('fa',JSON.stringify(FA));
   const draw=()=>{
     const pos=FA.pos||'all',club=FA.club||'all',age=+(FA.age||45),q=(FA.q||'').toLowerCase();
@@ -1468,17 +1492,8 @@ async function viewFA(){
       if(r.Age!==''&&+r.Age>age)return false;if(FA.need&&!fits(r))return false;
       return !q||r.name.toLowerCase().includes(q)});
     const n=rows.length;rows=rows.slice(0,150);
-    const status=r=>{
-      if(off===0)return r.signed?`<span class="note">Signed:</span> ${esc(abbr(r.signed.team)||'')}${r.signed.note?` <span class="note">(${esc(r.signed.note)})</span>`:''}`:`<b class="up">Available</b>${r.how?' <span class="note">(non-tendered)</span>':''}`;
-      const yr=`<b>${r.end}</b>`;
-      if(r.src==='yours')return `${yr} <span class="note">you entered it</span>`;
-      if(r.src==='ct'){const c=r.c,ys=ctYears(c),oo=ys.find(y=>c.y[y][2]==='o'),po=ys.find(y=>c.y[y][2]==='p'),co=ctOpts(c).find(o=>o.y>r.end);
-        const extra=oo?`, can opt out after ${oo-1}`:po?`, player option for ${po}`:co?`, ${co.t} for ${co.y}`:'';
-        return `${yr} <span class="note">${c.k==='con'?esc(ctLabel(c)):c.k==='arb'?'arbitration years, then free agent':'pre-arb, then free agent'}${esc(extra)} · Spotrac</span>`}
-      if(r.src==='mlb')return `${yr} <span class="note">${esc(r.e.how)}, ${r.e.y}-${String((r.e.y+1)%100).padStart(2,'0')} winter (MLB)</span>`;
-      if(r.src==='svc')return `${yr} <span class="note">est. · ${esc(r.st.t)}, ${r.svc} yr${r.svc===1?'':'s'} in MLB</span>`;
-      return `${yr} <span class="note">est. · veteran deal</span>`};
-    const fitTag=r=>fits(r)?`<span class="tag" style="background:var(--good-bg);color:var(--good)">${esc(r.b)} need</span>`:'';
+    const status=r=>statusOf(r,off);
+
     const canPrev=off===0&&D;
     $('#fout').innerHTML=`<p class="note">${n} player${n===1?'':'s'}${n>150?' · showing the best 150, narrow the filters to see more':''}. ${off===0?'Club is the team he left.':'Club is his team today.'} Proj WAR is for the first season of his next deal.</p>`
       +advTable(rows,[['Proj WAR',1,1],[S+' WAR',1,1]],[['Fits a need',fitTag],[off===0?'Status':'Contract ends',status],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],['Injury risk',r=>riskCell(r.id)],...(canPrev?[['',r=>r.signed?'':`<button data-fapay="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])]);
@@ -1491,8 +1506,40 @@ async function viewFA(){
   $('#fage').onchange=e=>{FA.age=e.target.value;save();draw()};$('#fq').oninput=e=>{FA.q=e.target.value;draw()};
   if($('#favail'))$('#favail').onchange=e=>{FA.avail=e.target.checked;save();draw()};
   $('#fneed').onchange=e=>{FA.need=e.target.checked;save();draw()};
-  draw();
+  /* plain-English search over all four classes (the same reader as the Trade Finder's) */
+  const faPay=r=>{PEND={team:teamId,season,fa:true,inP:{id:r.id,name:r.name,age:r.Age,team:teamId,b:BUCKETS.includes(r.b)?r.b:'X',war:+r[S+' WAR']||0,svc:svcYears(L.P[r.id]?.debut),st:{k:'fa',t:'Free agent signing (est.)',ctl:null},est:r.aav,sal:r.aav,faEnd:PY()+r.yrs-1,isP:['SP','RP'].includes(r.Pos)},estSal:r.aav,estYrs:r.yrs,back:'fa',out:[],outNames:[],fromClub:r.Club};location.hash='payroll'};
+  const aiRun=()=>{const box=$('#faiout'),text=(FA.ai||'').trim();if(!text){box.innerHTML='';return}
+    const q=aiParse(text),pick=FA.aioff??'all';
+    const offs=q.off!=null&&q.off>=0&&q.off<=3?[q.off]:pick==='all'?[0,1,2,3]:[+pick];
+    const chips=aiChips(q).filter(c=>!/^(Trade targets|Free agents only|Rental|\d\+ more years|Signed or controlled|Only clubs likely)/.test(c));
+    chips.push(offs.length===4?'All four offseasons':'Free agent '+label(offs[0]).replace(' (now)','').toLowerCase()+(offs[0]===0&&isNow?' (this winter)':''));
+    if(q.off!=null&&(q.off<0||q.off>3))chips.push(`${season+q.off} is outside the four offseasons shown, so all four are searched`);
+    const groups=q.grp==='both'?['h','p']:[q.grp];
+    const sorter=(a,b)=>{if(q.sort){const x=num(a[q.sort.k]),y=num(b[q.sort.k]);return (isNaN(x)?1e9:x)*q.sort.dir-(isNaN(y)?1e9:y)*q.sort.dir}return (isNaN(b['Proj WAR'])?-9:b['Proj WAR'])-(isNaN(a['Proj WAR'])?-9:a['Proj WAR'])};
+    const secs=groups.map(g=>{const isP=g==='p',rows=[];
+      for(const i of offs)for(const c of classes[i]){if(i===0&&c.signed)continue;const st=(isP?L.pById:L.hById)[c.id];if(!st)continue;
+        const r={...st,...c,kind:st.kind,Pos:isP?st.Pos:c.Pos==='TWP'?'DH':c.Pos||st.Pos,off:i};
+        if(aiMatch(q,r,{isFA:true,PD:D,SM:{}}))rows.push(r)}
+      rows.sort(sorter);return{g,rows,cols:aiCols(q,isP,S+' WAR')}});
+    const who=g=>g==='p'?'Pitchers':'Hitters';
+    box.innerHTML=`<div class="airead"><span class="note">How I read it:</span> ${chips.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}
+      ${q.left.length?`<div class="note" style="margin-top:6px">Words I didn’t use: <i>${esc(q.left.join(', '))}</i>. If something’s missing, try the wording in the examples.</div>`:''}</div>
+      ${secs.map(x=>`<h3>${groups.length>1?who(x.g)+': ':'Matches: '}${x.rows.length}</h3><p class="note">Best projected WAR first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. Age is his age when he reaches the market. Stats are ${S}.${x.rows.length>50?' Showing the top 50.':''}</p>`
+        +(x.rows.length?advTable(x.rows.slice(0,50),x.cols,[['Free agent',r=>`<b>${esc(label(r.off).replace(' (now)',''))}</b>${r.off===0&&isNow?' <span class="note">now</span>':''}`],['Fits a need',fitTag],['Status',r=>statusOf(r,r.off)],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],['Injury risk',r=>riskCell(r.id)],...(D?[['',r=>r.off===0?`<button data-faipay="${r.id}" style="min-height:36px">Add to my payroll</button>`:'']]:[])])
+        :'<div class="empty">Nobody fits all of that. Try loosening one part (a lower number, an older age, or all four offseasons).</div>')).join('')}
+      <p class="note">Players already signed this winter are left out. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) in ${S}; say “qualified” for full-time players only. Contract end years, price and years work the same way as the list below.</p>`;
+    fillRisk(box);
+    const all=secs.flatMap(x=>x.rows);
+    box.querySelectorAll('[data-faipay]').forEach(b=>b.onclick=()=>faPay(all.find(r=>r.id===+b.dataset.faipay)));
+  };
+  const aiGo=v=>{FA.ai=v.trim();save();if($('#faiclr'))$('#faiclr').hidden=!FA.ai;aiRun()};
+  $('#faif').onsubmit=e=>{e.preventDefault();aiGo($('#faiq').value)};
+  $('#faioff').onchange=e=>{FA.aioff=e.target.value;save();aiRun()};
+  main.querySelectorAll('[data-faiex]').forEach(b=>b.onclick=()=>{$('#faiq').value=b.dataset.faiex;aiGo(b.dataset.faiex)});
+  if($('#faiclr'))$('#faiclr').onclick=()=>{$('#faiq').value='';aiGo('')};
+  draw();aiRun();
 }
+const FA_EX=['SS under 30 with 20+ HRs','Starting pitcher with an ERA under 3.50 who becomes a free agent after 2027','Left-handed reliever with 25%+ strikeouts','Outfielder with an OPS over .800, next winter','Catcher with good defense under 32','Cheap power bat under $10M a year'];
 
 /* ---------- injuries ----------
    IL history comes from each player's MLB transactions (placed on / transferred to / activated from the 10-, 15- or 60-day injured list by a big-league club).
