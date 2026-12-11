@@ -93,6 +93,30 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 .mv .ty{font-size:12px;color:var(--mute)}
 .res{display:flex;flex-direction:column;gap:6px;margin-top:8px}.res button{text-align:left;min-height:44px}
 @media(max-width:600px){table{font-size:13px}.top{padding-top:12px}.gr{grid-template-columns:7.5em minmax(0,1fr) 2.4em}}
+.estnote{background:light-dark(#fff6e0,#2e2610);border:1px solid light-dark(#f0d48a,#5a4a1c);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}
+.kpi span{font-size:13px;color:var(--mute)}.kpi b{font:700 32px/1.1 "Barlow Condensed",sans-serif}.kpi small{font-size:14px}
+.up{color:light-dark(#1d7a46,#6fd39a);font-weight:600}.dn{color:var(--hot);font-weight:600}
+.ecol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.card.ep{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px 16px;margin-bottom:16px}
+.eks{display:grid;gap:14px}
+.ek label{display:flex;justify-content:space-between;gap:10px;font-weight:600}.ek .lab{font-weight:600;display:block;margin-bottom:6px}
+.ek b{font:700 22px "Barlow Condensed",sans-serif}.ek .was{font:400 13px Barlow,sans-serif;color:var(--mute)}
+.ek input[type=range]{width:100%;min-height:32px;background:none;border:0;padding:0;accent-color:var(--field2)}
+.ek .note{font-size:13px}.ek .levels{margin:0}
+.eb{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5em;gap:10px;align-items:center;padding:5px 0}
+.eb .bar{height:12px;border-radius:0 4px 4px 0;background:var(--line);overflow:hidden}.eb .bar i{display:block;height:100%;background:var(--field2);border-radius:0 4px 4px 0}
+.eb b{text-align:right;font-variant-numeric:tabular-nums}
+.ech{position:relative}.ech svg{width:100%;height:auto;display:block}
+.ech text{font-size:12px;fill:var(--mute)}.ech .et{fill:var(--mute)}
+.eg{stroke:var(--line);stroke-width:1}.ez{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.el{fill:none;stroke:var(--field2);stroke-width:2.5}.eb0{stroke:var(--mute);stroke-dasharray:4 4}
+.ecur{fill:var(--amber);stroke:var(--panel);stroke-width:2}.ebest{fill:var(--panel);stroke:var(--field2);stroke-width:2.5}.ehx{stroke:var(--mute)}
+.etip{position:absolute;top:10px;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none;width:160px}
+.ebest-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
+table.d tr.me td{background:light-dark(#fff6e0,#2e2610);font-weight:600}
+@media(max-width:600px){.eb{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em}}
 </style>
 </head>
 <body>
@@ -105,7 +129,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
     </div>
   </div>
   <nav id="nav">
-    <a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a>
+    <a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -544,9 +568,192 @@ async function openPlayer(id){
 }
 $('#dx').onclick=()=>$('#dlg').close();
 
+/* ---------- economics (all money figures are estimates; attendance and capacity are live from MLB) ---------- */
+/* per club: [avg ticket $, cheapest beer $, hot dog $, parking $, payroll $M, local TV $M, sponsorship & other local $M]
+   Seeds: avg tickets from the 2025 Way ticket study where published (NYY, HOU, CHC, LAD, WSH, BOS, MIA, ARI, CWS, CIN, PIT), others estimated;
+   beer from The Big Lead 2026 ballpark beer survey; hot dogs from USA Today's 2023 survey; parking, payroll, TV and sponsorship are rough estimates. */
+const ECO={108:[32,4.62,7,20,200,110,60],109:[25.15,5.13,6.99,25,185,30,45],110:[33,11.29,8.25,25,165,55,50],111:[43.55,10.79,6.25,34,200,95,90],112:[55.1,10.78,6.5,40,195,75,100],113:[25.58,7.7,6.29,20,115,35,40],114:[28,5.14,4.5,20,100,25,40],115:[30,3.08,6.99,20,120,25,40],116:[30,5.44,6.29,20,140,40,45],117:[64.29,7.71,7.39,25,225,65,70],118:[29,5.14,6.95,20,130,30,40],119:[54.24,7.19,6.99,35,320,200,130],120:[46.02,15.4,7.49,30,110,45,50],121:[45,7.71,7,35,320,110,90],133:[40,7.19,7.79,25,85,15,30],134:[26.93,9.16,4.85,20,90,30,35],135:[42,5.14,7.75,25,210,30,60],136:[38,5.14,4,25,160,50,55],137:[44,9.25,7.75,35,190,60,85],138:[36,5.39,7.75,25,165,55,55],139:[35,5.14,5.5,20,90,30,30],140:[37,8.22,6.99,25,210,60,65],141:[40,4.56,4.65,25,250,70,60],142:[34,5.13,3.99,25,135,25,45],143:[42,7.9,4.63,25,285,75,75],144:[38,5.13,3.99,25,215,85,80],145:[25.58,10.79,5.49,25,75,40,35],146:[23.61,5.14,3,20,70,20,30],147:[67.75,6.17,5.99,35,290,150,140],158:[29,8.72,4,20,125,30,45]};
+/* how much of each dollar the club keeps, and what a typical fan buys at the base price */
+const KEEP={tix:1,food:.45,merch:.35,jersey:.3,park:1},PERFAN={beer:.6,dog:.35,car:.33,jersey:.015},NATIONAL=140e6,OTHERCOST=170e6;
+const SENS={low:[.35,.45,'Loyal fans: price changes barely move attendance'],normal:[.6,.7,'Typical: a 10% price rise loses about 6% of walk-up demand'],high:[.9,1,'Price-sensitive market: fans leave quickly when prices rise']};
+const TAXLINE={2021:210,2022:230,2023:233,2024:237,2025:241,2026:244};
+const ECOST=JSON.parse(store.get('econ')||'{}');
+const ECACHE={};
+async function econData(){
+  if(ECACHE[season])return ECACHE[season];
+  const [a,v,s]=await Promise.all([
+    get(`/attendance?leagueId=103,104&season=${season}`).catch(()=>({records:[]})),
+    get(`/teams?sportId=1&season=${season}&hydrate=venue(fieldInfo)`).catch(()=>({teams:[]})),
+    get(`/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`).catch(()=>({records:[]}))]);
+  const D={};
+  for(const t of v.teams||[])D[t.id]={cap:t.venue?.fieldInfo?.capacity||40000,venue:t.venue?.name||''};
+  for(const r of a.records||[]){const d=D[r.team.id]??={cap:40000};d.avg=r.attendanceAverageHome;d.games=r.openingsTotalHome}
+  for(const r of s.records||[])for(const t of r.teamRecords){(D[t.team.id]??={cap:40000}).wins=t.wins;D[t.team.id].played=t.gamesPlayed}
+  return ECACHE[season]=D;
+}
+/* default inputs for a club */
+function econBase(id,D){
+  const e=ECO[id]||[35,7,6,25,150,40,50],d=D[id]||{};
+  const games=d.games||81,avg=d.avg||Math.round((d.cap||40000)*.7),cap=Math.max(d.cap||40000,avg);
+  const wins=d.played>=100?d.wins:81;
+  return{tix:e[0],beer:e[1],dog:e[2],park:e[3],food:16,merch:6,jersey:175,pay:e[4],tv:e[5],spon:e[6],wins,post:0,sens:'normal',taxrep:1,cost:OTHERCOST/1e6,
+    _cap:cap,_games:games,_avg:avg,_wins:wins};
+}
+/* the model: returns everything the page shows for one set of inputs */
+function econModel(b,x){
+  const [kt,kc]=SENS[x.sens]||SENS.normal;
+  const lin=(p,p0,k)=>Math.max(0,1-k*(p/p0-1));
+  const full=b._avg>=.95*b._cap;
+  const winF=clamp(1+.01*(x.wins-b._wins),.6,1.4);
+  const demand=b._avg*(full?1.15:1)*lin(x.tix,b.tix,kt)*winF;
+  const perGame=Math.min(demand,b._cap),fans=perGame*b._games;
+  const beers=PERFAN.beer*lin(x.beer,b.beer,kc),dogs=PERFAN.dog*lin(x.dog,b.dog,kc),cars=PERFAN.car*lin(x.park,b.park,kc*.6),jerseys=PERFAN.jersey*lin(x.jersey,b.jersey,kc*1.2);
+  const foodSpend=beers*x.beer+dogs*x.dog+x.food;
+  const g={tix:fans*x.tix,food:fans*foodSpend,park:fans*cars*x.park,merch:fans*x.merch,jersey:fans*jerseys*x.jersey};
+  const post=x.post*b._cap*x.tix*2*.5+x.post*b._cap*foodSpend*KEEP.food;
+  const keep={tix:g.tix,food:g.food*KEEP.food,park:g.park,merch:g.merch*KEEP.merch+g.jersey*KEEP.jersey};
+  const gameday=keep.tix+keep.food+keep.park+keep.merch;
+  const local=gameday+post+x.tv*1e6+x.spon*1e6;
+  return{perGame,fans,full:demand>=b._cap,demand,beers,dogs,jerseysSold:fans*jerseys,foodSpend,gross:g,keep,gameday,post,local,tv:x.tv*1e6,spon:x.spon*1e6};
+}
+function luxTax(pay,yr,rep){
+  const line=TAXLINE[yr]??(yr<2021?208:244),over=pay-line;if(over<=0)return{line,tax:0};
+  const base=[.2,.3,.5][Math.min(rep,3)-1];
+  let t=over*base;if(over>20)t+=(Math.min(over,40)-20)*.12;if(over>40)t+=(Math.min(over,60)-40)*(rep>1?.45:.425);if(over>60)t+=(over-60)*.6;
+  return{line,tax:t*1e6};
+}
+/* revenue sharing: each club pays 48% of net local revenue into a pool that is split 30 ways */
+function econFull(id,x,D,bases){
+  const m=econModel(bases[id],x);
+  const netLocal=v=>v*.75;
+  let pool=0;for(const k in bases){const mm=+k===id?m:econModel(bases[k],bases[k]);pool+=.48*netLocal(mm.local)}
+  const payIn=.48*netLocal(m.local),share=pool/Object.keys(bases).length;
+  const net=share-payIn,rev=m.local+NATIONAL+Math.max(net,0);
+  const lt=luxTax(x.pay,season,x.taxrep);
+  const cost=x.pay*1e6+lt.tax+x.cost*1e6+Math.max(-net,0);
+  return{...m,payIn,share,net,rev,lt,cost,profit:rev-cost};
+}
+const $M=v=>(v<0?'−':'')+'$'+Math.abs(v/1e6).toFixed(Math.abs(v)<1e7?1:0)+'M';
+const $D=v=>'$'+(+v).toFixed(2);
+const pct=(a,b)=>b?Math.round(100*a/b)+'%':'';
+const sgn=v=>(v>=0?'+':'−');
+
+async function viewEcon(){
+  const tm=teams[teamId];loading('Loading '+(tm?.name||'')+' economics…');
+  const D=await econData();
+  const bases={};for(const id of Object.keys(teams))bases[id]=econBase(+id,D);
+  const b=bases[teamId];if(!b){main.innerHTML='<div class="empty">No data for this club.</div>';return}
+  const saved=ECOST[teamId+'-'+season]||{};
+  const x={...b,...saved};
+  const save=()=>{const o={};for(const k of Object.keys(b))if(!k.startsWith('_')&&x[k]!==b[k])o[k]=x[k];ECOST[teamId+'-'+season]=o;store.set('econ',JSON.stringify(ECOST))};
+  const SL=[ // key, label, min, max, step, money?, help
+    ['tix','Average ticket',Math.max(5,Math.round(b.tix*.4)),Math.round(b.tix*2.5),1,1,'Average price paid per seat across the season'],
+    ['beer','Beer',2,20,.25,1,'Cheapest domestic beer. About 6 in 10 fans buy one at today’s price'],
+    ['dog','Hot dog',2,15,.25,1,'About 1 in 3 fans buys one at today’s price'],
+    ['food','Other food & drinks per fan',4,40,1,1,'Everything else fans eat and drink: sodas, nachos, specialty items'],
+    ['park','Parking',0,80,1,1,'Per car. About 1 car for every 3 fans'],
+    ['merch','Team-store spending per fan',1,25,.5,1,'Caps, shirts and souvenirs bought at the ballpark'],
+    ['jersey','Jersey price',60,300,5,1,'Authentic-style jersey. About 1 in 70 fans buys one'],
+  ];
+  const SL2=[
+    ['wins','Wins next season',50,115,1,0,`Last season: ${b._wins}. Each extra win brings about 1% more fans`],
+    ['post','Home playoff games',0,11,1,0,'Each sells out at about double the regular price; the club keeps about half the gate'],
+    ['pay','Payroll ($M)',40,400,5,0,'Player salaries counted for the luxury tax'],
+    ['cost','Other operating costs ($M)',60,250,5,0,'Player benefits, minor leagues, scouting, staff, stadium operations'],
+  ];
+  const slider=([k,l,mn,mx,st,money,h])=>`<div class="ek"><label for="e_${k}"><span>${esc(l)}</span><b id="ev_${k}"></b></label>
+    <input type="range" id="e_${k}" min="${mn}" max="${mx}" step="${st}" value="${x[k]}"><div class="note" id="en_${k}">${esc(h)}</div></div>`;
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} economics</h2><p class="note" style="margin:4px 0 0">${esc(D[teamId]?.venue||'')} · ${b._cap.toLocaleString()} seats · ${b._games} home dates in ${season}. Drag a slider to see what happens.</p></div><button id="ereset">Reset to estimates</button></div>
+  <p class="estnote"><b>These are estimates.</b> Attendance, seats and wins are real MLB data for ${season}. Prices, payroll, TV money and how fans react are modeled from public surveys and reports, not team books.</p>
+  <div class="kpis" id="ekpi"></div>
+  <div class="ecol">
+    <section class="card ep"><h3>Ballpark prices</h3><div class="eks">${SL.map(slider).join('')}</div></section>
+    <section class="card ep"><h3>Season plan</h3><div class="eks">${SL2.map(slider).join('')}
+      <div class="ek"><span class="lab">How fans react to prices</span><div class="levels" id="esens">${Object.entries(SENS).map(([k])=>`<button data-s="${k}" aria-pressed="${x.sens===k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div><div class="note" id="esensn"></div></div>
+      <div class="ek"><span class="lab">Years in a row over the tax line</span><div class="levels" id="erep">${[1,2,3].map(n=>`<button data-r="${n}" aria-pressed="${x.taxrep===n}">${n===3?'3+':n}</button>`).join('')}</div></div>
+    </div></section>
+  </div>
+  <section class="card ep"><h3>Ticket price sweet spot</h3><p class="note" style="margin-top:0">Profit for the season at each average ticket price, counting the food, parking and merch you lose when fewer fans come. Other sliders stay where they are.</p><div id="echart"></div></section>
+  <div class="ecol">
+    <section class="card ep"><h3>Where the money comes from</h3><div id="ein"></div></section>
+    <section class="card ep"><h3>Where it goes</h3><div id="eout"></div><h3>A night out for a family of four</h3><div id="efam"></div></section>
+  </div>
+  <section class="card ep"><h3>League comparison</h3><p class="note" style="margin-top:0">Every club at its estimated current prices (your slider changes only affect ${esc(tm?.abbreviation||'')}). Click a column to sort.</p><div id="elg"></div></section>
+  <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
+    <li>Attendance per game, seat count and last season’s wins come from MLB. Clubs that sell out are assumed to have about 15% more demand than seats.</li>
+    <li>Ticket and food demand fall in a straight line as prices rise (the “How fans react” setting changes how fast). A full park caps attendance.</li>
+    <li>The club keeps all ticket and parking money, about 45% of food sales (the concession company keeps the rest), about 35% of team-store sales and about 30% of jersey sales.</li>
+    <li>National TV, streaming and central MLB money is about $140M per club. Revenue sharing: each club pays 48% of its net local revenue into a pool that is split evenly among all 30 clubs.</li>
+    <li>Luxury tax uses the ${TAXLINE[season]?season:'2026'} line of $${luxTax(0,season,1).line}M with the current deal’s rates and surcharges. The labor deal expired after the 2026 season, so future rules may change.</li>
+    <li>Sources for starting prices: Way average-ticket study (2025), The Big Lead ballpark beer survey (2026), USA Today concessions survey (2023). Everything else is estimated. Your changes are saved on this computer.</li></ul></details>`;
+
+  const draw=()=>{
+    const r=econFull(teamId,x,D,bases),r0=econFull(teamId,b,D,bases);
+    for(const s of [...SL,...SL2]){const k=s[0],v=x[k];$('#ev_'+k).innerHTML=(s[5]?$D(v):k==='pay'||k==='cost'?'$'+v+'M':v)+(v!==b[k]?` <span class="was">was ${s[5]?$D(b[k]):k==='pay'||k==='cost'?'$'+b[k]+'M':b[k]}</span>`:'')}
+    $('#esensn').textContent=SENS[x.sens][2];
+    const delta=(a,c,f=$M)=>{const d=a-c;return Math.abs(d)<.5?'':`<span class="${d>=0?'up':'dn'}">${sgn(d)}${f(Math.abs(d))}</span>`};
+    const tile=(l,v,d,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${d||'&nbsp;'}</small>${sub?`<small class="note">${sub}</small>`:''}</div>`;
+    $('#ekpi').innerHTML=tile('Total revenue',$M(r.rev),delta(r.rev,r0.rev))+tile('Total costs',$M(r.cost),delta(r.cost,r0.cost),r.lt.tax?'incl. '+$M(r.lt.tax)+' luxury tax':'')+tile('Profit (operating)',$M(r.profit),delta(r.profit,r0.profit))
+      +tile('Fans per game',Math.round(r.perGame).toLocaleString(),delta(r.perGame,r0.perGame,v=>Math.round(v).toLocaleString()),pct(r.perGame,b._cap)+' full'+(r.full?' · sellouts':''))
+      +tile('Spent per fan inside the park',$D(x.tix+r.foodSpend+x.merch+r.jerseysSold/Math.max(r.fans,1)*x.jersey),'','ticket, food, souvenirs');
+    // money in / out bars
+    const bars=(rows,max)=>rows.map(([l,v,n])=>`<div class="eb"><span>${esc(l)}${n?`<small class="note"> ${esc(n)}</small>`:''}</span><span class="bar"><i style="width:${Math.max(0,v)/max*100}%"></i></span><b>${$M(v)}</b></div>`).join('');
+    const ins=[['Tickets',r.keep.tix,''],['Food & drinks',r.keep.food,'club’s share'],['Parking',r.keep.park,''],['Merch & jerseys',r.keep.merch,'club’s share'],['Local TV',r.tv,''],['Sponsors & other local',r.spon,''],['National TV & MLB central',NATIONAL,''],['Playoff games',r.post,''],['Revenue sharing',Math.max(r.net,0),'what you get back, after paying in']];
+    const mx=Math.max(...ins.map(i=>Math.abs(i[1])),x.pay*1e6);
+    $('#ein').innerHTML=bars(ins.filter(i=>i[1]>0),mx)
+      +`<p class="note">Jerseys sold: about ${Math.round(r.jerseysSold).toLocaleString()} · Beers per fan: ${r.beers.toFixed(2)} · Hot dogs per fan: ${r.dogs.toFixed(2)}</p>`;
+    const outs=[['Payroll',x.pay*1e6,''],['Luxury tax',r.lt.tax,r.lt.tax?`over the $${r.lt.line}M line by $${Math.round(x.pay-r.lt.line)}M`:`under the $${r.lt.line}M line`],['Other operating costs',x.cost*1e6,'']];
+    if(r.net<0)outs.push(['Revenue sharing',-r.net,'paid in beyond what you get back']);
+    $('#eout').innerHTML=bars(outs,mx);
+    // the payroll room line
+    const room=r.profit;
+    $('#eout').innerHTML+=`<p class="note">${room>=0?`At these numbers you could add about <b>${$M(room)}</b> of payroll and still break even (before any extra luxury tax).`:`At these numbers you lose about <b>${$M(-room)}</b>. Cut payroll or raise revenue to break even.`}</p>`;
+    const fam=4*x.tix+4*x.dog+2*x.beer+x.park,fam0=4*b.tix+4*b.dog+2*b.beer+b.park;
+    $('#efam').innerHTML=`<div class="ovr"><div class="big">${$D(fam)}</div><div>4 tickets, 4 hot dogs, 2 beers and parking${fam!==fam0?`<br><span class="note">Was ${$D(fam0)} (${sgn(fam-fam0)}${$D(Math.abs(fam-fam0))})</span>`:''}</div></div>`;
+    drawCurve(r);
+  };
+  const drawCurve=cur=>{
+    const lo=Math.max(5,b.tix*.4),hi=b.tix*2.5,N=60,pts=[];
+    for(let i=0;i<=N;i++){const p=lo+(hi-lo)*i/N;const rr=econFull(teamId,{...x,tix:p},D,bases);pts.push([p,rr.profit,rr.perGame])}
+    const best=pts.reduce((a,c)=>c[1]>a[1]?c:a);
+    const W=760,H=240,L=64,R=16,T=16,B=36;
+    const ys=pts.map(p=>p[1]),y0=Math.min(...ys),y1=Math.max(...ys),pad=(y1-y0)*.1||1e6;
+    const X=p=>L+(p-lo)/(hi-lo)*(W-L-R),Y=v=>T+(1-(v-(y0-pad))/((y1+pad)-(y0-pad)))*(H-T-B);
+    const ticks=[0,1,2,3,4].map(i=>y0-pad+(y1-y0+2*pad)*i/4);
+    const xt=[0,1,2,3,4,5].map(i=>lo+(hi-lo)*i/5);
+    const path=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join(' ');
+    const zero=y0-pad<0&&y1+pad>0?`<line x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}" class="ez"/>`:'';
+    $('#echart').innerHTML=`<div class="ech"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Season profit by average ticket price. Best price about ${$D(best[0])}.">
+      ${ticks.map(t=>`<line x1="${L}" x2="${W-R}" y1="${Y(t)}" y2="${Y(t)}" class="eg"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${$M(t)}</text>`).join('')}
+      ${xt.map(t=>`<text x="${X(t)}" y="${H-12}" text-anchor="middle">$${Math.round(t)}</text>`).join('')}${zero}
+      <path d="${path}" class="el"/>
+      <line x1="${X(b.tix)}" x2="${X(b.tix)}" y1="${T}" y2="${H-B}" class="eb0"/><text x="${X(b.tix)+4}" y="${T+10}" class="et">today</text>
+      <circle cx="${X(best[0])}" cy="${Y(best[1])}" r="5" class="ebest"/>
+      <circle cx="${X(x.tix)}" cy="${Y(cur.profit)}" r="6" class="ecur"/>
+      <line id="ehx" y1="${T}" y2="${H-B}" class="ehx" style="display:none"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" id="ehit"/></svg><div class="etip" id="etip" hidden></div></div>
+      <div class="ebest-row"><span>Most profitable average ticket: <b>${$D(best[0])}</b> (${best[1]-cur.profit>5e5?'+'+$M(best[1]-cur.profit)+' vs. your setting':'about the same as your setting'}), about ${Math.round(best[2]).toLocaleString()} fans a game.</span> <button id="euse" class="go">Use this price</button></div>
+      <p class="note">Filled dot = your setting. Hollow dot = most profitable price. Real clubs often price below the peak to keep the park full and build future fans.</p>`;
+    $('#euse').onclick=()=>{x.tix=Math.round(best[0]);$('#e_tix').value=x.tix;save();draw()};
+    const svg=$('#echart svg'),tip=$('#etip'),hx=$('#ehx');
+    $('#ehit').onmousemove=e=>{const bx=svg.getBoundingClientRect(),px=(e.clientX-bx.left)/bx.width*W;const p=lo+(px-L)/(W-L-R)*(hi-lo);
+      const q=pts.reduce((a,c)=>Math.abs(c[0]-p)<Math.abs(a[0]-p)?c:a);hx.style.display='';hx.setAttribute('x1',X(q[0]));hx.setAttribute('x2',X(q[0]));
+      tip.hidden=false;tip.innerHTML=`<b>${$D(q[0])}</b> a ticket<br>Profit ${$M(q[1])}<br>${Math.round(q[2]).toLocaleString()} fans a game`;
+      tip.style.left=Math.min(X(q[0])/W*bx.width+12,bx.width-170)+'px'};
+    $('#ehit').onmouseleave=()=>{tip.hidden=true;hx.style.display='none'};
+  };
+  for(const s of [...SL,...SL2]){const k=s[0];$('#e_'+k).oninput=e=>{x[k]=+e.target.value;save();draw()}}
+  $('#esens').onclick=e=>{const t=e.target.closest('[data-s]');if(!t)return;x.sens=t.dataset.s;$('#esens').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===t));save();draw()};
+  $('#erep').onclick=e=>{const t=e.target.closest('[data-r]');if(!t)return;x.taxrep=+t.dataset.r;$('#erep').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===t));save();draw()};
+  $('#ereset').onclick=()=>{delete ECOST[teamId+'-'+season];store.set('econ',JSON.stringify(ECOST));viewEcon().catch(fail)};
+  // league table
+  const rows=Object.keys(bases).map(id=>{const bb=bases[id],rr=econFull(+id,bb,D,bases);return{id,n:teams[id]?.name||id,att:Math.round(bb._avg),full:Math.round(100*bb._avg/bb._cap),tix:bb.tix,trev:rr.keep.tix/1e6,gd:rr.gameday/1e6,rev:rr.rev/1e6,pay:bb.pay,pr:Math.round(100*bb.pay*1e6/rr.rev),pf:rr.profit/1e6}}).sort((a,c)=>c.rev-a.rev);
+  $('#elg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Club','Fans / game','% full','Avg ticket $','Ticket rev $M','Game-day rev $M','Total rev $M','Payroll $M','Payroll % of rev','Profit $M'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${+r.id===teamId?' class="me"':''}><td>${esc(r.n)}</td><td>${r.att.toLocaleString('en-US').replace(/,/g,'')}</td><td>${r.full}</td><td>${r.tix.toFixed(2)}</td><td>${r.trev.toFixed(0)}</td><td>${r.gd.toFixed(0)}</td><td>${r.rev.toFixed(0)}</td><td>${r.pay}</td><td>${r.pr}</td><td>${r.pf.toFixed(0)}</td></tr>`).join('')}</tbody></table></div>`;
+  draw();
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null}
-const VIEWS={scores:viewScores,standings:viewStandings,roster:viewRoster,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,scout:viewScout,moves:viewMoves};
+const VIEWS={scores:viewScores,standings:viewStandings,roster:viewRoster,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,scout:viewScout,moves:viewMoves,econ:viewEcon};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'scores';
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}

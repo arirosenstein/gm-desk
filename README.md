@@ -12,8 +12,9 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Trade finder**: spots each team's needs and builds offers from its farm system
 - **Scouting**: search any player, see estimated 20-80 grades, and keep personal notes
 - **Transactions**: the latest league moves
+- **Economics**: ticket, beer, hot dog, parking and jersey prices with what-if sliders, the most profitable ticket price, a revenue and cost breakdown (revenue sharing and luxury tax included), and a league comparison
 
-Contract years and scouting grades are estimates. The free MLB data does not include salaries or real scout grades.
+Contract years, scouting grades and all Economics money figures are estimates (Economics attendance and seat counts are real). The free MLB data does not include salaries or real scout grades.
 
 ## How to open it
 
