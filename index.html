@@ -70,6 +70,7 @@ table.d tbody tr:hover{background:var(--hover)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--bad-bg);color:var(--hot);margin-left:6px}
 .scroll{overflow-x:auto}
 .levels{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+table.d td.wrapc{white-space:normal;min-width:220px}
 .levels button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
 .empty{padding:40px 16px;text-align:center;color:var(--mute)}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:r 1s linear infinite;vertical-align:middle;margin-right:8px}
@@ -398,12 +399,13 @@ const milbPlayoffs=()=>mcache('mp',async()=>{
     const a=g.teams?.away,h=g.teams?.home;if(!a||!h)continue;
     hasPO.add(g.teams.home.team.id);hasPO.add(g.teams.away.team.id);
     if(seen.has(g.gamePk)||g.status?.abstractGameState!=='Final'||a.score==null||h.score==null||a.score===h.score)continue;seen.add(g.gamePk);
-    const desc=String(g.seriesDescription||g.description||'Playoffs').trim();
+    const desc=String(g.seriesDescription||g.description||'Playoffs').trim().replace(/^(CAR|FSL|SAL|MWL|EAS|SOU|TEX|NWL|CAL|IL|PCL)\b/,x=>LGABBR[x]);
     for(const [me,op] of [[a,h],[h,a]]){const rs=m[me.team.id]||(m[me.team.id]=[]);let r=rs.find(x=>x.desc===desc);
       if(!r){r={desc,w:0,l:0,opp:new Set(),d:g.officialDate||d.date};rs.push(r)}
       me.score>op.score?r.w++:r.l++;r.opp.add(op.team.name)}}
   for(const rs of Object.values(m))rs.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
   return {m,hasPO}});
+const LGABBR={CAR:'Carolina League',FSL:'Florida State League',SAL:'South Atlantic League',MWL:'Midwest League',EAS:'Eastern League',SOU:'Southern League',TEX:'Texas League',NWL:'Northwest League',CAL:'California League',IL:'International League',PCL:'Pacific Coast League'};
 const isTitle=r=>/championship|finals?\b/i.test(r.desc)&&r.w>r.l;
 function playoffText(id,P){
   const rs=P.m[id];if(!rs?.length)return {t:P.hasPO.size?'Did not make the playoffs':'No playoff results yet',po:false,titles:0,best:0};
@@ -495,7 +497,7 @@ async function farmSum(body){
   ${rows.map(({t,r,h1,h2,pt})=>{const rd=r?.runDifferential;return `<tr><td class="l"><span hidden>${t.lv}</span>${esc(LEVEL[t.lv])}</td><td class="l"><button class="pl" data-faff="${t.id}">${esc(t.name)}</button></td><td class="l">${esc(t.league)}${t.div&&t.div!==t.league?'<br><span class="note">'+esc(t.div)+'</span>':''}</td>
     <td>${r?r.wins+'-'+r.losses:'—'}</td><td>${esc(r?.winningPercentage||'')}</td><td>${r?.divisionRank?ordinal(+r.divisionRank)+(r.gamesBack&&r.gamesBack!=='-'?'<br><span class="note">'+esc(r.gamesBack)+' back</span>':''):'—'}</td>
     <td>${hl(h1)}</td><td>${hl(h2)}</td><td${rd<0?' style="color:var(--hot)"':''}>${rd==null?'':(rd>0?'+':'')+rd}</td>
-    <td class="l">${pt.titles?'<b class="up">'+esc(pt.t)+'</b>':esc(pt.t)}${pt.earlier?.length?'<br><span class="note">Earlier: '+esc(pt.earlier.join(' · '))+'</span>':''}</td></tr>`}).join('')}
+    <td class="l wrapc">${pt.titles?'<b class="up">'+esc(pt.t)+'</b>':esc(pt.t)}${pt.earlier?.length?'<br><span class="note">Earlier: '+esc(pt.earlier.join(' · '))+'</span>':''}</td></tr>`}).join('')}
   </tbody></table></div>
   <div class="estnote"><b>How to read this.</b> Each big-league club has about six minor league teams, from Triple-A (one step below the majors) down to Rookie ball (the youngest players, at the club’s spring training complex or in the Dominican Republic). Most leagues split the season into a first half and a second half, and the team that wins its division in either half makes the playoffs. <b>Winning in the minors is nice, but it isn’t the main goal:</b> clubs move their best players up quickly, so a strong farm system can have losing teams. The prospects tab shows the players who matter most.</div>
   <p class="note">Records, places, halves and playoff games are MLB’s official ${season} results. “Place” is the finish in the division over the full season; “Run diff” is runs scored minus runs allowed. Click a club to see its roster and stats.</p>`;
@@ -520,7 +522,7 @@ async function farmPros(body){
   ${graded.map(({p,g},i)=>{const T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
     return `<tr><td>${i+1}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button><br><span class="note">${esc(p.club)}</span></td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
     <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
-    <td class="l">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
+    <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
     <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.rs,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
   <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player’s score ranks among every prospect in baseball: about the top 15 get 70, the top 110 get 60 or better, and the top 260 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
 }
