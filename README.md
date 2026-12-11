@@ -9,6 +9,7 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Scores**: today's games with linescores
 - **Standings**: every division
 - **Roster**: the 40-man roster for any team
+- **Staff**: who runs each club. Owner, head of baseball ops, GM and manager up top (manager's record with the club, playing career), the front office grouped by area (scouting, player development, analytics, health), every major-league coach with how long they've been with the club and their background, medical staff, and the manager and coaches at each farm affiliate. Coaches are live from MLB; front offices come from `staff.js`. A "Compare all 30 clubs" view lists every club's leaders and flags new managers
 - **Payroll**: every club's payroll from real contracts (Spotrac), grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. a chart of money committed each year until the last contract ends (with option years shown separately), and a year-by-year table. Nothing needs typing in, but you can override any salary or end year for a what-if
 - **Farm system**: minor league affiliates and prospects
 - **Draft Room**: every way a club adds young players. The amateur draft (every pick since 2010 from MLB, filterable by high school, 4-year college or junior college, with slot value, signing bonus and MLB's scouting write-up), an estimated next-year draft order with lottery odds, the Rule 5 Draft (how it works, this winter's status, who was taken each December and whether they were sent back, and an estimate of which of your minor leaguers are eligible), and international signings (2026 bonus pools and your club's signings). A "2027 draft (coming up)" section shows who can be picked, an estimate of your club's first pick, the players near the top of early public boards (switching to MLB Pipeline's own rankings automatically once MLB publishes them), and a paste box to bring in any full ranking you're reading, with "Available at your pick?" beside each name. Draft order, lottery odds and Rule 5 eligibility are estimates and labelled as such
@@ -38,6 +39,7 @@ Scouting notes are saved in your own browser, so they are not shared between peo
 ## Files
 
 - `index.html`: the app
+- `staff.js`: each club's front office, copied from the club's directory on MLB.com (dated). Seven clubs don't publish one, so their entries come from club announcements and news and list fewer people. To refresh it, ask Claude to "refresh staff.js"
 - `contracts.js`: real contracts for every 40-man player (from Spotrac). Keep it next to `index.html`; if you open `index.html` on its own, it loads the copy from the live site instead. To refresh it, ask Claude to "update the contracts file"
 - `archive/v1.html`: the first prototype (scores, standings, rosters), kept for reference
 
