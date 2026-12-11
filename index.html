@@ -502,6 +502,45 @@ function projectPlayer(p){
   for(let y=season;y<=p.st.ctl;y++){const s=p.svc+(y-season);const v=y===season?p.sal:s<3?minSal(season):rawEst(s,p.wv??p.war);out.push([y,v,y===season&&p.ov!=null?'mine':s<3?'pre':'arb'])}
   return out;
 }
+/* reads pasted contracts: simple lines ("Name, 27M, 2031") or rows copied from a contracts table such as Spotrac's */
+function parseContracts(text,players){
+  const names=players.map(p=>({p,n:normName(p.name)})).filter(x=>x.n.length>4).sort((a,b)=>b.n.length-a.n.length);
+  const money=t=>{const m=String(t).match(/\$?\s*([\d][\d,]*(?:\.\d+)?)\s*([mk]|million)?\b/i);if(!m)return null;let v=parseFloat(m[1].replace(/,/g,''));const u=(m[2]||'').toLowerCase();if(u==='k')v/=1000;else if(!u&&v>=1000)v/=1e6;return v};
+  let H=null;const out=[],miss=[];
+  for(const raw of text.split(/\r?\n/)){
+    const ln=raw.trim();if(!ln)continue;
+    const cells=ln.split(/\t/).map(c=>c.trim());
+    const low=ln.toLowerCase();
+    if(cells.length>2&&/(aav|average|value|salary)/.test(low)&&!/\d{4}.*\$|\$/.test(ln)){ // a header row
+      const f=re=>cells.findIndex(c=>re.test(c.toLowerCase()));
+      H={aav:f(/aav|average/),val:f(/^value|total/),yrs:f(/^yrs|years|length/),end:f(/^end|thru|through|last/),fa:f(/free agent|^fa/),sal:f(/salary|cap hit|payroll/)};continue}
+    const nl=normName(ln.replace(/\t/g,' '));
+    const hit=names.find(x=>(' '+nl+' ').includes(' '+x.n+' '));
+    if(!hit){if(/\d/.test(ln))miss.push((ln.split(/\t|,/).find(c=>/[a-z]{3}/i.test(c))||ln).trim().slice(0,40));continue}
+    let aav=null,end=null;
+    if(H&&cells.length>2){
+      const g=i=>i>=0?cells[i]:null;
+      aav=money(g(H.aav))??money(g(H.sal));
+      if(aav==null&&g(H.val)&&g(H.yrs))aav=money(g(H.val))/(+g(H.yrs)||1);
+      const e=g(H.end)?.match(/20\d\d/),fa=g(H.fa)?.match(/20\d\d/);end=e?+e[0]:fa?+fa[0]-1:null;
+    }
+    if(aav==null||end==null){
+      const rest=ln.replace(/\t/g,' ');
+      const yrs=[...rest.matchAll(/\b(20\d\d)\b/g)].map(m=>+m[1]);
+      const dol=[...rest.replace(/\b20\d\d\b/g,' ').matchAll(/\$\s*[\d][\d,]*(?:\.\d+)?\s*(?:[mk]|million)?|\b\d+(?:\.\d+)?\s*(?:m|million)\b/gi)].map(m=>money(m[0])).filter(v=>v>0);
+      if(aav==null){
+        if(dol.length>=2){const s=[...dol].sort((a,b)=>a-b);aav=s[s.length-1]>=1.5*s[0]?s[0]:dol[0]}
+        else if(dol.length===1)aav=dol[0];
+        else{const nums=rest.replace(/\b20\d\d\b/g,' ').match(/(?:^|[\s,;:])(\d+(?:\.\d+)?)\s*$/);if(nums)aav=money(nums[1])}
+      }
+      if(end==null&&yrs.length)end=Math.max(...yrs);
+    }
+    if(aav==null||isNaN(aav)){miss.push(hit.p.name);continue}
+    if(end!=null&&end<season)continue; // an old contract that has already ended
+    out.push({p:hit.p,aav:+aav.toFixed(3),end});
+  }
+  return{out,miss};
+}
 function commitView(list,line){
   const rows=list.map(p=>({p,yrs:projectPlayer(p)}));
   const last=Math.min(season+12,Math.max(season,...rows.flatMap(r=>r.yrs.map(y=>y[0]))));
@@ -617,8 +656,9 @@ async function viewPayroll(){
   <h3>Who the money goes to, year by year ($M)</h3><p class="note">Grouped by position. Green cells come from numbers you entered, the rest are estimates.</p><div id="pfuttab"></div>
   <h3>Enter real contracts in bulk</h3>
   <details class="card ep"><summary style="cursor:pointer;min-height:44px;padding-top:10px">Paste a list of names, salaries and end years</summary>
-    <p class="note">One player per line: a name, the yearly salary, and if you know it, the last year of the contract. “Freddie Freeman, 27000000, 2027”, “Freddie Freeman $27M 2027” and “Freddie Freeman 27” all work. Look them up yourself on a contract page you trust (FanGraphs RosterResource, Spotrac or a club press release) and type or paste them here. Names are matched to the ${esc(tm?.abbreviation||'')} 40-man roster and saved on this computer.</p>
-    <textarea id="ppaste" placeholder="Player name, salary"></textarea><p><button class="go" id="papply">Use these salaries</button> <span class="note" id="pres"></span></p></details>
+    <p class="note"><b>Fastest way:</b> open <a href="https://www.spotrac.com/mlb/contracts" target="_blank" rel="noopener">Spotrac’s MLB contracts page</a> in your browser, select the whole table with your mouse (include the header row), copy it, and paste it here. The app finds each player’s yearly average (AAV) and the last year of the deal. Players on any club’s 40-man roster are matched, so one paste can cover the whole league.</p>
+    <p class="note">You can also type one player per line: a name, the yearly salary, and the last year of the contract, like “Freddie Freeman, 27M, 2027” or “Freddie Freeman $27,000,000 2027”. Everything is saved on this computer only.</p>
+    <textarea id="ppaste" placeholder="Paste the copied table here, or type: Player name, salary, last year"></textarea><p><button class="go" id="papply">Use these salaries</button> <span class="note" id="pres"></span></p></details>
   <h3>Every club</h3><p class="note">Estimated ${season} payroll for each 40-man roster (with any salaries you entered). Click a club to open it.</p><div id="plg"></div>
   <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
     <li>Service time is estimated from the year of each player’s big-league debut, so it can be off for players who bounced up and down.</li>
@@ -642,13 +682,11 @@ async function viewPayroll(){
      tip.style.left=Math.max(0,Math.min(e.clientX-bx.left+12,bx.width-240))+'px'};r.onmouseleave=()=>tip.hidden=true});}
   if(pend){$('#pend').onclick=()=>{PEND=null;redraw()};$('#pback').onclick=()=>location.hash='trade'}
   $('#papply').onclick=()=>{
-    const byName={};base.forEach(p=>byName[normName(p.name)]=p);let ok=0;const miss=[];
-    for(let ln of $('#ppaste').value.split('\n').map(x=>x.trim()).filter(Boolean)){
-      let yr=null;const ym=ln.match(/^(.*?)[\s,;:\t]+(?:through|thru|to|until|-)?\s*(20\d\d)\s*$/i);if(ym&&/\d/.test(ym[1])){yr=+ym[2];ln=ym[1].trim()}
-      const m=ln.match(/^(.*?)[\s,;:\t$]+\$?\s*([\d,]+(?:\.\d+)?)\s*([mk])?\s*$/i);if(!m){miss.push(ln);continue}
-      let v=parseFloat(m[2].replace(/,/g,''));const u=(m[3]||'').toLowerCase();if(u==='k')v/=1000;else if(!u&&v>=1000)v/=1e6;
-      const p=byName[normName(m[1])];if(!p){miss.push(m[1]);continue}SALOV[ovKey(p.id)]=+v.toFixed(3);if(yr&&yr>=season)CEND[p.id]=yr;ok++}
-    saveOv();const msg=`${ok} contract${ok===1?'':'s'} saved.`+(miss.length?` Not matched: ${miss.slice(0,6).join('; ')}${miss.length>6?'…':''}`:'');const show=()=>{const el=$('#pres');if(el){el.textContent=msg;el.closest('details').open=true}};if(ok)redraw().then(show);else show();
+    const all=Object.values(D.byId),{out,miss}=parseContracts($('#ppaste').value,all);
+    const clubs=new Set();for(const c of out){SALOV[ovKey(c.p.id)]=c.aav;if(c.end)CEND[c.p.id]=Math.min(c.end,season+15);clubs.add(c.p.team)}
+    const ok=out.length;saveOv();
+    const msg=`${ok} contract${ok===1?'':'s'} saved${clubs.size>1?` across ${clubs.size} clubs`:''}.`+(miss.length?` Not matched (not on a 40-man roster, or no salary found): ${miss.slice(0,6).join('; ')}${miss.length>6?` and ${miss.length-6} more`:''}`:'');
+    const show=()=>{const el=$('#pres');if(el){el.textContent=msg;el.closest('details').open=true}};if(ok)redraw().then(show);else show();
   };
   const rows=ids.map(id=>({id,n:teams[id].name,t:T[id]})).sort((a,b)=>b.t.total-a.t.total);
   $('#plg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Club','Est. payroll $M','Rank','vs MLB avg $M','40-man WAR','$M per WAR','vs tax line $M'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr${r.id===teamId?' class="me"':''}><td><button class="pl" data-team="${r.id}">${esc(r.n)}</button></td><td>${r.t.total.toFixed(1)}</td><td>${i+1}</td><td>${(r.t.total-tot.mlb>=0?'+':'')+(r.t.total-tot.mlb).toFixed(1)}</td><td>${fmt(r.t.war,1)}</td><td>${r.t.war>=.5?(r.t.total/r.t.war).toFixed(1):''}</td><td class="${r.t.total>line?'dn':''}">${(r.t.total-line>=0?'+':'')+(r.t.total-line).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
