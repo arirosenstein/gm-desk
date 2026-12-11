@@ -26,12 +26,12 @@
 --field:#151c26;--field2:#222b37;--field-line:#323d4b;--chalk:#eef0f3;--chalk2:#a3acb9;--hilite:#8fbdf0;
 --amber:var(--hilite);/* older name, kept so existing code keeps working */
 /* payroll chart categories */
---c-real:light-dark(#2b5c93,#6a9bd3);--c-opt:light-dark(#c6d4e6,#34445a);--c-vet:light-dark(#9aa1ab,#5f6772);--c-arb:light-dark(#c08a2c,#c99a45);--c-pre:light-dark(#5f8f8b,#5d9c96);--c-mine:light-dark(#2f7a55,#4ea877)}
+--c-real:light-dark(#2b5c93,#6a9bd3);--c-opt:light-dark(#c6d4e6,#34445a);--c-vet:light-dark(#9aa1ab,#5f6772);--c-arb:light-dark(#c08a2c,#c99a45);--c-pre:light-dark(#5f8f8b,#5d9c96);--c-mine:light-dark(#6d4c8f,#a58bc6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-.top{background:var(--field);color:var(--chalk);padding:18px max(5vw,16px) 0}
+.top{background:var(--field);color:var(--chalk);border-bottom:1px solid var(--field-line);padding:18px max(5vw,16px) 0}
 .row1{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
 h1{font-size:clamp(32px,5vw,44px)}h1 span{color:var(--hilite);font-weight:600}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
