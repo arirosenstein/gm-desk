@@ -237,6 +237,32 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
 .ts-rk.g{background:var(--good-bg);color:var(--good);border-color:var(--good)}.ts-rk.b{background:var(--bad-bg);color:var(--hot);border-color:var(--hot)}
 .ts-needs{list-style:none;margin:0;padding:0}.ts-needs li{margin:0 0 8px}.ts-nd{min-height:40px;margin-right:6px}
 table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:var(--mute);background:var(--bg);text-transform:uppercase;font-size:12px;letter-spacing:.05em}
+/* Agent tab (#agent): AI answers about GM Desk, players and baseball */
+nav>a.agentnav{margin-left:auto}
+.ag-ask{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}
+.ag-ask textarea{flex:1 1 320px;font:inherit;font-size:17px;min-height:56px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);resize:vertical}
+.ag-ask textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ag-ask button{min-width:96px}
+.ag-thread{display:flex;flex-direction:column;gap:12px;margin:16px 0}
+.ag-q{align-self:flex-end;background:var(--accent-bg);border-radius:12px 12px 2px 12px;padding:8px 14px;max-width:min(85%,720px);white-space:pre-wrap}
+.ag-a{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 18px 10px;max-width:900px}
+.ag-a p{margin:.55em 0}.ag-a ul,.ag-a ol{margin:.4em 0;padding-left:1.4em}.ag-a li{margin:.2em 0}
+.ag-a h4{font:700 19px "Barlow Condensed",sans-serif;margin:.8em 0 .2em}
+.ag-a code{background:var(--hover);border-radius:4px;padding:0 4px;font-size:.92em}
+.ag-a pre{background:var(--hover);border-radius:8px;padding:8px 12px;overflow:auto}
+.ag-a a{color:var(--accent)}
+.ag-a .pl{font-size:inherit}
+.ag-a table{border-collapse:collapse;margin:.5em 0;font-size:15px}.ag-a th,.ag-a td{border-bottom:1px solid var(--line);padding:4px 10px;text-align:left}
+.ag-st{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px;margin:6px 0}
+.ag-foot{color:var(--mute);font-size:13px;margin-top:6px;border-top:1px solid var(--line);padding-top:6px}
+.ag-err{color:var(--hot)}
+.ag-go{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;margin:8px 0}
+.ag-go a{display:block;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;color:var(--ink);text-decoration:none;min-height:44px}
+.ag-go a:hover,.ag-go a:focus-visible{background:var(--accent-bg)}.ag-go a b{color:var(--accent);display:block}.ag-go a span{font-size:14px;color:var(--mute)}
+.ag-key{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px;margin-top:20px}
+.ag-key summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}
+.ag-key ol{padding-left:1.3em}.ag-key li{margin:.3em 0}
+.ag-on{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--good-bg);color:var(--good)}.ag-off{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--warn-bg);color:var(--warn)}
 </style>
 </head>
 <body>
@@ -284,6 +310,7 @@ table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:v
       <a href="#tickets">Tickets<span>Seat map and ticket pricing</span></a>
       <a href="#media">TV &amp; media<span>Local TV, streaming, national deals</span></a>
     </div></div>
+    <a href="#agent" class="agentnav">Agent</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -3941,9 +3968,225 @@ function tsDraw(st){
   main.querySelectorAll('[data-tst]').forEach(b=>b.onclick=()=>tsTrade(b.dataset.tst));
 }
 
+/* ---------- Agent tab (#agent) ----------
+   An AI search box. With a Claude API key (pasted once, kept only in this browser's storage) it answers anything:
+   how to use GM Desk (with links to the right tab), questions about players (it looks things up live in MLB's Stats API
+   and the real contracts in contracts.js, and searches the web for news), and general baseball / front office questions.
+   Without a key it still answers "where do I find X" from the tab guide below, explains stats from GLOSS and finds players.
+   To add a new tab to the guide: add one line to AG_TABS (key, name, menu, what it does, extra search words). */
+const AG_TABS=[
+  ['desk','GM terminal','top bar','Your club’s day at a glance: today’s or next game, upcoming deadlines, injury report (ESPN + MLB injured list), roster alerts (arbitration cases, walk-year players, option decisions, 40-man count), your club’s and the league’s moves, news, labor status and a notes box.','home dashboard overview news alerts notes today injuries deadlines'],
+  ['scores','Scores','Today','Today’s games with live linescores; pick any date.','games score live linescore results yesterday'],
+  ['standings','Standings','Today','Every division and the wild card race.','standings division wildcard wild card games back record playoff race'],
+  ['cal','Calendar','Today','The front office year: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, the trade deadline, the postseason. Each date links its source. "Add to my calendar" downloads an .ics file.','calendar dates deadline schedule when lockout cba labor spring training opening day trade deadline ics'],
+  ['summary','Team summary','Team','Your club’s overall status and what it does well and badly (e.g. not hitting lefties), 16 areas ranked 1-30, with buttons that open Player finder or Trade finder for each need.','summary strengths weaknesses overview needs how good team rank'],
+  ['roster','Roster','Team','The active and 40-man roster for any club, with stats.','roster 40-man active players lineup who is on'],
+  ['payroll','Payroll','Team','Every club’s payroll from real contracts (Spotrac): by position, vs league averages, cost per WAR, luxury tax line, money committed each future year, and what-if overrides of any salary.','payroll salary salaries money luxury tax cbt budget commitments contracts spending'],
+  ['farm','Farm system','Team','Minor league affiliates: standings and playoffs, top 30 prospects with estimated 20-80 grades, a comparison of all 30 farm systems, and rosters by level.','farm minors minor league affiliates prospects aaa aa triple-a double-a pipeline system'],
+  ['draft','Draft Room','Team','The amateur draft (every pick since 2010 with slot value and bonus), estimated draft order with lottery odds, Rule 5 Draft (who is eligible), international signings and bonus pools, and the 2027 draft board.','draft picks lottery rule 5 international signing bonus pool slot amateur'],
+  ['staff','Staff','Team','Who runs each club: owner, baseball ops head, GM, manager, front office by area, every coach, medical staff and farm managers. "Compare all 30 clubs" lists every club’s leaders.','staff gm general manager manager coaches front office owner president scouting director'],
+  ['leaders','Advanced stats','Players','Every hitter and pitcher ranked with percentile shading: WAR, wRC+, FIP, expected stats and more. Click a column to sort; the (i) icons explain each stat.','advanced stats leaders war wrc+ fip xwoba sabermetrics leaderboard best hitters pitchers ranking statcast'],
+  ['scout','Scouting','Players','Search any player (majors or minors) for a report with estimated 20-80 grades, and keep your own notes.','scouting report grades 20-80 notes search player tools'],
+  ['tags','Player finder','Players','Search every player by strengths (e.g. "bench bat who hits lefties", "ground-ball reliever"), role, position, handedness, club and salary; can build a trade offer.','player finder search strengths tags hits lefties platoon bench bat reliever fielder speed power find a player'],
+  ['top100','Top 100 prospects','Players','The best 100 prospects in baseball by GM Desk’s prospect score, with estimated grades, role, strengths and concerns.','top 100 prospects best prospects rankings pipeline'],
+  ['top100i','Top 100 international','Players','The best prospects born outside the U.S., Canada and Puerto Rico.','international prospects foreign latin dominican venezuela japan'],
+  ['inj','Injuries','Players','Every injured list stint since 2024 for your 40-man or this winter’s free agents, who is on the IL now, the latest IL moves, and each player’s estimated chance of an IL stint next season.','injuries injury injured list il hurt health medical risk'],
+  ['trade','Trade finder','Market','Type a plain-English search (e.g. "LF who hits .250+ with 20+ HR under 28") for trade targets and free agents; it also spots team needs, builds offers from your farm, and shows payroll impact.','trade trades target offer deal acquire swap needs package'],
+  ['fa','Free agency','Market','Upcoming free agents for this and the next three offseasons (real contracts), ranked by projected WAR, with estimated price and years, fits for your club and an "Add to my payroll" preview.','free agency free agents fa sign signing market available unsigned offseason'],
+  ['moves','Transactions','Market','The latest league moves: signings, trades, call-ups, injured list moves.','transactions moves signings trades call-ups dfa waivers released'],
+  ['media','TV & media','Business','Each club\u2019s local TV deal, its share of national TV and streaming money, and viewership (estimates); feeds the Economics and Finances tabs.','tv television media broadcast streaming rights local tv rsn viewership ratings deal'],
+  ['fin','Finances','Business','Each club’s estimated income statement, balance sheet, cash flow, debt and franchise value (built on Forbes 2026 valuations).','finances revenue profit income value valuation debt forbes worth money owner'],
+  ['econ','Economics','Business','Ticket, beer, hot dog, parking and jersey prices with sliders, the most profitable ticket price, revenue and costs (revenue sharing and luxury tax), and a league comparison.','economics ticket prices concessions beer revenue sharing attendance profit pricing'],
+  ['tickets','Tickets','Business','A simple map of each ballpark by section; change a section’s price to see estimated fans, money and the best price.','tickets seats seating ballpark stadium section price map'],
+  ['agent','Agent','top bar','This page: ask anything about GM Desk, players or baseball.','agent help ai ask question assistant'],
+];
+const AG_KEY='gm.aikey', AG_MODEL='claude-opus-5-5', AG_SDK='https://esm.sh/@anthropic-ai/sdk@1.20.0';
+const AG={log:[],msgs:[],busy:false,mod:null,stream:null};
+const AG_STOP=new Set('a an the and or of to in on for is are was were be it its i me my we our you your he she him his her they them do does did can could would should will how what where which who whom why when find show see get look tell about with from at by as this that these those there any some all much many most more best good please want need know give list top'.split(' '));
+const agWords=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9%+\- ]/g,' ').split(/\s+/).filter(Boolean);
+const agStem=w=>w.length>4?w.replace(/(ing|es|s)$/,''):w;
+/* "where do I find X": score every tab against the question */
+function agTabMatch(q){
+  const ws=agWords(q).filter(w=>!AG_STOP.has(w)).map(agStem);if(!ws.length)return[];
+  return AG_TABS.filter(t=>t[0]!=='agent').map(t=>{const name=agWords(t[1]).map(agStem),kw=agWords(t[4]).map(agStem),desc=agWords(t[3]).map(agStem);
+    let s=0;ws.forEach(w=>{if(name.includes(w))s+=3;else if(kw.includes(w))s+=2;else if(desc.includes(w))s+=.5});
+    const ql=' '+agWords(q).join(' ')+' ';
+    if(ql.includes(' '+t[1].toLowerCase()+' '))s+=3;return{t,s}}).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s).slice(0,4).map(x=>x.t);
+}
+/* stats named in the question, explained from the shared glossary */
+function agGloss(q){const up=' '+String(q).toUpperCase().replace(/[?,.!]/g,' ')+' ';
+  return Object.keys(GLOSS).filter(k=>up.includes(' '+k.toUpperCase()+' ')||up.includes(' '+GLOSS[k].n.toUpperCase()+' ')).slice(0,3).map(k=>[k,GLOSS[k]])}
+/* tiny Markdown reader for answers: paragraphs, lists, headings, tables, bold, italics, code and safe links */
+function agInline(s){
+  return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g,'$1<i>$2</i>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,(m,t,u)=>{
+      const pid=u.match(/^#player-(\d+)$/);if(pid)return `<button type="button" class="pl" data-pid="${pid[1]}">${t}</button>`;
+      if(/^#[a-z0-9]+$/.test(u)&&(VIEWS[u.slice(1)]))return `<a href="${u}">${t}</a>`;
+      if(/^https:\/\//.test(u))return `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+      return t})}
+function agMd(src){
+  const out=[],lines=String(src).replace(/\r/g,'').split('\n');let i=0;
+  while(i<lines.length){const l=lines[i];
+    if(/^```/.test(l)){const b=[];i++;while(i<lines.length&&!/^```/.test(lines[i]))b.push(lines[i++]);i++;out.push(`<pre><code>${esc(b.join('\n'))}</code></pre>`);continue}
+    if(!l.trim()){i++;continue}
+    const h=l.match(/^#{1,6}\s+(.*)/);if(h){out.push(`<h4>${agInline(h[1])}</h4>`);i++;continue}
+    if(/^\s*\|.*\|\s*$/.test(l)){const rows=[];while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i]))rows.push(lines[i++]);
+      const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());const body=rows.filter(r=>!/^\s*\|[\s:|-]+\|\s*$/.test(r));
+      out.push(`<div class="scroll"><table><thead><tr>${cells(body[0]).map(c=>`<th>${agInline(c)}</th>`).join('')}</tr></thead><tbody>${body.slice(1).map(r=>`<tr>${cells(r).map(c=>`<td>${agInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);continue}
+    if(/^\s*([-*•]|\d+[.)])\s+/.test(l)){const ord=/^\s*\d/.test(l),it=[];
+      while(i<lines.length&&/^\s*([-*•]|\d+[.)])\s+/.test(lines[i]))it.push(lines[i++].replace(/^\s*([-*•]|\d+[.)])\s+/,''));
+      out.push(`<${ord?'ol':'ul'}>${it.map(x=>`<li>${agInline(x)}</li>`).join('')}</${ord?'ol':'ul'}>`);continue}
+    const p=[];while(i<lines.length&&lines[i].trim()&&!/^(#{1,6}\s|```|\s*\||\s*([-*•]|\d+[.)])\s+)/.test(lines[i]))p.push(lines[i++]);
+    out.push(`<p>${agInline(p.join('\n')).replace(/\n/g,'<br>')}</p>`)}
+  return out.join('')}
+/* ----- tools the AI can use (they run here in the browser) ----- */
+const agTrim=(s,n=24000)=>s.length>n?s.slice(0,n)+`\n[cut off: ${s.length-n} more characters. Ask for less, e.g. add &fields=... or fewer seasons]`:s;
+async function agTool(name,input){
+  if(name==='mlb_api'){
+    const p=typeof input?.path==='string'?input.path.trim():'';
+    if(!p.startsWith('/')||p.includes('..')||/^\/\//.test(p))return{err:'path must start with / and be a Stats API path like /people/660271'};
+    const r=await fetch(API+p);const t=await r.text();
+    return{txt:r.ok?agTrim(t):`MLB Stats API returned ${r.status}: ${t.slice(0,300)}`,err:!r.ok}}
+  if(name==='contract'){
+    const q=typeof input?.player==='string'?input.player.trim():'';if(!q)return{err:'give a player name or MLB id'};
+    await window.GM_CT_READY;const C=window.GM_CONTRACTS;if(!C)return{err:'the contracts file did not load'};
+    const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,'');
+    const hits=/^\d+$/.test(q)?(C.p[q]?[[q,C.p[q]]]:[]):Object.entries(C.p).filter(([,v])=>norm(v.n).includes(norm(q))).slice(0,5);
+    if(!hits.length)return{txt:`No contract on file for "${q}" (contracts.js covers players on 40-man rosters as of ${C.asOf}). Free agents who have not signed are not in it.`};
+    return{txt:JSON.stringify({asOf:C.asOf,source:C.source,players:hits.map(([id,v])=>({mlbId:+id,team:teams[v.t]?.name||v.t,...v}))})}}
+  return{err:'unknown tool'}}
+const AG_TOOLS=[
+  {name:'mlb_api',eager_input_streaming:true,
+   description:'GET any path on MLB’s official Stats API (https://statsapi.mlb.com/api/v1) and return the JSON. Use it for live and historical stats, rosters, standings, schedules and scores, transactions, injuries (IL moves are transactions), draft picks, prospects’ minor league stats, coaches and team info. Add &fields=... to trim big replies. Useful paths: /people/search?names=Juan%20Soto&sportIds=1,11,12,13,14,16&hydrate=currentTeam (find a player id); /people/{id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=[yearByYear]); /people/{id}/stats?stats=season,sabermetrics&group=hitting&season=2026 (WAR, wRC+, FIP via sabermetrics); /people/{id}/stats?stats=statSplits&sitCodes=vl,vr&group=hitting&season=2026; /teams/{teamId}/roster?rosterType=40Man&hydrate=person; /standings?leagueId=103,104&season=2026; /schedule?sportId=1&date=2026-07-04&hydrate=linescore; /transactions?teamId={teamId}&startDate=2026-11-01&endDate=2026-12-11; /stats?stats=season&group=hitting&season=2026&sportId=1&playerPool=qualified&sortStat=homeRuns&limit=10; /draft/2026?limit=40; /teams/{teamId}/coaches.',
+   input_schema:{type:'object',properties:{path:{type:'string',description:'Path after /api/v1, starting with /, including the query string.'}},required:['path'],additionalProperties:false}},
+  {name:'contract',eager_input_streaming:true,
+   description:'Look up real MLB contracts from GM Desk’s contracts file (Spotrac, every player on a 40-man roster). Search by player name (or part of it) or MLB player id. Fields: n name; t team; k = con (signed contract) | arb (arbitration) | pre (pre-arbitration, about the league minimum); fa = year he reaches free agency; y = {season: [salary paid that season in $M, luxury-tax figure in $M, flag]} where flag "" signed, "h" paid under his previous deal, "p" player option, "o" season after an opt-out, "c" club option, "m" mutual option, "v" vesting option, "e" projected arbitration salary, "a" arbitration year amount not set, "r" pre-arbitration; c = {yrs, val total $M, aav, from, to, type, sb signing bonus}; sm summary; nt notes.',
+   input_schema:{type:'object',properties:{player:{type:'string',description:'Player name, e.g. "Tarik Skubal", or MLB id.'}},required:['player'],additionalProperties:false}},
+  {type:'web_search_20260318',name:'web_search',max_uses:4},
+];
+function agSystem(){
+  const guide=AG_TABS.map(t=>`- [${t[1]}](#${t[0]}) (${t[2]==='top bar'?'top bar':t[2]+' menu'}): ${t[3]}`).join('\n');
+  const clubs=Object.values(teams).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`${t.name} = ${t.id}`).join('; ');
+  const fixed=`You are the Agent inside GM Desk, a free web app for following Major League Baseball like a general manager. People type questions into the Agent tab. You answer three kinds of questions:
+1. How to use GM Desk: say which tab has it and how to use it, always with a link to that tab.
+2. Questions about players, teams, contracts, stats, prospects, injuries, trades and free agency: look the facts up with your tools instead of relying on memory. Use mlb_api for stats, rosters, standings and transactions, contract for salaries and contract years, and web_search for news, rumors, signings or anything recent the other two don't cover.
+3. General baseball and front office questions (rules, the CBA, strategy, history, what a stat means): answer from knowledge, and use web_search when the answer could have changed recently.
+
+How to write:
+- The reader is a baseball fan, not a programmer. Plain, friendly language, full sentences. Lead with the answer. Keep it short (usually under 150 words) unless they ask for detail; use a short list or small table only when it really helps.
+- Link GM Desk tabs as Markdown links to their hash, e.g. [Trade finder](#trade). Link a player as [Juan Soto](#player-665742) using his MLB id whenever you know it; that opens his GM Desk player card (contract, strengths, injury risk, scouting grades). Link outside sources with full https URLs.
+- Give real numbers with the season they are from. Never make up a stat, salary or transaction; if you could not find it, say so. Say "estimate" for GM Desk's estimates (scouting grades, injury chances, prospect scores, team finances).
+- Do not mention API endpoints, JSON or tool names to the reader.
+
+Facts about GM Desk's data: live data comes from MLB's official Stats API. Contracts are real (Spotrac, in contracts.js). Scouting grades, prospect rankings, injury chances, Economics and Finances money figures are GM Desk estimates. Prospect rankings are GM Desk's own, not MLB Pipeline's.
+
+GM Desk tabs (the nav bar has a GM terminal link, menus Today, Team, Players, Market and Business, and Agent on the right; the Club and Season pickers at top right change what every tab shows; clicking any player name anywhere opens his player card):
+${guide}
+
+MLB team ids: ${clubs}.`;
+  const tm=teams[teamId];
+  const now=`Today is ${today.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}. The latest completed MLB season is ${curSeason}. The reader's selected club in GM Desk is ${tm?.name||'unknown'} (team id ${teamId}) and selected season ${season}; "my team" or "we" means that club.`;
+  return[{type:'text',text:fixed,cache_control:{type:'ephemeral'}},{type:'text',text:now}]}
+/* rough price in US$ for one question (Claude Opus 5.5: $4 in / $20 out per million tokens, cache writes $5, cache reads $0.20, web searches 1 cent) */
+const agCost=u=>((u.in||0)*4+(u.cw||0)*5+(u.cr||0)*.2+(u.out||0)*20)/1e6+(u.ws||0)*.01;
+async function agAskAI(entry,render){
+  const start=AG.msgs.length;AG.msgs.push({role:'user',content:entry.q});
+  const u={in:0,cw:0,cr:0,out:0,ws:0};
+  try{
+    entry.status='Starting the Agent…';render();
+    if(!AG.mod)AG.mod=await import(AG_SDK);
+    const client=new AG.mod.default({apiKey:store.get(AG_KEY),dangerouslyAllowBrowser:true});
+    for(let turn=0;turn<12;turn++){
+      entry.status='Thinking…';render();
+      const stream=AG.stream=client.beta.messages.stream({model:AG_MODEL,max_tokens:16000,output_config:{effort:'medium'},
+        betas:['server-side-fallback-2026-07-01'],fallbacks:'default',system:agSystem(),tools:AG_TOOLS,messages:AG.msgs});
+      stream.on('streamEvent',ev=>{
+        if(ev.type==='content_block_start'){const b=ev.content_block;
+          if(b.type==='server_tool_use'){entry.status='Searching the web…';render()}
+          else if(b.type==='tool_use'){entry.status=b.name==='contract'?'Checking contracts…':'Looking it up in MLB data…';render()}
+          else if(b.type==='thinking'){entry.status='Thinking…';render()}
+          else if(b.type==='text'&&entry.text&&!/\n\s*$/.test(entry.text))entry.text+='\n\n'}});
+      stream.on('text',d=>{entry.text+=d;entry.status='';render()});
+      const msg=await stream.finalMessage();AG.stream=null;
+      const us=msg.usage||{};u.in+=us.input_tokens||0;u.cw+=us.cache_creation_input_tokens||0;u.cr+=us.cache_read_input_tokens||0;u.out+=us.output_tokens||0;u.ws+=us.server_tool_use?.web_search_requests||0;
+      entry.cost=agCost(u);
+      AG.msgs.push({role:'assistant',content:msg.content});
+      if(msg.stop_reason==='refusal'){entry.text+=(entry.text?'\n\n':'')+'_The Agent declined to answer that one. Try asking it a different way._';break}
+      if(msg.stop_reason==='pause_turn')continue;
+      if(msg.stop_reason!=='tool_use')break;
+      const calls=msg.content.filter(b=>b.type==='tool_use');
+      const results=await Promise.all(calls.map(async b=>{
+        let r;try{r=await agTool(b.name,b.input)}catch(e){r={err:'failed: '+e.message}}
+        return{type:'tool_result',tool_use_id:b.id,content:r.txt||r.err||'',...(r.err===true||(r.err&&!r.txt)?{is_error:true}:{})}}));
+      AG.msgs.push({role:'user',content:results});
+    }
+    if(!entry.text.trim())entry.text='_No answer came back. Try asking again._';
+  }catch(e){
+    AG.msgs.length=start;AG.stream=null;const M=AG.mod||{};
+    entry.err=M.APIUserAbortError&&e instanceof M.APIUserAbortError?'Stopped.'
+      :M.AuthenticationError&&e instanceof M.AuthenticationError?'That API key didn’t work. Check it under “Agent key” below (it should start with sk-ant-), or make a new one.'
+      :M.PermissionDeniedError&&e instanceof M.PermissionDeniedError?'Your Claude account doesn’t allow this request. Check the key’s workspace in the Claude Console.'
+      :/credit balance/i.test(e.message||'')?'Your Claude API account is out of credit. Add some under Billing in the Claude Console (link below).'
+      :M.RateLimitError&&e instanceof M.RateLimitError?'Too many questions at once for your API account. Wait a minute and ask again.'
+      :M.APIConnectionError&&e instanceof M.APIConnectionError?'Couldn’t reach Claude. Check your internet connection and try again.'
+      :!AG.mod?'Couldn’t load the Agent (it loads from esm.sh). Check your internet connection or ad blocker and try again.'
+      :'Something went wrong: '+(e.message||e);
+  }
+  entry.status='';entry.done=true;render();
+}
+/* answers without a key: matching tabs, stat meanings and players by name */
+async function agAskLocal(entry,render){
+  const q=entry.q,tabs=agTabMatch(q),gl=agGloss(q);let html='';
+  if(tabs.length)html+=`<p><b>Where to find it</b></p><div class="ag-go">${tabs.map(t=>`<a href="#${t[0]}"><b>${esc(t[1])}</b><span>${esc(t[2]==='top bar'?'Top bar':t[2]+' menu')} · ${esc(t[3])}</span></a>`).join('')}</div>`;
+  if(gl.length){const hp=v=>v==null?'':typeof v==='string'?v:`Hitters: ${v.h} Pitchers: ${v.p}`;html+=gl.map(([k,g])=>`<p><b>${esc(k)}: ${esc(g.n||k)}.</b> ${esc(hp(g.d))} <span class="note">${esc(hp(g.g))}</span></p>`).join('')}
+  const nameQ=agWords(q).filter(w=>!AG_STOP.has(w)&&!/^\d/.test(w)&&!AG_TABS.some(t=>agWords(t[4]+' '+t[1]).includes(w))).join(' ');
+  if(nameQ.length>=3&&nameQ.split(' ').length<=3){try{
+    const r=await get(`/people/search?names=${encodeURIComponent(nameQ)}&sportIds=1,11,12,13,14,16&hydrate=currentTeam`);const ppl=(r.people||[]).slice(0,6);
+    if(ppl.length)html+=`<p><b>Players</b></p><div class="res">${ppl.map(p=>`<button data-pid="${esc(p.id)}"><b>${esc(p.fullName)}</b> <span class="note">· ${esc(p.primaryPosition?.abbreviation||'')} · ${esc(p.currentAge?'age '+p.currentAge:'')} · ${esc(p.currentTeam?.name||'no current club')}</span></button>`).join('')}</div>`}catch(e){}}
+  entry.html=(html||'<p>I couldn’t match that to a tab, stat or player.</p>')+`<p class="note">Without a key the Agent can only point you to tabs, explain stats and find players. To ask it anything (stats, contracts, comparisons, news, rules), add a Claude key below.</p>`;
+  entry.done=true;render();
+}
+async function viewAgent(){
+  const hasKey=()=>!!store.get(AG_KEY);
+  const ex=['Where do I see my team’s payroll?','How many years are left on Juan Soto’s contract?','Find me a bench bat who hits lefties','What does wRC+ mean?','Who were the best relievers in 2026?','Explain how arbitration works'];
+  main.innerHTML=`<div class="head"><div><h2>Agent</h2><div class="note">Ask anything about GM Desk, any player or club, or baseball and front office questions. It looks things up live and links you to the right tab.</div></div>
+    <div class="ctl"><button id="agnew" type="button">New conversation</button></div></div>
+  <div class="ag-ask"><textarea id="agq" rows="2" placeholder="Ask a question, e.g. who has the best farm system in the NL Central?" aria-label="Your question"></textarea><button class="go" id="aggo" type="button">Ask</button></div>
+  <div class="aiex" id="agex"><span class="note">Try:</span> ${ex.map(x=>`<button type="button" class="chip">${esc(x)}</button>`).join('')}</div>
+  <div class="ag-thread" id="agthread" aria-live="polite"></div>
+  <details class="ag-key" id="agkey"${hasKey()?'':' open'}><summary>Agent key <span id="agks"></span></summary><div id="agkb"></div></details>`;
+  const th=$('#agthread'),q=$('#agq'),go=$('#aggo');
+  const one=e=>`<div class="ag-q">${esc(e.q)}</div><div class="ag-a">${e.html||(e.text?agMd(e.text):'')}${e.status?`<div class="ag-st"><span class="spin"></span>${esc(e.status)}</div>`:''}${e.err?`<p class="ag-err">${esc(e.err)}</p>`:''}${e.done&&e.cost?`<div class="ag-foot">Cost of this answer: about ${e.cost<.01?'under 1¢':Math.round(e.cost*100)+'¢'} on your Claude account</div>`:''}</div>`;
+  let raf=0;const render=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!document.body.contains(th))return;
+    th.innerHTML=AG.log.map(one).join('');go.textContent=AG.busy?'Stop':'Ask';$('#agex').hidden=AG.log.length>0})};
+  const keyUI=()=>{
+    $('#agks').innerHTML=hasKey()?'<span class="ag-on">On</span>':'<span class="ag-off">Not set up</span>';
+    $('#agkb').innerHTML=hasKey()?`<p>Your key is saved in this browser only. Questions go straight from this page to Claude and are billed to your Claude account (usually a few cents each).</p><div class="filters"><button id="agkdel" type="button">Remove my key</button></div>`
+     :`<p>The Agent uses Claude, Anthropic’s AI. To turn on full answers, paste your own Claude API key once. It is saved only in this browser on this computer, never in GM Desk’s code or on GitHub.</p>
+      <ol><li>Go to the <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Claude Console</a> and sign up or sign in (this is separate from a claude.ai subscription).</li>
+      <li>Under <b>Billing</b>, add a little credit (for example $5) and, if you like, set a monthly spend limit.</li>
+      <li>Under <b>API keys</b>, click <b>Create key</b>, copy it (it starts with sk-ant-) and paste it here.</li></ol>
+      <div class="filters"><label style="flex:1">Claude API key<input id="agkin" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" style="width:100%"></label><button class="go" id="agksave" type="button">Save key</button></div><p class="note" id="agkmsg">Anyone who uses this browser could ask questions on your key, so only save it on your own computer.</p>`;
+    const del=$('#agkdel');if(del)del.onclick=()=>{try{localStorage.removeItem(AG_KEY)}catch(e){}keyUI()};
+    const sv=$('#agksave');if(sv)sv.onclick=()=>{const v=$('#agkin').value.trim();
+      if(!/^sk-ant-[\w-]{20,}$/.test(v)){$('#agkmsg').textContent='That doesn’t look like a Claude API key. It should start with sk-ant-.';return}
+      store.set(AG_KEY,v);keyUI();$('#agkey').open=false;q.focus()};
+  };
+  const ask=async text=>{
+    text=String(text||'').trim();if(!text||AG.busy)return;q.value='';
+    const entry={q:text,text:'',status:'',done:false};AG.log.push(entry);AG.busy=true;render();
+    try{if(hasKey())await agAskAI(entry,render);else await agAskLocal(entry,render)}
+    finally{AG.busy=false;render()}};
+  go.onclick=()=>{if(AG.busy){AG.stream?.abort();return}ask(q.value)};
+  q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();go.click()}};
+  $('#agex').onclick=e=>{const b=e.target.closest('button');if(b)ask(b.textContent)};
+  $('#agnew').onclick=()=>{if(AG.busy)AG.stream?.abort();AG.log=[];AG.msgs=[];render();q.focus()};
+  keyUI();render();q.focus();
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl')};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
