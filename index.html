@@ -518,7 +518,7 @@ $('#dx').onclick=()=>$('#dlg').close();
    beer from The Big Lead 2026 ballpark beer survey; hot dogs from USA Today's 2023 survey; parking, payroll, TV and sponsorship are rough estimates. */
 const ECO={108:[32,4.62,7,20,200,110,60],109:[25.15,5.13,6.99,25,185,30,45],110:[33,11.29,8.25,25,165,55,50],111:[43.55,10.79,6.25,34,200,95,90],112:[55.1,10.78,6.5,40,195,75,100],113:[25.58,7.7,6.29,20,115,35,40],114:[28,5.14,4.5,20,100,25,40],115:[30,3.08,6.99,20,120,25,40],116:[30,5.44,6.29,20,140,40,45],117:[64.29,7.71,7.39,25,225,65,70],118:[29,5.14,6.95,20,130,30,40],119:[54.24,7.19,6.99,35,320,200,130],120:[46.02,15.4,7.49,30,110,45,50],121:[45,7.71,7,35,320,110,90],133:[40,7.19,7.79,25,85,15,30],134:[26.93,9.16,4.85,20,90,30,35],135:[42,5.14,7.75,25,210,30,60],136:[38,5.14,4,25,160,50,55],137:[44,9.25,7.75,35,190,60,85],138:[36,5.39,7.75,25,165,55,55],139:[35,5.14,5.5,20,90,30,30],140:[37,8.22,6.99,25,210,60,65],141:[40,4.56,4.65,25,250,70,60],142:[34,5.13,3.99,25,135,25,45],143:[42,7.9,4.63,25,285,75,75],144:[38,5.13,3.99,25,215,85,80],145:[25.58,10.79,5.49,25,75,40,35],146:[23.61,5.14,3,20,70,20,30],147:[67.75,6.17,5.99,35,290,150,140],158:[29,8.72,4,20,125,30,45]};
 /* how much of each dollar the club keeps, and what a typical fan buys at the base price */
-const KEEP={tix:1,food:.45,merch:.35,jersey:.3,park:1},PERFAN={beer:.6,dog:.35,car:.33,jersey:.015},NATIONAL=140e6,OTHERCOST=130e6;
+const KEEP={tix:1,food:.45,merch:.35,jersey:.3,park:1},PERFAN={beer:.6,dog:.35,car:.33,jersey:.015},NATIONAL=140e6,OTHERCOST=170e6;
 const SENS={low:[.35,.45,'Loyal fans: price changes barely move attendance'],normal:[.6,.7,'Typical: a 10% price rise loses about 6% of walk-up demand'],high:[.9,1,'Price-sensitive market: fans leave quickly when prices rise']};
 const TAXLINE={2021:210,2022:230,2023:233,2024:237,2025:241,2026:244};
 const ECOST=JSON.parse(store.get('econ')||'{}');
@@ -538,9 +538,9 @@ async function econData(){
 /* default inputs for a club */
 function econBase(id,D){
   const e=ECO[id]||[35,7,6,25,150,40,50],d=D[id]||{};
-  const cap=d.cap||40000,games=d.games||81,avg=d.avg||Math.round(cap*.7);
+  const games=d.games||81,avg=d.avg||Math.round((d.cap||40000)*.7),cap=Math.max(d.cap||40000,avg);
   const wins=d.played>=100?d.wins:81;
-  return{tix:e[0],beer:e[1],dog:e[2],park:e[3],food:14,merch:6,jersey:175,pay:e[4],tv:e[5],spon:e[6],wins,post:0,sens:'normal',taxrep:1,cost:OTHERCOST/1e6,
+  return{tix:e[0],beer:e[1],dog:e[2],park:e[3],food:16,merch:6,jersey:175,pay:e[4],tv:e[5],spon:e[6],wins,post:0,sens:'normal',taxrep:1,cost:OTHERCOST/1e6,
     _cap:cap,_games:games,_avg:avg,_wins:wins};
 }
 /* the model: returns everything the page shows for one set of inputs */
@@ -572,10 +572,10 @@ function econFull(id,x,D,bases){
   const netLocal=v=>v*.75;
   let pool=0;for(const k in bases){const mm=+k===id?m:econModel(bases[k],bases[k]);pool+=.48*netLocal(mm.local)}
   const payIn=.48*netLocal(m.local),share=pool/Object.keys(bases).length;
-  const rev=m.local+NATIONAL+share-payIn;
+  const net=share-payIn,rev=m.local+NATIONAL+Math.max(net,0);
   const lt=luxTax(x.pay,season,x.taxrep);
-  const cost=x.pay*1e6+lt.tax+x.cost*1e6;
-  return{...m,payIn,share,rev,lt,cost,profit:rev-cost};
+  const cost=x.pay*1e6+lt.tax+x.cost*1e6+Math.max(-net,0);
+  return{...m,payIn,share,net,rev,lt,cost,profit:rev-cost};
 }
 const $M=v=>(v<0?'−':'')+'$'+Math.abs(v/1e6).toFixed(Math.abs(v)<1e7?1:0)+'M';
 const $D=v=>'$'+(+v).toFixed(2);
@@ -642,15 +642,15 @@ async function viewEcon(){
       +tile('Spent per fan inside the park',$D(x.tix+r.foodSpend+x.merch+r.jerseysSold/Math.max(r.fans,1)*x.jersey),'','ticket, food, souvenirs');
     // money in / out bars
     const bars=(rows,max)=>rows.map(([l,v,n])=>`<div class="eb"><span>${esc(l)}${n?`<small class="note"> ${esc(n)}</small>`:''}</span><span class="bar"><i style="width:${Math.max(0,v)/max*100}%"></i></span><b>${$M(v)}</b></div>`).join('');
-    const ins=[['Tickets',r.keep.tix,''],['Food & drinks',r.keep.food,'club’s share'],['Parking',r.keep.park,''],['Merch & jerseys',r.keep.merch,'club’s share'],['Local TV',r.tv,''],['Sponsors & other local',r.spon,''],['National TV & MLB central',NATIONAL,''],['Playoff games',r.post,''],['Revenue sharing (net)',r.share-r.payIn,r.share>=r.payIn?'you receive':'you pay in']];
+    const ins=[['Tickets',r.keep.tix,''],['Food & drinks',r.keep.food,'club’s share'],['Parking',r.keep.park,''],['Merch & jerseys',r.keep.merch,'club’s share'],['Local TV',r.tv,''],['Sponsors & other local',r.spon,''],['National TV & MLB central',NATIONAL,''],['Playoff games',r.post,''],['Revenue sharing',Math.max(r.net,0),'what you get back, after paying in']];
     const mx=Math.max(...ins.map(i=>Math.abs(i[1])),x.pay*1e6);
-    $('#ein').innerHTML=bars(ins.filter(i=>i[1]!==0||i[0]!=='Playoff games').map(i=>i[0].startsWith('Revenue')?[i[0],Math.abs(i[1]),i[2]+(i[1]<0?' (shown as a cost)':'')]:i),mx)
+    $('#ein').innerHTML=bars(ins.filter(i=>i[1]>0),mx)
       +`<p class="note">Jerseys sold: about ${Math.round(r.jerseysSold).toLocaleString()} · Beers per fan: ${r.beers.toFixed(2)} · Hot dogs per fan: ${r.dogs.toFixed(2)}</p>`;
     const outs=[['Payroll',x.pay*1e6,''],['Luxury tax',r.lt.tax,r.lt.tax?`over the $${r.lt.line}M line by $${Math.round(x.pay-r.lt.line)}M`:`under the $${r.lt.line}M line`],['Other operating costs',x.cost*1e6,'']];
-    if(r.share<r.payIn)outs.push(['Revenue sharing (net)',r.payIn-r.share,'']);
+    if(r.net<0)outs.push(['Revenue sharing',-r.net,'paid in beyond what you get back']);
     $('#eout').innerHTML=bars(outs,mx);
     // the payroll room line
-    const room=r.rev-x.cost*1e6-r.lt.tax-x.pay*1e6;
+    const room=r.profit;
     $('#eout').innerHTML+=`<p class="note">${room>=0?`At these numbers you could add about <b>${$M(room)}</b> of payroll and still break even.`:`At these numbers you lose about <b>${$M(-room)}</b>. Cut payroll or raise revenue to break even.`}</p>`;
     const fam=4*x.tix+4*x.dog+2*x.beer+x.park,fam0=4*b.tix+4*b.dog+2*b.beer+b.park;
     $('#efam').innerHTML=`<div class="ovr"><div class="big">${$D(fam)}</div><div>4 tickets, 4 hot dogs, 2 beers and parking${fam!==fam0?`<br><span class="note">Was ${$D(fam0)} (${sgn(fam-fam0)}${$D(Math.abs(fam-fam0))})</span>`:''}</div></div>`;
