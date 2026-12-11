@@ -83,8 +83,7 @@ window.GM_STAFF={asOf:'2026-12-11',clubs:{
  ["Stephen Osterer","VP, Player Development / Farm Director"],["Alex Eckelman","SVP, Hitting"],["Ben Johnson","Director, Pitching Development"],
  ["Lonnie Soloff","SVP, Medical Services"],["Jeff Desjardins","Head Athletic Trainer"],["Neal Huntington","Special Assistant to the President / GM"]]},
 136:{src:'news',url:'https://www.mlb.com/mariners/news/jason-kanzler-mariners-manager',people:[
- ["John Stanton","Chairman & Managing Partner"],["Kevin Martinez","President of Business Operations"],["Jerry Dipoto","President of Baseball Operations","Entering 12th season (since Sept 2015)"],["Justin Hollander","General Manager"]],
- alert:'New manager Jason Kanzler hired Nov 2026 (replaced Dan Wilson).'},
+ ["John Stanton","Chairman & Managing Partner"],["Kevin Martinez","President of Business Operations"],["Jerry Dipoto","President of Baseball Operations","Entering 12th season (since Sept 2015)"],["Justin Hollander","General Manager"]]},
 146:{src:'directory',url:'https://www.mlb.com/marlins/team/front-office',people:[
  ["Bruce Sherman","Chairman, Principal Owner & Control Person"],["Peter Bendix","President of Baseball Operations"],["Gabe Kapler","General Manager","Former Phillies and Giants manager"],
  ["Brian Chattin","Assistant General Manager"],["Sam Mondry-Cohen","VP, Player Personnel"],["Christian Lowe","VP, Analytics & Strategy"],["Frankie Piliere","VP, Amateur Forecasting & Player Evaluation"],

@@ -9,6 +9,7 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Scores**: today's games with linescores
 - **Standings**: every division
 - **Roster**: the 40-man roster for any team
+- **Staff**: who runs each club. Owner, head of baseball ops, GM and manager up top (manager's record with the club, playing career), the front office grouped by area (scouting, player development, analytics, health), every major-league coach with how long they've been with the club and their background, medical staff, and the manager and coaches at each farm affiliate. Coaches are live from MLB; front offices come from `staff.js`. A "Compare all 30 clubs" view lists every club's leaders and flags new managers
 - **Payroll**: every club's payroll from real contracts (Spotrac), grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. a chart of money committed each year until the last contract ends (with option years shown separately), and a year-by-year table. Nothing needs typing in, but you can override any salary or end year for a what-if
 - **Farm system**: minor league affiliates and prospects
 - **Advanced stats**: sortable tables with percentile shading (WAR, wRC+, FIP, expected stats)
@@ -36,6 +37,7 @@ Scouting notes are saved in your own browser, so they are not shared between peo
 ## Files
 
 - `index.html`: the app
+- `staff.js`: each club's front office, copied from the club's directory on MLB.com (dated). Seven clubs don't publish one, so their entries come from club announcements and news and list fewer people. To refresh it, ask Claude to "refresh staff.js"
 - `contracts.js`: real contracts for every 40-man player (from Spotrac). Keep it next to `index.html`; if you open `index.html` on its own, it loads the copy from the live site instead. To refresh it, ask Claude to "update the contracts file"
 - `archive/v1.html`: the first prototype (scores, standings, rosters), kept for reference
 
