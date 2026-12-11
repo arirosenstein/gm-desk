@@ -2405,7 +2405,7 @@ const tagPA=c=>c.pa||c.bf||(c.ab+c.bb+c.hbp+c.sf);
 const tagReg=(x,n,prior,k)=>isNaN(x)||!n?prior:(x*n+prior*k)/(n+k);
 const tagSlash=c=>{const avg=c.ab?c.h/c.ab:0,obp=(c.ab+c.bb+c.hbp+c.sf)?(c.h+c.bb+c.hbp)/(c.ab+c.bb+c.hbp+c.sf):0,slg=c.ab?(c.h+c.d+2*c.t+3*c.hr)/c.ab:0;return `${fmt(avg,3)}/${fmt(obp,3)}/${fmt(slg,3)}`};
 const tagYrs=(ys)=>ys.length>1?`${Math.min(...ys)}–${String(Math.max(...ys)).slice(2)}`:String(ys[0]);
-const tagTop=p=>{const t=Math.max(1,Math.round(100*(1-p)));return `top ${t}%`};
+const tagTop=p=>{const t=Math.max(1,Math.ceil(100*(1-p)-1e-9));return `top ${t}%`};
 async function tagData(msg){
   const y0=season,key=y0;if(TAGD[key])return TAGD[key];
   if(msg)msg('Working out every player’s strengths from three seasons of stats (takes a few seconds the first time)…');
@@ -2413,10 +2413,10 @@ async function tagData(msg){
   const st=(t,g,y,sp=1,x='')=>ok(`/stats?stats=${t}&group=${g}&season=${y}&sportId=${sp}&playerPool=ALL&limit=10000${x}`).then(r=>r?.stats?.[0]?.splits||[]);
   const yrs=[y0,y0-1,y0-2];
   const reqs=yrs.map(y=>Promise.all([st('season','hitting',y),st('sabermetrics','hitting',y),st('expectedStatistics','hitting',y),st('statSplits','hitting',y,1,'&sitCodes=vl,vr'),
-    st('season','pitching',y),st('sabermetrics','pitching',y),st('expectedStatistics','pitching',y),st('statSplits','pitching',y,1,'&sitCodes=vl,vr'),st('season','fielding',y)]));
+    st('season','pitching',y),st('sabermetrics','pitching',y),st('expectedStatistics','pitching',y),st('statSplits','pitching',y,1,'&sitCodes=vl,vr'),(y<y0-1?Promise.resolve([]):st('season','fielding',y))]));
   const minReq=[11,12].map(sp=>Promise.all([st('season','hitting',y0,sp),st('statSplits','hitting',y0,sp,'&sitCodes=vl,vr'),st('season','pitching',y0,sp),st('statSplits','pitching',y0,sp,'&sitCodes=vl,vr'),
     ok(`/sports/${sp}/players?season=${y0}`).then(r=>r?.people||[])]));
-  const [Y,M,people,aff]=await Promise.all([Promise.all(reqs),Promise.all(minReq),ok(`/sports/1/players?season=${y0}`).then(r=>r?.people||[]),ok(`/teams?sportId=11,12&season=${y0}`).then(r=>r?.teams||[])]);
+  const [Y,M,people,aff]=await Promise.all([Promise.all(reqs),Promise.all(minReq),ok(`/sports/1/players?season=${y0}`).then(r=>r?.people||[]),ok(`/teams?sportIds=11,12,13,14,16&season=${y0}`).then(r=>r?.teams||[])]);
   const parent={};aff.forEach(t=>parent[t.id]=t.parentOrgId);
   const bio={};people.forEach(p=>bio[p.id]=p);M.forEach(m=>m[4].forEach(p=>{if(!bio[p.id])bio[p.id]=p}));
   /* ----- build one record per player and level ----- */
@@ -2426,6 +2426,7 @@ async function tagData(msg){
     yearSets.forEach(([hs,hb,hx,hsp,ps,pb,px,psp,fl],i)=>{const w=wts[i],y=yrs[i];
       const rec=(D,s,kind)=>{const id=s.player?.id;if(!id)return null;const r=D[id]||(D[id]=mk(id,kind,lv));if(!r.name)r.name=s.player.fullName;return r};
       hs.forEach(s=>{const r=rec(H,s,'h');if(!r)return;tagAdd(r.w,s.stat,w);tagAdd(r.r,s.stat,1);if(s.stat.plateAppearances>0)r.ys.add(y);
+        if(i===1)r.y1pa=(r.y1pa||0)+(+s.stat.plateAppearances||0);
         if(i===0){tagAdd(r.y0,s.stat,1);r.team=s.team?.id;r.posAb=s.position?.abbreviation||r.posAb}else if(!r.team){r.team=s.team?.id;r.posAb=r.posAb||s.position?.abbreviation}});
       (hb||[]).forEach(s=>{const r=H[s.player?.id];if(!r)return;r._sab=(r._sab||[]);r._sab.push([y,w,s.stat])});
       (hx||[]).forEach(s=>{const r=H[s.player?.id];if(!r)return;r._x=(r._x||[]);r._x.push([y,w,num(s.stat.woba)])});
@@ -2523,7 +2524,7 @@ function tagGradeH(list,lv,bio,parent,yrs){
   const eligible=r=>r.w.pa>=(mlb?100:120);
   tagFinish(rows,rows[0]?rows[0].M.map(([k,,dir,thr,pk],i)=>[k,r=>r.M[i][1](),dir,thr,pk&&(x=>x.P0==='C'?'C':'x')]):[],eligible);
   return rows.map(r=>{
-        const o={...r.B,Pos:r.P0==='TWP'?'DH':r.P0,role:r.y0.pa>=450?'Everyday':r.y0.pa>=200?'Part-time':'Bench',paY0:Math.round(r.y0.pa),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.rpa)};
+        const o={...r.B,Pos:r.P0==='TWP'?'DH':r.P0,role:Math.max(r.y0.pa,r.y1pa||0)>=450?'Everyday':'Bench',paY0:Math.round(r.y0.pa),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.rpa)};
     /* platoon-proof: good against both sides and no real dip against same-side pitching */
     const ws=tagWoba(r.rL)[0],wr=tagWoba(r.rR)[0];
     if(r.rL.pa>=120&&r.rR.pa>=150&&!isNaN(ws)&&!isNaN(wr)){const lo=Math.min(ws,wr),hi=Math.max(ws,wr);
@@ -2650,7 +2651,7 @@ async function viewTags(){
   const g=TQ.g||'h',isP=g==='p';
   const tagsG=TAGDEF.filter(t=>t[2]===g).map(t=>TAGBY[t[0]]);
   TQ.tags=(TQ.tags||[]).filter(k=>TAGBY[k]?.g===g);
-  const roleOpts=isP?[['any','Any'],['SP','Starters'],['RP','Relievers']]:[['any','Any'],['Everyday','Everyday (450+ PA)'],['bench','Bench or platoon (under 450 PA)']];
+  const roleOpts=isP?[['any','Any'],['SP','Starters'],['RP','Relievers']]:[['any','Any'],['Everyday','Everyday (450+ PA in ${season-1} or ${season})'],['bench','Bench or platoon (fewer PA)']];
   const posOpts=isP?[]:[['any','Any'],'C','1B','2B','3B','SS','LF','CF','RF',['OF','Any outfield'],['IF','Any infield'],'DH'];
   main.innerHTML=`<div class="head"><div><h2>Player finder</h2><div class="note">Search every player in the majors and upper minors by what he does best. Each strength is earned from real stats (${tagYearsTxt()}); click a player for the numbers behind it.</div></div></div>
   <form class="aibox" id="tgf"><label for="tgq"><b>Describe who you need</b> <span class="note">in plain English: the strength, role, position, handedness, cost</span></label>
