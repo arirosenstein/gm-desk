@@ -515,7 +515,7 @@ const ctEnd=c=>{const ys=ctYears(c).filter(y=>!OPTN[c.y[y][2]]);return ys.length
 const ctOpts=c=>ctYears(c).filter(y=>OPTN[c.y[y][2]]).map(y=>({y,t:OPTN[c.y[y][2]],v:c.y[y][0]}));
 const ctUsable=()=>season>=2026&&!!CTD();
 function ctLabel(c){if(!c)return '';
-  if(c.k==='con'&&c.c){const x=c.c;return `${x.yrs?x.yrs+' yr':''}${x.val?' / '+$m(x.val):''}${x.from&&x.to?` (${x.from}–${String(x.to).slice(2)})`:''}`}
+  if(c.k==='con'&&c.c){const x=c.c;return `${x.yrs?x.yrs+' yr':''}${x.val?' / '+$m(x.val):''}${x.from&&x.to?(x.from===x.to?` (${x.from})`:` (${x.from}–${String(x.to).slice(2)})`):x.to?` (through ${x.to})`:''}`}
   if(c.k==='arb')return 'Arbitration'+(c.fa?`, free agent after ${c.fa-1}`:'');
   return 'Pre-arb'+(c.fa?`, free agent after ${c.fa-1}`:'')}
 /* Opening Day payrolls published in the AP's 2026 salary study. Used only to calibrate the estimate. */
