@@ -7,14 +7,15 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Scores**: today's games with linescores
 - **Standings**: every division
 - **Roster**: the 40-man roster for any team
+- **Payroll**: every club's estimated payroll grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. Type in a real salary to replace any estimate, one at a time or by pasting a list
 - **Farm system**: minor league affiliates and prospects
 - **Advanced stats**: sortable tables with percentile shading (WAR, wRC+, FIP, expected stats)
-- **Trade finder**: spots each team's needs and builds offers from its farm system
+- **Trade finder**: spots each team's needs, builds offers from its farm system, and shows each offer's payroll impact (with a preview on the Payroll tab)
 - **Scouting**: search any player, see estimated 20-80 grades, and keep personal notes
 - **Transactions**: the latest league moves
 - **Economics**: ticket, beer, hot dog, parking and jersey prices with what-if sliders, the most profitable ticket price, a revenue and cost breakdown (revenue sharing and luxury tax included), and a league comparison
 
-Contract years, scouting grades and all Economics money figures are estimates (Economics attendance and seat counts are real). The free MLB data does not include salaries or real scout grades.
+Contract years, salaries, scouting grades and all Economics money figures are estimates (Economics attendance and seat counts are real). The free MLB data does not include salaries or real scout grades. Payroll estimates are tuned to the Opening Day payrolls in the AP's 2026 salary study, and any salary you type in is saved in your own browser.
 
 ## How to open it
 
