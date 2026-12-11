@@ -170,6 +170,18 @@ table.inj td.wrap{white-space:normal;min-width:18em;text-align:left}
 .alert{border-left:4px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}.alert b{display:block}
 ul.news{list-style:none;padding:0;margin:0}ul.news li{padding:8px 0;border-bottom:1px solid var(--line)}ul.news li:last-child{border-bottom:0}ul.news a{color:var(--ink);font-weight:600}
 .kpi.mine{border-color:var(--accent);background:var(--accent-bg)}
+/* Staff tab */
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-bottom:8px}
+.stk .card{padding:12px 16px 14px}.stk .role{font:600 13px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.stk h4{margin:2px 0 2px;font:700 24px/1.1 "Barlow Condensed",sans-serif}.stk p{margin:6px 0 0;font-size:14px}
+.fog{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.fog .card{padding:10px 16px 12px}.fog h4{margin:0 0 6px;font:700 18px "Barlow Condensed",sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.fog ul{list-style:none;margin:0;padding:0}.fog li{padding:6px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;line-height:1.3}.fog li:first-child{border-top:0}
+.fog li span{font-size:14px;color:var(--mute)}.fog li small{font-size:13px;color:var(--ink);margin-top:2px}
+.fog2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:16px}.fog2 h4{margin:0 0 4px;font:700 18px "Barlow Condensed",sans-serif}
+table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:top}
+.new{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--accent-bg);color:var(--accent);font-weight:600}
+.stalert{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--ink);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:15px}
 .cal-m{border-top:2px solid var(--line);padding-top:14px;margin-top:20px}
 .cal-r{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.cal-r.past{opacity:.55}
 .cal-r.mine{background:var(--accent-bg);border-radius:8px;padding:10px 8px;border-bottom:0;margin:4px 0}
@@ -191,13 +203,15 @@ ul.news{list-style:none;padding:0;margin:0}ul.news li{padding:8px 0;border-botto
     </div>
   </div>
   <nav id="nav">
-    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
+    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#staff">Staff</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
 <dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:var(--chalk2)"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
 <script>window.GM_CT_READY=new Promise(r=>window.__ctDone=r);setTimeout(()=>window.__ctDone(),10000);</script>
 <!-- real contracts (data file next to this page; falls back to the live site copy if this page was opened on its own) -->
+<!-- front-office snapshot (data file next to this page; falls back to the live site copy) -->
+<script src="staff.js" onerror="(function(){var s=document.createElement('script');s.src='https://arirosenstein.github.io/gm-desk/staff.js';s.onload=function(){if(location.hash==='#staff')dispatchEvent(new HashChangeEvent('hashchange'))};document.head.appendChild(s)})()"></script>
 <script src="contracts.js" onload="__ctDone()" onerror="(function(){var s=document.createElement('script');s.src='https://arirosenstein.github.io/gm-desk/contracts.js';s.onload=s.onerror=function(){__ctDone()};document.head.appendChild(s)})()"></script>
 <script>
 {
@@ -2305,9 +2319,118 @@ async function viewDesk(quiet){
     if(document.activeElement?.id==='dnote')return;viewDesk(true).catch(()=>{})},live?30000:120000);
 }
 
+/* ---------- Staff: front office (staff.js snapshot of club directories) + live coaches, medical staff and farm managers from MLB ---------- */
+const STF=()=>window.GM_STAFF||{asOf:'',clubs:{}};
+const STFC={hist:{},stand:{},all:null};let staffAll=false;
+const COACHRANK=['MNGR','COAB','COAP','COAT','COAA','COPA','COAU','COA1','COA3','COAI','COAO','COAC','MAJC','COAS','DEVE','QUAL','MLFC','PERF','BCAT','BPPI','CARP'];
+const coachRank=j=>{const i=COACHRANK.indexOf(j);return i<0?COACHRANK.length:i};
+const isOwner=t=>/owner|chair|control person|managing (general )?partner|^ceo|chief executive/i.test(t)&&!/assistant|advisor|special/i.test(t);
+const isHead=t=>/president.{0,25}baseball|chief baseball|baseball operations (&|and) general manager/i.test(t);
+const isGM=t=>/general manager/i.test(t)&&!/assistant|to the|advisor|mesa|\bgm\b.*\(|delaware|facilities/i.test(t);
+function foGroup(t){
+  if(isHead(t)||isGM(t)||/assistant (general manager|gm)|\bagm\b|assistant gm/i.test(t))return 'Baseball ops leadership';
+  if(isOwner(t)||/^president$|^president &|^president,? ceo|vice chair|business operations|^president of business/i.test(t))return 'Ownership & club leadership';
+  if(/advisor|special assist|consultant|special advisor/i.test(t))return 'Advisors & special assistants';
+  if(/medical|trainer|physician|health|performance science|sports (science|performance|medicine)|\bperformance\b|mental|nutrition/i.test(t)&&!/pitching performance|player performance.*minor/i.test(t))return 'Health & performance';
+  if(/research|r&d|analytic|data|quantitative|systems|strategy|solutions|forecast|information/i.test(t))return 'Analytics & R&D';
+  if(/scout|amateur|international|latin|pacific|asia|personnel|acquisition|pro evaluation/i.test(t))return 'Scouting & player acquisition';
+  if(/player development|farm|minor league|pitching|hitting|coaching|development/i.test(t))return 'Player development';
+  return 'Baseball ops leadership'}
+const FOGROUPS=['Ownership & club leadership','Baseball ops leadership','Scouting & player acquisition','Player development','Analytics & R&D','Health & performance','Advisors & special assistants'];
+const yrs=(a,b)=>a===b?`${a}`:`${a}–${b===curSeason?'':String(b).slice(-2)}`.replace(/–$/,'–now');
+const staffDate=s=>s?parseYmd(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+async function coachList(tid,y){const k=tid+':'+y;if(!STFC.hist[k])STFC.hist[k]=get(`/teams/${tid}/coaches${y==='now'?'':'?season='+y}`).then(r=>r.roster||[]).catch(()=>[]);return STFC.hist[k]}
+async function standYear(y){if(!STFC.stand[y])STFC.stand[y]=get(`/standings?leagueId=103,104&season=${y}&standingsTypes=regularSeason`).then(r=>{const m={};(r.records||[]).forEach(d=>d.teamRecords.forEach(t=>m[t.team.id]={w:t.wins,l:t.losses,rk:t.divisionRank,po:!!t.clinched}));return m}).catch(()=>({}));return STFC.stand[y]}
+function playLine(p){
+  if(!p?.mlbDebutDate)return '';
+  const a=p.mlbDebutDate.slice(0,4),b=(p.lastPlayedDate||'').slice(0,4)||a;
+  const st=p.stats||[];const h=st.find(s=>s.group?.displayName==='hitting')?.splits?.[0]?.stat,pi=st.find(s=>s.group?.displayName==='pitching')?.splits?.[0]?.stat;
+  const isP=p.primaryPosition?.type==='Pitcher'||(pi&&(!h||ip(pi.inningsPitched)>20&&(h.plateAppearances||0)<300));
+  const line=isP&&pi?`${pi.gamesPlayed} G, ${pi.wins}-${pi.losses}, ${pi.era} ERA`:h?`${h.gamesPlayed} G, ${h.avg}/${h.obp}/${h.slg}, ${h.homeRuns} HR`:'';
+  return `Played in MLB ${a===b?a:a+'–'+b}${line?' ('+line+')':''}`}
+function bioLine(p){if(!p)return '';return [p.currentAge&&`Age ${p.currentAge}`,p.birthCountry&&`born ${[p.birthCity,p.birthStateProvince||(p.birthCountry!=='USA'?p.birthCountry:'')].filter(Boolean).join(', ')}`].filter(Boolean).join(' · ')}
+async function viewStaff(){
+  if(staffAll)return viewStaffAll();
+  const tm=teams[teamId];const S=STF();const club=S.clubs[teamId]||{people:[]};
+  loading('Loading '+(tm?.name||'')+' staff…');
+  const cur=season;const live=cur===curSeason;
+  const back=Array.from({length:16},(_,i)=>cur-i);
+  const [now,personnel,aff,...hist]=await Promise.all([coachList(teamId,live?'now':cur),get(`/teams/${teamId}/personnel`).then(r=>r.roster||[]).catch(()=>[]),get(`/teams/affiliates?teamIds=${teamId}&season=${cur}`).then(r=>r.teams||[]).catch(()=>[]),...back.map(y=>coachList(teamId,y))]);
+  const coaches=now.slice().sort((a,b)=>coachRank(a.jobId)-coachRank(b.jobId)||a.person.fullName.localeCompare(b.person.fullName));
+  // tenure: contiguous seasons on this club's staff, newest first
+  const byYear=back.map((y,i)=>[y,hist[i]]);
+  const tenure=id=>{const roles=[];for(const[y,l]of byYear){const e=l.find(x=>x.person.id===id);if(!e)break;roles.push([y,e.title||e.job])}return roles};
+  const roleStory=roles=>{if(roles.length<=1)return {since:roles[0]?.[0],txt:''};const segs=[];roles.slice().reverse().forEach(([y,t])=>{const s=segs.at(-1);if(s&&s.t===t)s.b=y;else segs.push({a:y,b:y,t})});
+    return {since:roles.at(-1)[0],capped:roles.length===byYear.length,txt:segs.length>1?segs.slice(0,-1).map(s=>`${s.t} ${yrs(s.a,s.b)}`).join(', '):''}};
+  const offs=live&&today.getMonth()>=9;// after the season: compare the live listing with the season that just ended
+  const ids=[...new Set([...coaches,...personnel].map(c=>c.person.id))];
+  let ppl={};if(ids.length){try{(await get(`/people?personIds=${ids.join(',')}&hydrate=stats(group=[hitting,pitching],type=[career])`)).people.forEach(p=>ppl[p.id]=p)}catch(e){}}
+  // manager record with this club
+  const mgr=coaches.find(c=>c.jobId==='MNGR');let mrec=null;
+  if(mgr){const yrsM=byYear.filter(([y,l])=>l.some(x=>x.person.id===mgr.person.id&&x.jobId==='MNGR')).map(([y,l])=>[y,l.filter(x=>x.jobId==='MNGR').length>1]);
+    const done=yrsM.filter(([y])=>y<curSeason||today.getMonth()>=9);if(!yrsM.length)yrsM.push([cur+(offs?1:0),false]);
+    const st=await Promise.all(done.map(([y])=>standYear(y)));
+    const rows=done.map(([y,multi],i)=>({y,multi,...(st[i][teamId]||{})})).filter(r=>r.w!=null);
+    const w=rows.reduce((a,r)=>a+r.w,0),l=rows.reduce((a,r)=>a+r.l,0);
+    mrec={first:yrsM.at(-1)[0],rows,w,l,po:rows.filter(r=>r.po).length,capped:yrsM.length===byYear.length}}
+  // changes vs last season
+  const prev=(offs?hist[0]:hist[1])||[],prevLbl=offs?`the end of the ${cur} season`:`${cur-1}`;const nowIds=new Set(now.map(c=>c.person.id)),prevIds=new Set(prev.map(c=>c.person.id));
+  const added=now.filter(c=>!prevIds.has(c.person.id)),gone=prev.filter(c=>!nowIds.has(c.person.id));
+  // front office
+  const P=club.people||[];
+  const owner=P.find(p=>isOwner(p[1])),head=P.find(p=>isHead(p[1])),gm=P.find(p=>isGM(p[1])&&p!==head)||(head&&isGM(head[1])?null:null);
+  const card=(role,name,sub,lines=[],pid)=>`<div class="card"><div class="role">${esc(role)}</div><h4>${pid?`<button class="pl" data-pid="${pid}">${esc(name)}</button>`:esc(name)}</h4>${sub?`<div class="note">${esc(sub)}</div>`:''}${lines.filter(Boolean).map(x=>`<p>${x}</p>`).join('')}</div>`;
+  const pct=(w,l)=>w+l?(w/(w+l)).toFixed(3).replace(/^0/,''):'';
+  const mp=mgr&&ppl[mgr.person.id];
+  const mgrLines=mgr?[mrec&&mrec.rows.length?`<b>${mrec.w}-${mrec.l}</b> (${pct(mrec.w,mrec.l)}) with club, ${mrec.rows.length} season${mrec.rows.length>1?'s':''} · ${mrec.po} postseason${mrec.po===1?'':'s'}`:'First season with the club',
+    mrec?`Manager since ${mrec.capped?mrec.first+' or earlier':mrec.first}`:'',esc(playLine(mp)),esc(bioLine(mp))]:[];
+  const tops=[owner&&card('Owner',owner[0],owner[1],[owner[2]&&esc(owner[2])]),
+    head&&card(gm||!isGM(head[1])?'Head of baseball operations':'Head of baseball ops & GM',head[0],head[1],[head[2]&&esc(head[2])]),
+    gm&&card('General manager',gm[0],gm[1],[gm[2]&&esc(gm[2])]),
+    mgr?card('Manager',mgr.person.fullName,mgr.jerseyNumber?'#'+mgr.jerseyNumber:'',mgrLines,mp?.mlbDebutDate?mgr.person.id:null):card('Manager','Vacant','No manager listed by MLB',[live?'The club is searching.':''])].filter(Boolean);
+  const groups=FOGROUPS.map(g=>[g,P.filter(p=>foGroup(p[1])===g)]).filter(([g,l])=>l.length);
+  const foHtml=P.length?`<div class="fog">${groups.map(([g,l])=>`<section class="card"><h4>${esc(g)}</h4><ul>${l.map(p=>`<li><b>${esc(p[0])}</b><span>${esc(p[1])}</span>${p[2]?`<small>${esc(p[2])}</small>`:''}</li>`).join('')}</ul></section>`).join('')}</div>`:'<div class="empty">No front-office list saved for this club.</div>';
+  const src=club.src==='news'?`This club doesn’t publish a directory on MLB.com, so only the people named in club announcements and news are listed (<a href="${esc(club.url)}" target="_blank" rel="noopener">source</a>).`:`From the club’s <a href="${esc(club.url)}" target="_blank" rel="noopener">front-office directory</a>, baseball side only.`;
+  const crow=c=>{const p=ppl[c.person.id];const r=roleStory(tenure(c.person.id));const pl=playLine(p);
+    return `<tr><td class="l">${esc(c.title||c.job)}</td><td class="l">${p?.mlbDebutDate?`<button class="pl" data-pid="${c.person.id}">${esc(c.person.fullName)}</button>`:`<b>${esc(c.person.fullName)}</b>`}</td><td>${esc(c.jerseyNumber||'')}</td><td class="l"><span hidden>${r.since||cur+1}</span>${r.since?`${r.capped?r.since+' or earlier':r.since}`:`<span class="new">New${offs?' hire':' '+cur}</span>`}${r.txt?`<br><span class="note">earlier: ${esc(r.txt)}</span>`:''}</td><td class="l wrap">${esc(bioLine(p))}${pl?`<br><span class="note">${esc(pl)}</span>`:''}</td></tr>`};
+  const ctab=list=>list.length?`<div class="scroll"><table class="d stt"><thead><tr>${['Role','Name','#','With club since','Background'].map((h,i)=>`<th data-i="${i}" scope="col" class="l">${h}</th>`).join('')}</tr></thead><tbody>${list.map(crow).join('')}</tbody></table></div>`:'';
+  const field=coaches.filter(c=>!/BCAT|BPPI|CARP|MLFC|QUAL|DEVE|PERF/.test(c.jobId)),support=coaches.filter(c=>/BCAT|BPPI|CARP|MLFC|QUAL|DEVE|PERF/.test(c.jobId));
+  const med=personnel.filter(c=>/medic|trainer|physician|therap|health|strength|condition|diet|nutrition|massage|mental|performance|chiro|sports science|rehab/i.test(c.title+' '+c.job));
+  const oth=personnel.filter(c=>!med.includes(c));
+  const prow=c=>`<tr><td class="l">${esc(c.title||c.job)}</td><td class="l"><b>${esc(c.person.fullName)}</b></td></tr>`;
+  const ptab=list=>`<div class="scroll"><table class="d stt"><thead><tr><th data-i="0" class="l" scope="col">Role</th><th data-i="1" class="l" scope="col">Name</th></tr></thead><tbody>${list.map(prow).join('')}</tbody></table></div>`;
+  const affs=aff.filter(t=>LEVEL[t.sport?.id]).sort((a,b)=>a.sport.id-b.sport.id||a.name.localeCompare(b.name));
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} staff</h2><div class="note">Coaches, medical staff and farm managers are live from MLB (${live?'current listing':cur+' season'}). Front office as of ${esc(staffDate(S.asOf))}. Click a name with a dotted line to see that person’s playing career.</div></div>
+  <div class="ctl"><button id="stall">Compare all 30 clubs</button></div></div>
+  ${club.alert?`<div class="stalert"><b>Recent changes:</b> ${esc(club.alert)}</div>`:''}
+  <div class="stk">${tops.join('')}</div>
+  <h3>Front office</h3><p class="note">${src}</p>${foHtml}
+  <h3>Major-league coaches</h3>
+  ${added.length||gone.length?`<p class="note">${added.length?`<b>New since ${prevLbl}:</b> ${added.map(c=>esc(c.person.fullName)+' ('+esc(c.title||c.job)+')').join(', ')}. `:''}${gone.length?`<b>Gone since ${prevLbl}:</b> ${gone.map(c=>esc(c.person.fullName)+' ('+esc(c.title||c.job)+')').join(', ')}.`:''}</p>`:''}
+  ${field.length?ctab(field):'<div class="empty">MLB lists no coaches for this club right now'+(live?' (usually means the staff is being rebuilt).':'.')+'</div>'}
+  ${mrec&&mrec.rows.length>1?`<h3>${esc(mgr.person.fullName)} by season</h3><div class="scroll"><table class="d stt"><thead><tr>${['Season','W','L','Pct','Division finish','Postseason'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${mrec.rows.map(r=>`<tr><td>${r.y}${r.multi?' <span class="note">*</span>':''}</td><td>${r.w}</td><td>${r.l}</td><td>${pct(r.w,r.l)}</td><td>${esc(r.rk||'')}</td><td>${r.po?'Yes':''}</td></tr>`).join('')}</tbody></table></div><p class="note">Club’s full-season record in each year this person was listed as manager.${mrec.rows.some(r=>r.multi)?' * the club changed managers that season, so the record includes games under someone else.':''}</p>`:''}
+  ${support.length?`<h3>Support staff</h3>${ctab(support)}`:''}
+  ${med.length||oth.length?`<h3>Medical, performance and clubhouse</h3><div class="fog2">${med.length?`<div><h4>Medical & performance</h4>${ptab(med)}</div>`:''}${oth.length?`<div><h4>Clubhouse & operations</h4>${ptab(oth)}</div>`:''}</div>`:`<h3>Medical staff</h3><p class="note">MLB doesn’t list this club’s medical staff. ${P.some(p=>foGroup(p[1])==='Health & performance')?'See Health & performance in the front office above.':''}</p>`}
+  <h3>Farm system managers</h3><div id="stfarm">${affs.length?'<div class="empty"><span class="spin"></span>Loading affiliates…</div>':'<p class="note">No affiliates listed.</p>'}</div>`;
+  $('#stall').onclick=()=>{staffAll=true;viewStaff().catch(fail)};
+  if(affs.length){const lists=await Promise.all(affs.map(a=>coachList(a.id,cur)));
+    const pick=(l,re)=>l.filter(x=>re.test(x.jobId)).map(x=>esc(x.person.fullName)).join(', ');
+    if($('#stfarm'))$('#stfarm').innerHTML=`<div class="scroll"><table class="d stt"><thead><tr>${['Level','Club','Manager','Pitching coach','Hitting coach'].map((h,i)=>`<th data-i="${i}" class="l" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${affs.map((a,i)=>`<tr><td class="l"><span hidden>${a.sport.id}</span>${esc(LEVEL[a.sport.id])}</td><td class="l">${esc(a.name)}</td><td class="l">${pick(lists[i],/^MNGR$/)||'<span class="note">not listed</span>'}</td><td class="l">${pick(lists[i],/^COAP$/)}</td><td class="l">${pick(lists[i],/^COAT$/)}</td></tr>`).join('')}</tbody></table></div><p class="note">Minor-league staffs are usually announced in January and February, so offseason listings can be empty or last year’s.</p>`}
+}
+async function viewStaffAll(){
+  loading('Loading all 30 staffs…');const S=STF();
+  const list=Object.values(teams).sort((a,b)=>a.name.localeCompare(b.name));
+  const mg=await Promise.all(list.map(t=>coachList(t.id,'now')));
+  const rows=list.map((t,i)=>{const P=S.clubs[t.id]?.people||[];const o=P.find(p=>isOwner(p[1])),h=P.find(p=>isHead(p[1])),g=P.find(p=>isGM(p[1])&&p!==h);const m=mg[i].find(c=>c.jobId==='MNGR');return {t,o,h,g,m,alert:S.clubs[t.id]?.alert}});
+  main.innerHTML=`<div class="head"><div><h2>Staff across MLB</h2><div class="note">Who runs each club. Managers are live from MLB; front offices as of ${esc(staffDate(S.asOf))}. Click a club to open its full staff.</div></div><div class="ctl"><button id="stone">Back to ${esc(teams[teamId]?.teamName||'my club')}</button></div></div>
+  <div class="scroll"><table class="d stt"><thead><tr>${['Club','Owner','Head of baseball ops','General manager','Manager','Recent change'].map((h,i)=>`<th data-i="${i}" class="l" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.t.id===teamId?' class="me"':''}><td class="l"><button class="pl" data-stteam="${r.t.id}">${esc(r.t.name)}</button></td><td class="l">${esc(r.o?.[0]||'')}</td><td class="l">${esc(r.h?.[0]||(r.g?'— (GM leads)':''))}</td><td class="l">${esc(r.g?.[0]||(r.h&&isGM(r.h[1])?r.h[0]:'')||'—')}</td><td class="l">${r.m?esc(r.m.person.fullName):'<span class="new">Vacant</span>'}</td><td class="l wrap note">${esc(r.alert||'')}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#stone').onclick=()=>{staffAll=false;viewStaff().catch(fail)};
+  main.querySelectorAll('[data-stteam]').forEach(b=>b.onclick=e=>{e.stopPropagation();staffAll=false;setTeam(+b.dataset.stteam);viewStaff().catch(fail)});
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
