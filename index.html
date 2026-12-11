@@ -118,6 +118,12 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 .mv .ty{font-size:12px;color:var(--mute)}
 .res{display:flex;flex-direction:column;gap:6px;margin-top:8px}.res button{text-align:left;min-height:44px}
 @media(max-width:600px){table{font-size:13px}.top{padding-top:12px}.gr{grid-template-columns:7.5em minmax(0,1fr) 2.4em}}
+.tg{display:inline-block;font-size:13px;border-radius:99px;padding:3px 10px;min-height:0;margin:2px 4px 2px 0;background:var(--panel);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+.tg.strong{background:var(--accent-bg);border-color:var(--accent);color:var(--ink)}.tg.elite{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}.tg.solid{border-style:dashed}
+.tg b{font-weight:700}button.tg{cursor:pointer;font-size:14px;padding:6px 12px;min-height:36px}button.tg.on{background:var(--field);border-color:var(--field);color:var(--chalk);font-weight:600}
+.tgpick{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 4px}.tgl{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:6px}.tgl li{display:grid;grid-template-columns:minmax(9em,max-content) minmax(0,1fr);gap:10px;align-items:baseline;font-size:15px}
+.tgt td.tgw{white-space:normal;min-width:14em;max-width:34em}.tgt td.tgw div{margin:2px 0}
+@media(max-width:600px){.tgl li{grid-template-columns:1fr;gap:2px}}
 .estnote{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
 .kpis.k6{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
@@ -203,7 +209,7 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
     </div>
   </div>
   <nav id="nav">
-    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#staff">Staff</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
+    <a href="#desk">GM terminal</a><a href="#cal">Calendar</a><a href="#scores">Scores</a><a href="#standings">Standings</a><a href="#roster">Roster</a><a href="#staff">Staff</a><a href="#payroll">Payroll</a><a href="#farm">Farm system</a><a href="#draft">Draft Room</a><a href="#leaders">Advanced stats</a><a href="#trade">Trade finder</a><a href="#tags">Player finder</a><a href="#fa">Free agency</a><a href="#inj">Injuries</a><a href="#scout">Scouting</a><a href="#moves">Transactions</a><a href="#econ">Economics</a><a href="#tickets">Tickets</a><a href="#fin">Finances</a>
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
@@ -779,7 +785,7 @@ async function viewTrade(){
   let PD=null;try{PD=await payrollData(loading)}catch(e){}
   const needs=teamNeeds(L);
   if(!TF.need)TF.need=needs[0].b;
-  main.innerHTML=`<div class="head"><div><h2>Trade finder for the ${esc(tm.name)}</h2><div class="note">Pick a need, find players on other clubs who fit, then build an offer from your farm system</div></div></div>
+  main.innerHTML=`<div class="head"><div><h2>Trade finder for the ${esc(tm.name)}</h2><div class="note">Pick a need, find players on other clubs who fit, then build an offer from your farm system · or <a href="#tags">search by strength</a> (e.g. a bench bat who hits lefties)</div></div></div>
   <form class="aibox" id="aif"><label for="aiq"><b>Describe the player you want</b> <span class="note">in plain English: position, stats, age, handedness, salary, years of control</span></label>
   <div class="airow"><input id="aiq" value="${esc(TF.ai||'')}" placeholder="e.g. LF who hits above .250 with 20+ HRs and is under 28" autocomplete="off"><button class="go" type="submit">Search</button>${TF.ai?'<button type="button" id="aiclr">Clear</button>':''}</div>
   <div class="aiex"><span class="note">Try:</span> ${AI_EX.map(x=>`<button type="button" class="chip" data-aiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
@@ -1545,7 +1551,8 @@ async function openPlayer(id){
       const rows=st.splits.filter(s=>s.team).map(s=>({id:p.id,name:s.season+' '+(s.team?.name||'Total'),pos:lvl(s.sport?.id),bt:'',age:s.stat.age??'',stat:s.stat}));
       return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')};
     await ctLoad();const ctb=contractBlock(+id);
-    $('#dbody').innerHTML=ctb+'<div id="pinj"></div>'+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    $('#dbody').innerHTML=ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    tagFillProfile(+id);
     injLoad([+id]).then(()=>{const b=$('#pinj');if(b&&INJ[id])b.innerHTML=injBlock(INJ[id])}).catch(()=>{});
     $('#rnote').oninput=e=>{store.set('note:'+id,e.target.value);const ix=noteIndex();if(e.target.value.trim())ix[id]={name:p.fullName,ts:Date.now()};else delete ix[id];store.set('notes',JSON.stringify(ix))};
     const c=$('#rcopy');if(c)c.onclick=async()=>{const t=p.fullName+'\n'+$('#rtext').textContent+'\n'+[...document.querySelectorAll('.gr')].map(g=>g.children[0].textContent+': '+g.children[2].textContent).join('\n')+(store.get('note:'+id)?'\nNotes: '+store.get('note:'+id):'');try{await navigator.clipboard.writeText(t);c.textContent='Copied'}catch(e){c.textContent='Copy not allowed here'}};
@@ -2487,9 +2494,657 @@ async function viewStaffAll(){
   main.querySelectorAll('[data-stteam]').forEach(b=>b.onclick=e=>{e.stopPropagation();staffAll=false;setTeam(+b.dataset.stteam);viewStaff().catch(fail)});
 }
 
+/* ---------- Draft Room ----------
+   Three ways clubs add young players: the amateur (Rule 4 / First-Year Player) Draft, the Rule 5 Draft, and international signings.
+   Real data from MLB's Stats API: /draft/{year} (every pick, school, slot value, bonus, scouting blurb), /draft/prospects/{year},
+   transactions (Rule 5 picks: typeCode R5 = major league phase, R5M = minor league phase, RTN = returned; SFA/SGN = signings),
+   rosters (fullRoster = everyone in the organization, 40Man) and people (birth date, draft year, first contract).
+   Estimates, labelled on screen: next year's draft order and lottery odds, and which of your players are Rule 5 eligible. */
+const DRS={tab:store.get('drTab')||'over',year:null,type:'all',mine:false,rd:'all',q:'',r5y:null,r5mine:false,iy:null};
+const DRC={};
+const drGet=(k,f)=>DRC[k]||(DRC[k]=f().catch(e=>{delete DRC[k];throw e}));
+const DRSRC={r4:['MLB.com: Draft rules','https://www.mlb.com/glossary/transactions/rule-4-draft'],
+  cba:['MLB.com: Draft changes in the 2022 labor deal','https://www.mlb.com/news/draft-rule-changes-with-new-cba'],
+  lot:['MLB.com: 2023 lottery odds','https://www.mlb.com/news/2023-mlb-draft-lottery-odds'],
+  lot25:['MLB.com: 2025 lottery','https://www.mlb.com/news/2025-mlb-draft-lottery-odds'],
+  r5:['MLB.com: Rule 5 Draft','https://www.mlb.com/glossary/transactions/rule-5-draft'],
+  r5m:['MLB.com: 2026 minor league phase','https://www.mlb.com/redsox/news/rule-5-draft-2026-minor-league-phase-preview'],
+  r5p:['MLB Trade Rumors: major league phase postponed','https://www.mlbtraderumors.com/2026/12/rule-5-draft-postponed-indefinitely.html'],
+  intl:['MLB.com: International signing rules','https://www.mlb.com/glossary/transactions/international-amateur-free-agency-bonus-pool-money'],
+  pools:['Baseball America: 2026 bonus pools','https://www.baseballamerica.com/stories/2026-international-signing-bonus-pools-for-each-mlb-team/']};
+const drSrc=ks=>ks.map(k=>DRSRC[k]).filter(Boolean).map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ');
+const drMoney=v=>v==null||isNaN(v)?'':v>=1e6?'$'+(v/1e6).toFixed(2).replace(/0$/,'')+'M':'$'+Math.round(v/1e3)+'K';
+const drFoc=t=>(typeof FOC!=='undefined'?FOC:[]).find(x=>x.t===t);
+const drPill=x=>x?`<span class="cal-s s-${esc(x.s)}">${esc(CSTAT[x.s]||'')}</span>`:'';
+const drDate=s=>s?parseYmd(s).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+/* how the school class codes read in plain English */
+const DRCLS={SR:'senior',JR:'junior',SO:'sophomore',FR:'freshman','5S':'5th-year senior',GR:'grad student',J1:'1st year',J2:'2nd year',J3:'3rd year'};
+function drKind(c){const [a,b]=String(c||'').split(' ');const k=a==='HS'?'hs':a==='4YR'?'col':a==='JC'?'jc':'oth';
+  return {k,label:{hs:'High school',col:'4-year college',jc:'Junior college',oth:'Other / not in school'}[k],short:{hs:'HS',col:'College',jc:'Junior college',oth:'Other'}[k],cls:DRCLS[b]||b||''}}
+function drRound(r){if(/^\d+$/.test(r))return ordinal(+r)+' round';
+  const M={PPI:'Prospect bonus','CB-A':'Comp. balance A','CB-B':'Comp. balance B'};if(M[r])return M[r];
+  let m=r.match(/^SUP-?(\d+)$/);if(m)return 'Supp. '+ordinal(+m[1]);m=r.match(/^(\d+)C$/);if(m)return 'Comp. after '+ordinal(+m[1]);return r}
+const drAge=(birth,on)=>{if(!birth)return null;const b=parseYmd(birth),d=parseYmd(on);return (d-b)/(365.25*864e5)};
+
+/* ----- next draft order (estimate) ----- */
+/* Lottery odds for the 18 clubs that miss the postseason, worst record first (MLB's published odds under the 2022-26 labor deal).
+   The lottery picks the top 6; the rest of the 18 follow by worst record; the 12 postseason clubs pick 19-30 by how far they went. */
+const LOTODDS=[16.5,16.5,16.5,13.2,10,7.5,5.5,3.9,2.7,1.8,1.4,1.1,.9,.8,.6,.5,.4,.2];
+async function drOrder(S){
+  return drGet('order'+S,async()=>{
+    const [st,ps]=await Promise.all([get(`/standings?leagueId=103,104&season=${S}&standingsTypes=regularSeason`),get(`/schedule?sportId=1&season=${S}&gameType=F,D,L,W`).catch(()=>({}))]);
+    const recs=(st.records||[]).flatMap(r=>r.teamRecords).map(t=>({id:t.team.id,w:t.wins,l:t.losses,pct:+t.winningPercentage||0}));
+    const RK={F:1,D:2,L:3,W:4},deep={},wsWins={};
+    for(const d of ps.dates||[])for(const g of d.games){if(g.status?.abstractGameState!=='Final')continue;
+      for(const sd of ['away','home']){const id=g.teams[sd].team.id;deep[id]=Math.max(deep[id]||0,RK[g.gameType]||0);if(g.gameType==='W'&&g.teams[sd].isWinner)wsWins[id]=(wsWins[id]||0)+1}}
+    const champ=Object.entries(wsWins).find(([,n])=>n>=4)?.[0];
+    const done=!!champ;
+    const byPct=(a,b)=>a.pct-b.pct;
+    const out=done?recs.filter(r=>!deep[r.id]).sort(byPct):recs.slice().sort(byPct).slice(0,18);
+    const ins=done?recs.filter(r=>deep[r.id]).sort((a,b)=>(+(a.id==champ)-+(b.id==champ))||deep[a.id]-deep[b.id]||byPct(a,b)):recs.slice().sort(byPct).slice(18);
+    /* simulate the lottery 20,000 times */
+    const n=out.length,odds=out.map((_,i)=>LOTODDS[i]||0),N=20000,first=Array(n).fill(0),top6=Array(n).fill(0),sum=Array(n).fill(0),cnt=out.map(()=>({}));
+    for(let s=0;s<N;s++){const left=out.map((_,i)=>i),got=[];
+      for(let k=0;k<6&&left.length;k++){const tot=left.reduce((a,i)=>a+odds[i],0);let x=Math.random()*tot,j=0;for(;j<left.length-1;j++){x-=odds[left[j]];if(x<=0)break}got.push(left.splice(j,1)[0])}
+      const order=[...got,...left];order.forEach((i,p)=>{if(p===0)first[i]++;if(p<6)top6[i]++;sum[i]+=p+1;cnt[i][p+1]=(cnt[i][p+1]||0)+1})}
+    const rows=out.map((r,i)=>({...r,base:i+1,lot:true,p1:100*first[i]/N,p6:100*top6[i]/N,exp:sum[i]/N,worst:+Object.keys(cnt[i]).reduce((a,b)=>Math.max(a,+b),0)}))
+      .concat(ins.map((r,i)=>({...r,base:n+i+1,lot:false,exp:n+i+1,worst:n+i+1,round:deep[r.id]})));
+    return {S,done,rows};
+  });
+}
+
+/* ----- Rule 5 eligibility (estimate) ----- */
+/* Signed at 18 or younger (age on the June 5 before signing): protected for 4 Rule 5 Drafts, exposed in the 5th.
+   Signed at 19 or older: exposed in the 4th. A contract signed after the December draft starts counting the next year. */
+function r5Clock(p){
+  const tx=(p.transactions||[]).filter(t=>(t.typeCode==='SGN'||t.typeCode==='SFA')&&teams[t.toTeam?.id]).sort((a,b)=>a.date.localeCompare(b.date));
+  let sd=tx[0]?.date||null,how='';
+  if(p.draftYear){const t=tx.find(t=>t.typeCode==='SGN'&&+t.date.slice(0,4)>=p.draftYear);sd=t?t.date:`${p.draftYear}-07-20`}
+  if(!sd)return null;
+  const y=+sd.slice(0,4),j5=(+sd.slice(5,7)<6||(+sd.slice(5,7)===6&&+sd.slice(8)<5))?`${y-1}-06-05`:`${y}-06-05`;
+  const age=Math.floor(drAge(p.birthDate,j5)??20);
+  const start=sd.slice(5)>='12-10'?y+1:y;
+  how=p.draftYear?`Drafted ${p.draftYear}`:(['USA','Canada','Puerto Rico'].includes(p.birthCountry)?`Signed ${y} (free agent)`:`Signed ${y} (international)`);
+  return {sd,age,how,first:start+(age<=18?4:3)};
+}
+async function r5Org(tid){
+  return drGet('r5org'+tid,async()=>{
+    const [full,forty,aff]=await Promise.all([get(`/teams/${tid}/roster?rosterType=fullRoster&season=${curSeason}`),get(`/teams/${tid}/roster?rosterType=40Man&season=${curSeason}`),get(`/teams/affiliates?teamIds=${tid}&season=${curSeason}`).catch(()=>({teams:[]}))]);
+    const on40=new Set((forty.roster||[]).map(r=>r.person.id)),lv={};(aff.teams||[]).forEach(t=>lv[t.id]=LEVEL[t.sport?.id]||'');
+    const pos={};(full.roster||[]).forEach(r=>pos[r.person.id]=r.position?.abbreviation||'');
+    const ids=(full.roster||[]).map(r=>r.person.id).filter(id=>!on40.has(id));
+    const people=[];for(let i=0;i<ids.length;i+=80){const r=await get(`/people?personIds=${ids.slice(i,i+80).join(',')}&hydrate=transactions,currentTeam`);people.push(...(r.people||[]))}
+    const out=people.map(p=>{const c=r5Clock(p);const ct=p.currentTeam||{};return {id:p.id,name:p.fullName,pos:pos[p.id]||p.primaryPosition?.abbreviation||'',age:p.currentAge,
+      team:ct.name||'',lv:lv[ct.id]||(ct.id===tid?'MLB club':''),debut:p.mlbDebutDate,c:c}});
+    return {n40:on40.size,list:out};
+  });
+}
+
+/* ----- Rule 5 results for a December ----- */
+async function r5Year(y){
+  return drGet('r5y'+y,async()=>{
+    const t=await get(`/transactions?startDate=${y}-12-01&endDate=${y}-12-20`);
+    const sel=(t.transactions||[]).filter(x=>x.typeCode==='R5'||x.typeCode==='R5M');
+    const mlb=sel.filter(x=>x.typeCode==='R5'),fate={};
+    if(mlb.length){const r=await get(`/people?personIds=${mlb.map(x=>x.person.id).join(',')}&hydrate=transactions`);
+      for(const p of r.people||[]){const back=(p.transactions||[]).find(x=>x.typeCode==='RTN'&&x.date>`${y}-12-01`&&x.date<`${y+1}-12-01`);fate[p.id]=back?{back:true,to:back.toTeam?.id,d:back.date}:{back:false}}}
+    return sel.map(x=>({id:x.person.id,name:x.person.fullName,ph:x.typeCode==='R5'?'mlb':'min',to:x.toTeam?.id,from:x.fromTeam?.id,d:x.date,pos:(x.description.match(/contract of ([A-Z0-9]{1,3}) /)||[])[1]||'',fate:fate[x.person.id]}));
+  });
+}
+
+/* ----- international signings by a club in one signing period (Jan 15 - Dec 15) ----- */
+const POOLS26={8034900:[109,110,114,115,118,134,138],7357100:[133,113,116,146,158,142,136,139],6679200:[144,112,145,108,119,143,140,120],5940000:[111,135,141],5440000:[117,147,121,137]};
+const pool26=id=>+(Object.entries(POOLS26).find(([,ids])=>ids.includes(id))?.[0])||null;
+async function intlYear(tid,y){
+  return drGet(`intl${tid}-${y}`,async()=>{
+    const t=await get(`/transactions?teamId=${tid}&startDate=${y}-01-15&endDate=${y}-12-15`);
+    const sfa=(t.transactions||[]).filter(x=>x.typeCode==='SFA'&&x.toTeam?.id===tid);
+    const ids=[...new Set(sfa.map(x=>x.person.id))],people=[];
+    for(let i=0;i<ids.length;i+=80){const r=await get(`/people?personIds=${ids.slice(i,i+80).join(',')}&hydrate=transactions,currentTeam`);people.push(...(r.people||[]))}
+    const out=[];
+    for(const p of people){const s=sfa.find(x=>x.person.id===p.id);if(p.draftYear||p.mlbDebutDate||['USA','Canada','Puerto Rico'].includes(p.birthCountry))continue;
+      const prior=(p.transactions||[]).some(x=>x.date<s.date&&['SFA','SGN','TR','CLW','R5','R5M'].includes(x.typeCode));if(prior)continue;
+      const age=drAge(p.birthDate,s.date);if(age==null||age>=23)continue;
+      out.push({id:p.id,name:p.fullName,pos:p.primaryPosition?.abbreviation||'',country:p.birthCountry||'',age,d:s.date,now:p.currentTeam?.name||''})}
+    return out.sort((a,b)=>a.d.localeCompare(b.d)||a.name.localeCompare(b.name));
+  });
+}
+
+async function drLatest(){
+  return drGet('latest',async()=>{let y=today.getFullYear();for(let i=0;i<3;i++,y--){const d=await drYear(y);if(d.picks.length)return y}return today.getFullYear()-1});
+}
+async function drYear(y){
+  return drGet('draft'+y,async()=>{const d=await get(`/draft/${y}`);const rounds=d.drafts?.rounds||[];
+    return {y,rounds:rounds.map(r=>r.round),picks:rounds.flatMap((r,ri)=>r.picks.map(p=>({...p,ri})))}});
+}
+
+async function viewDraft(){
+  const tab=DRS.tab,tm=teams[teamId];
+  const T=[['over','Overview'],['ama','Amateur draft (high school & college)'],['r5','Rule 5 Draft'],['intl','International signings']];
+  main.innerHTML=`<div class="head"><div><h2>Draft Room</h2><div class="note">Every way a club adds young talent: the amateur draft, the Rule 5 Draft and international signings · ${esc(tm?.name||'')}</div></div></div>
+  <div class="levels" role="tablist">${T.map(([k,l])=>`<button aria-pressed="${k===tab}" data-drt="${k}">${esc(l)}</button>`).join('')}</div><div id="drbody"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
+  main.querySelectorAll('[data-drt]').forEach(b=>b.onclick=()=>{DRS.tab=b.dataset.drt;store.set('drTab',DRS.tab);viewDraft().catch(fail)});
+  const body=$('#drbody');
+  try{await ({over:drOver,ama:drAma,r5:drR5,intl:drIntl}[tab]||drOver)(body)}
+  catch(e){body.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`}
+}
+
+async function drOver(body){
+  const dr=drFoc('MLB Draft, round 1 (expected)'),r5=drFoc('Rule 5 Draft, major league phase'),r5m=drFoc('Rule 5 Draft, minor league phase'),intl=drFoc('International signing period opens'),wm=drFoc('Winter Meetings (San Diego)');
+  const y=await drLatest(),ny=y+1,tm=teams[teamId];
+  body.innerHTML=`<div class="term">
+   <section class="card"><h3>Amateur draft (Rule 4)</h3>
+    <p><b>Who:</b> high school seniors, junior college players, and 4-year college players after their junior year (or once they turn 21). 20 rounds, held each July during All-Star Week.</p>
+    <p><b>Next:</b> ${ny} draft ${dr?`${esc(drDate(dr.d))} ${drPill(dr)}`:''}<br><span class="note">${esc(dr?.n||'')} The lottery for the top 6 picks is normally held at the Winter Meetings${wm?.s==='cancelled'?', which were cancelled this year; no new date has been announced':''}.</span></p>
+    <div class="alert" id="drov-a"><span class="spin"></span>Estimating the ${tm?esc(tm.teamName||tm.name)+'’':''}s ${ny} first-round pick…</div>
+    <p><button class="go" data-go="ama">Open the amateur draft</button></p></section>
+   <section class="card"><h3>Rule 5 Draft</h3>
+    <p><b>Who:</b> minor leaguers who have been in pro ball long enough (4 or 5 seasons, depending on age when signed) and are not on their club’s 40-man roster. Other clubs can take them.</p>
+    <p><b>Major league phase:</b> ${r5?`${esc(drDate(r5.d))} ${drPill(r5)}`:''}<br><span class="note">${esc(r5?.n||'')}</span></p>
+    <p><b>Minor league phase:</b> ${r5m?`${esc(drDate(r5m.d))} ${drPill(r5m)}`:''}<br><span class="note">${esc(r5m?.n||'')}</span></p>
+    <div class="alert" id="drov-b"><span class="spin"></span>Checking which of your minor leaguers are exposed…</div>
+    <p><button class="go" data-go="r5">Open the Rule 5 Draft</button></p></section>
+   <section class="card"><h3>International signings</h3>
+    <p><b>Who:</b> amateur players from outside the U.S., Canada and Puerto Rico (mostly the Dominican Republic and Venezuela). There is no draft: clubs sign them as free agents, from age 16, within a spending limit called a bonus pool.</p>
+    <p><b>Next period opens:</b> ${intl?`${esc(drDate(intl.d))} ${drPill(intl)}`:''}<br><span class="note">${esc(intl?.n||'')}</span></p>
+    <div class="alert" id="drov-c"><span class="spin"></span>Loading your club’s signings…</div>
+    <p><button class="go" data-go="intl">Open international signings</button></p></section>
+   <section class="card"><h3>Words you’ll see</h3>
+    <p><b>40-man roster:</b> the players a club controls at the top level. Being on it “protects” a minor leaguer from the Rule 5 Draft.</p>
+    <p><b>Slot value:</b> MLB’s suggested signing bonus for each pick in rounds 1-10. A club’s slot values add up to its <b>bonus pool</b>; going more than 5% over costs future picks.</p>
+    <p><b>Competitive balance picks:</b> extra picks after rounds 1 and 2 for small-market or low-revenue clubs. <b>Compensation picks</b> make up for losing a free agent who turned down a qualifying offer. <b>Prospect bonus picks</b> reward clubs whose rookies win top awards.</p>
+    <p class="note">${drSrc(['r4','cba','r5','intl'])}</p></section></div>`;
+  body.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{DRS.tab=b.dataset.go;store.set('drTab',DRS.tab);viewDraft().catch(fail)});
+  drOrder(ny-1).then(o=>{const r=o.rows.find(x=>x.id===teamId),el=$('#drov-a');if(!el)return;if(!r){el.textContent='No standings yet.';return}
+    el.innerHTML=r.lot?`<b>Estimate: around pick ${Math.round(r.exp)}</b>${tm?esc(tm.teamName||'')+' ':''}finished ${r.w}-${r.l}, ${ordinal(r.base)} worst in MLB. Chance of the No. 1 pick: ${r.p1.toFixed(1)}%, of a top-6 pick: ${r.p6.toFixed(0)}%.`
+      :`<b>Estimate: pick ${r.base}</b>${o.done?'A postseason club, so it picks after the 18 that missed (by how far it went).':'If the season ended today.'}`}).catch(()=>{const el=$('#drov-a');if(el)el.textContent='Couldn’t load standings.'});
+  r5Org(teamId).then(o=>{const el=$('#drov-b');if(!el)return;const W=curSeason,ex=o.list.filter(p=>p.c&&p.c.first<=W),nx=o.list.filter(p=>p.c&&p.c.first===W+1);
+    el.innerHTML=`<b>Estimate: ${ex.length} of your minor leaguers are eligible now</b>They’re off the 40-man roster (${o.n40} of 40 spots used), so other clubs could take them. ${nx.length} more become eligible next winter (${W+1}).`}).catch(()=>{const el=$('#drov-b');if(el)el.textContent='Couldn’t load your organization.'});
+  const iy=today>=new Date(today.getFullYear(),0,15)?today.getFullYear():today.getFullYear()-1;
+  intlYear(teamId,iy).then(l=>{const el=$('#drov-c');if(!el)return;const p=iy===2026?pool26(teamId):null;
+    el.innerHTML=`<b>${l.length} international signing${l.length===1?'':'s'} in the ${iy} period</b>${p?`Bonus pool: ${drMoney(p)}. `:''}From MLB’s transactions; bonus amounts aren’t in MLB’s free data.`}).catch(()=>{const el=$('#drov-c');if(el)el.textContent='Couldn’t load signings.'});
+}
+
+async function drAma(body){
+  const latest=await drLatest();if(!DRS.year)DRS.year=latest;
+  const y=DRS.year,d=await drYear(y),tm=teams[teamId];
+  const years=Array.from({length:latest-2009},(_,i)=>latest-i);
+  const ix=r=>{const i=d.rounds.indexOf(r);return i<0?1e3:i};
+  const RD={all:['All rounds',()=>true],r1:['1st round & bonus picks',p=>p.ri<ix('2')],r5:['Rounds 1-5',p=>p.ri<ix('6')],r10:['Rounds 6-10',p=>p.ri>=ix('6')&&p.ri<ix('11')],r20:['Rounds 11 and later',p=>p.ri>=ix('11')]};
+  const q=DRS.q.trim().toLowerCase();
+  const list=d.picks.filter(p=>(DRS.type==='all'||drKind(p.school?.schoolClass).k===DRS.type)&&(!DRS.mine||p.team?.id===teamId)&&(RD[DRS.rd]||RD.all)[1](p)
+    &&(!q||(p.person?.fullName+' '+(p.school?.name||'')).toLowerCase().includes(q)));
+  const dd=`${y}-07-15`;
+  const kinds=['hs','col','jc'].map(k=>list.filter(p=>drKind(p.school?.schoolClass).k===k).length);
+  const bon=list.reduce((a,p)=>a+(+p.signingBonus||0),0),nb=list.filter(p=>+p.signingBonus>0).length;
+  const ages=list.map(p=>drAge(p.person?.birthDate,dd)).filter(Boolean);
+  /* who teams picked, by round group */
+  const grp=['r1','r5','r10','r20'].map(k=>{const g=d.picks.filter(RD[k][1]).filter(p=>!DRS.mine||p.team?.id===teamId);const c=['hs','col','jc'].map(t=>g.filter(p=>drKind(p.school?.schoolClass).k===t).length);return [RD[k][0],g.length,c]});
+  body.innerHTML=`<div class="estnote"><b>How it works:</b> clubs take turns picking amateur players for 20 rounds, worst records first (the top 6 are set by a lottery). A drafted high school player can turn the club down and go to college; college players usually sign. Each pick in rounds 1-10 has a <b>slot value</b>, MLB’s suggested bonus. ${drSrc(['r4','cba'])}</div>
+  <div id="drnext"></div>
+  <h3>${y} draft: every pick</h3>
+  <div class="filters"><label>Draft year<select id="dry">${years.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select></label>
+   <label>Player type<select id="drk"><option value="all">Everyone</option><option value="hs">High school</option><option value="col">4-year college</option><option value="jc">Junior college</option></select></label>
+   <label>Rounds<select id="drr">${Object.entries(RD).map(([k,v])=>`<option value="${k}">${esc(v[0])}</option>`).join('')}</select></label>
+   <label>Search name or school<input id="drq" type="search" value="${esc(DRS.q)}" placeholder="e.g. LSU"></label>
+   <label class="cb"><input type="checkbox" id="drm"${DRS.mine?' checked':''}> Only the ${esc(tm?.teamName||tm?.name||'my club')}</label></div>
+  ${d.picks.length?`<div class="kpis k6"><div class="kpi"><span>Picks shown</span><b>${list.length}</b></div><div class="kpi"><span>High school</span><b>${kinds[0]}</b></div><div class="kpi"><span>4-year college</span><b>${kinds[1]}</b></div><div class="kpi"><span>Junior college</span><b>${kinds[2]}</b></div><div class="kpi"><span>Bonuses reported</span><b>${drMoney(bon)||'$0'}</b><small class="note">${nb} of ${list.length} picks</small></div><div class="kpi"><span>Average age on draft day</span><b>${ages.length?(ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1):'—'}</b></div></div>
+  <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">High school or college? Who ${DRS.mine?'your club':'clubs'} picked, by round</summary><div class="scroll"><table class="d"><thead><tr><th class="l">Rounds</th><th>Picks</th><th>High school</th><th>4-year college</th><th>Junior college</th></tr></thead><tbody>${grp.map(([l,n,c])=>`<tr><td>${esc(l)}</td><td>${n}</td>${c.map(v=>`<td>${v}${n?` <span class="note">(${Math.round(100*v/n)}%)</span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">High school picks are younger and riskier but have more time to grow; college picks are closer to the majors.</p></details>
+  <p class="note">Click a column to sort, a name for the player card, or “Report” for MLB’s scouting write-up. Rank is where MLB Pipeline ranked him before the draft. Bonus is blank when no signing was reported (the player may have gone to college instead). Rounds after 10 have no slot; bonuses over $150K there count against the pool.</p>
+  <div class="scroll"><table class="d" id="drt"><thead><tr>${['Pick','Round','Club','Player','Pos','From','School','Age','Slot','Bonus','vs slot','Rank'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,3,4,5,6].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${list.map((p,i)=>{const k=drKind(p.school?.schoolClass),sl=+p.pickValue||0,b=+p.signingBonus||0,a=drAge(p.person?.birthDate,dd);
+    const vs=sl&&b?Math.round(100*(b-sl)/sl):null;
+    return `<tr${p.team?.id===teamId?' class="me"':''}><td>${p.displayPickNumber??p.pickNumber}</td><td class="l">${esc(drRound(p.pickRound))}</td><td class="l">${esc(abbr(p.team?.id)||p.team?.name||'')}</td>
+    <td class="l">${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:esc(p.person?.fullName||'')}${p.blurb?` <button class="chip" data-blurb="${i}" aria-expanded="false">Report</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td>
+    <td class="l">${esc(k.short)}${k.cls?` <span class="note">${esc(k.cls)}</span>`:''}</td><td class="l">${esc(p.school?.name||'')}</td>
+    <td>${a?a.toFixed(1):''}</td><td>${sl?drMoney(sl):'<span class="note">—</span>'}</td><td>${b?drMoney(b):''}</td>
+    <td class="${vs==null?'':vs>0?'up':vs<-10?'dn':''}">${vs==null?'':(vs>0?'+':'')+vs+'%'}</td><td>${p.rank??''}</td></tr>`}).join('')}</tbody></table></div>`
+  :'<div class="empty">MLB hasn’t published this draft yet.</div>'}`;
+  const re=()=>drAma(body).catch(fail);
+  $('#dry').onchange=e=>{DRS.year=+e.target.value;body.innerHTML='<div class="empty"><span class="spin"></span>Loading the '+DRS.year+' draft…</div>';re()};
+  $('#drk').value=DRS.type;$('#drk').onchange=e=>{DRS.type=e.target.value;re()};
+  $('#drr').value=DRS.rd;$('#drr').onchange=e=>{DRS.rd=e.target.value;re()};
+  $('#drm').onchange=e=>{DRS.mine=e.target.checked;re()};
+  let qt;$('#drq').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{DRS.q=e.target.value;re().then(()=>{const i=$('#drq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}})},350)};
+  body.querySelector('#drt')?.addEventListener('click',e=>{const b=e.target.closest('[data-blurb]');if(!b)return;const tr=b.closest('tr'),nx=tr.nextElementSibling;
+    if(nx?.classList.contains('drbl')){nx.remove();b.setAttribute('aria-expanded','false');return}
+    const p=list[+b.dataset.blurb],row=document.createElement('tr');row.className='drbl';
+    row.innerHTML=`<td colspan="12" style="white-space:normal;text-align:left;background:var(--bg)"><p style="margin:4px 0;max-width:80ch">${esc(p.blurb)}</p>${p.scoutingReport?`<a href="${esc(p.scoutingReport)}" target="_blank" rel="noopener">Watch MLB’s scouting video</a>`:''} <span class="note">Write-up from MLB Pipeline, before the draft.</span></td>`;
+    tr.after(row);b.setAttribute('aria-expanded','true')});
+  drNext(latest+1).catch(()=>{const el=$('#drnext');if(el)el.innerHTML=''});
+}
+
+async function drNext(ny){
+  const el=$('#drnext');if(!el)return;
+  el.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3><div class="empty"><span class="spin"></span>Working out the order from ${ny-1} standings…</div></div>`;
+  const [o,pr]=await Promise.all([drOrder(ny-1),get(`/draft/prospects/${ny}`).catch(()=>({prospects:[]}))]);
+  const me=o.rows.find(r=>r.id===teamId),dr=drFoc('MLB Draft, round 1 (expected)');
+  const pros=(pr.prospects||[]).filter(p=>p.rank).sort((a,b)=>a.rank-b.rank).slice(0,100);
+  const box=$('#drnext');if(!box)return;
+  box.innerHTML=`<div class="card"><h3>${ny} draft order <span class="cal-s s-expected">Estimate</span></h3>
+  <p>${dr?`The ${ny} draft is expected to open ${esc(drDate(dr.d))}. `:''}${me?`<b>${esc(teams[teamId]?.teamName||'')}: ${me.lot?`around pick ${Math.round(me.exp)} on average, no later than pick ${me.worst}, with a ${me.p1.toFixed(1)}% chance at No. 1.`:`pick ${me.base}.`}</b>`:''}</p>
+  <p class="note">How this is estimated: the 18 clubs that missed the ${o.S} postseason are in the lottery, worst record first, with MLB’s published odds; the lottery was simulated 20,000 times. The 12 postseason clubs pick 19-30 by how far they went${o.done?'':' (the season isn’t over, so this uses records today)'}. Not counted: tie-breakers, MLB’s rule that keeps some clubs out of the lottery after recent lottery picks, extra and lost picks, and any change in the new labor deal. ${drSrc(['lot','lot25','cba'])}</p>
+  <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">See all 30 clubs</summary>
+  <div class="scroll"><table class="d"><thead><tr>${['Pick before lottery','Club',`${o.S} record`,'Chance of No. 1','Chance of top 6','Average pick','Latest possible pick'].map((h,i)=>`<th data-i="${i}" scope="col"${i===1?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  ${o.rows.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.base}</td><td class="l">${esc(teams[r.id]?.name||'')}${r.lot?'':' <span class="note">postseason</span>'}</td><td>${r.w}-${r.l}</td><td>${r.lot?r.p1.toFixed(1)+'%':'—'}</td><td>${r.lot?r.p6.toFixed(0)+'%':'—'}</td><td>${r.lot?r.exp.toFixed(1):r.base}</td><td>${r.worst}</td></tr>`).join('')}</tbody></table></div></details>
+  <h3 style="font-size:19px">Top prospects for ${ny}</h3>${pros.length?`<div class="scroll"><table class="d"><thead><tr>${['Rank','Player','Pos','Type','School','Age'].map((h,i)=>`<th data-i="${i}" scope="col"${[2,3,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${pros.map(p=>{const k=drKind(p.school?.schoolClass);return `<tr><td>${p.rank}</td><td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td><td class="l">${esc(k.label)} <span class="note">${esc(k.cls)}</span></td><td class="l">${esc(p.school?.name||'')}</td><td>${esc(p.person?.currentAge??'')}</td></tr>`}).join('')}</tbody></table></div>`
+  :`<p class="note">MLB hasn’t published its ${ny} prospect list yet; it usually appears in the spring before the draft. Until then, the ${ny-1} picks below show what each kind of player looks like.</p>`}</div>`;
+}
+
+async function drR5(body){
+  const W=curSeason,r5=drFoc('Rule 5 Draft, major league phase'),r5m=drFoc('Rule 5 Draft, minor league phase'),tm=teams[teamId];
+  if(!DRS.r5y)DRS.r5y=W;const y=DRS.r5y;
+  body.innerHTML=`<div class="estnote"><b>How it works:</b> a club has to put a minor leaguer on its 40-man roster to protect him once he’s been in pro ball for <b>5 seasons if he signed at 18 or younger</b> (most high school and international signings) or <b>4 seasons if he signed at 19 or older</b> (most college players). Unprotected players can be taken by other clubs each December.
+   <br><b>Major league phase:</b> the new club pays $100,000 and must keep the player on its big league roster all season (active at least 90 days), or offer him back for $50,000.
+   <b>Minor league phase:</b> the new club pays $24,500 and can send the player anywhere in its system. ${drSrc(['r5','r5m'])}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="kpi"><span>Major league phase, ${W}</span><b style="font-size:24px">${r5?esc(CSTAT[r5.s]):'—'}</b><small class="note">${esc(r5?.n||'')} ${drSrc(['r5p'])}</small></div>
+   <div class="kpi"><span>Minor league phase, ${W}</span><b style="font-size:24px">${r5m?esc(CSTAT[r5m.s]):'—'}</b><small class="note">${r5m?esc(drDate(r5m.d))+'. ':''}${esc(r5m?.n||'')}</small></div></div>
+  <h3>Your players who are eligible <span class="cal-s s-expected">Estimate</span></h3><div id="r5me"><div class="empty"><span class="spin"></span>Checking every player in the ${esc(tm?.name||'')} organization (takes a few seconds)…</div></div>
+  <h3>Who was taken</h3>
+  <div class="filters"><label>December of<select id="r5y">${Array.from({length:W-2017},(_,i)=>W-i).map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select></label>
+   <label class="cb"><input type="checkbox" id="r5mine"${DRS.r5mine?' checked':''}> Only moves involving the ${esc(tm?.teamName||'my club')}</label></div><div id="r5res"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
+  $('#r5y').onchange=e=>{DRS.r5y=+e.target.value;r5Res().catch(()=>{})};
+  $('#r5mine').onchange=e=>{DRS.r5mine=e.target.checked;r5Res().catch(()=>{})};
+  async function r5Res(){const el=$('#r5res');el.innerHTML='<div class="empty"><span class="spin"></span>Loading…</div>';const yy=DRS.r5y;
+    const all=await r5Year(yy);const l=all.filter(x=>!DRS.r5mine||x.to===teamId||x.from===teamId);
+    const mlb=l.filter(x=>x.ph==='mlb'),min=l.filter(x=>x.ph==='min');
+    const T=(rows,isM)=>rows.length?`<div class="scroll"><table class="d"><thead><tr>${['Player','Pos','Taken by','From',...(isM?['What happened']:[])].map((h,i)=>`<th data-i="${i}" scope="col" class="l">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr${x.to===teamId||x.from===teamId?' class="me"':''}><td><button class="pl" data-pid="${x.id}">${esc(x.name)}</button></td><td class="l">${esc(x.pos)}</td><td class="l">${esc(teams[x.to]?.name||'')}</td><td class="l">${esc(teams[x.from]?.name||'')}</td>${isM?`<td class="l">${x.fate?.back?`Sent back to ${esc(abbr(x.fate.to)||'his old club')}, ${esc(drDate(x.fate.d))}`:yy>=W?'<span class="note">Season not played yet</span>':'Stayed (kept by his new club or traded on)'}</td>`:''}</tr>`).join('')}</tbody></table></div>`:'';
+    el.innerHTML=(all.length?'':`<div class="empty">No Rule 5 picks found in December ${yy}.${yy===2021?' The 2021 draft was hit by that winter’s lockout: the major league phase was cancelled and the minor league phase was held in March 2022.':''}</div>`)
+      +(all.length?`<h4 style="margin:12px 0 4px">Major league phase: ${mlb.length} pick${mlb.length===1?'':'s'}</h4>${T(mlb,true)||`<p class="note">${all.some(x=>x.ph==='mlb')?'None involving your club.':yy===W&&r5&&r5.s!=='done'?'Not held yet: '+esc(r5.n||''):'None.'}</p>`}
+      <h4 style="margin:16px 0 4px">Minor league phase: ${min.length} pick${min.length===1?'':'s'}</h4>${T(min,false)||'<p class="note">None'+(DRS.r5mine?' involving your club':'')+'.</p>'}`:'')}
+  r5Res().catch(()=>{const el=$('#r5res');if(el)el.innerHTML='<div class="empty">Couldn’t load the Rule 5 picks.</div>'});
+  try{const o=await r5Org(teamId);const el=$('#r5me');if(!el)return;
+    const ex=o.list.filter(p=>p.c&&p.c.first<=W).sort((a,b)=>b.c.first-a.c.first||a.age-b.age),nx=o.list.filter(p=>p.c&&p.c.first===W+1).sort((a,b)=>a.age-b.age),unk=o.list.filter(p=>!p.c).length;
+    const T=rows=>`<div class="scroll"><table class="d"><thead><tr>${['Player','Pos','Age','Playing for','How he joined','Age when signed','First eligible'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,3,4].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(p=>`<tr><td><button class="pl" data-pid="${p.id}">${esc(p.name)}</button>${p.debut?'<span class="tag" style="background:var(--line);color:var(--ink)">has MLB time</span>':''}</td><td class="l">${esc(p.pos)}</td><td>${esc(p.age??'')}</td><td class="l">${esc(p.team)}${p.lv?` <span class="note">${esc(p.lv)}</span>`:''}</td><td class="l">${esc(p.c.how)}</td><td>${p.c.age}</td><td>Dec ${p.c.first}</td></tr>`).join('')}</tbody></table></div>`;
+    el.innerHTML=`<p>${esc(tm?.name||'')}: <b>${o.n40} of 40</b> roster spots used. <b>${ex.length}</b> players in the organization are off the 40-man and look eligible now${r5&&r5.s!=='done'?' (they could be taken whenever the postponed major league phase is held)':''}; <b>${nx.length}</b> more become eligible in December ${W+1}, so the club must decide on them by next November.</p>
+     <p class="note">Worked out from each player’s birth date and first pro contract in MLB’s records. Clubs know exact signing dates and special cases, so treat this as a guide.${unk?` ${unk} player${unk===1?'':'s'} had no contract on record and are left out.`:''} Most young players listed as eligible are not taken: only about 10 to 15 go in the major league phase each year.</p>
+     <details open><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Eligible next winter (Dec ${W+1}): ${nx.length}</summary>${nx.length?T(nx):'<p class="note">None.</p>'}</details>
+     <details><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Eligible now and not protected: ${ex.length}</summary>${ex.length?T(ex):'<p class="note">None.</p>'}</details>`}
+  catch(e){const el=$('#r5me');if(el)el.innerHTML='<div class="empty">Couldn’t load your organization from MLB.</div>'}
+}
+
+async function drIntl(body){
+  const base=today>=new Date(today.getFullYear(),0,15)?today.getFullYear():today.getFullYear()-1;
+  if(!DRS.iy)DRS.iy=base;const y=DRS.iy,tm=teams[teamId],nx=drFoc('International signing period opens');
+  const tiers=Object.entries(POOLS26).sort((a,b)=>b[0]-a[0]);
+  body.innerHTML=`<div class="estnote"><b>How it works:</b> players born outside the U.S., Canada and Puerto Rico aren’t drafted. Clubs sign them as free agents during a signing period that runs from <b>January 15 to December 15</b>; a player can sign once he is 16 (turning 16 by September 1). Each club gets a <b>bonus pool</b>, a hard limit on what it can spend; bonuses of $10,000 or less don’t count, and clubs can trade pool money. Clubs that sign certain free agents lose some pool money. ${drSrc(['intl','pools'])}</div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="kpi"><span>Next period opens</span><b style="font-size:24px">${nx?esc(drDate(nx.d)):'Jan 15'}</b><small class="note">${drPill(nx)} ${esc(nx?.n||'')} (MLB proposed an international draft in 2022; the players turned it down.)</small></div>
+   <div class="kpi${pool26(teamId)?' mine':''}"><span>${esc(tm?.teamName||'Your club')} 2026 bonus pool</span><b>${drMoney(pool26(teamId))||'—'}</b><small class="note">${pool26(teamId)?`MLB range: ${drMoney(+tiers.at(-1)[0])} to ${drMoney(+tiers[0][0])}. 2027 pools haven’t been announced.`:''}</small></div></div>
+  <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">2026 bonus pools for all 30 clubs</summary>
+   <div class="scroll"><table class="d"><thead><tr><th class="l">Pool</th><th class="l">Clubs</th></tr></thead><tbody>${tiers.map(([v,ids])=>`<tr${ids.includes(teamId)?' class="me"':''}><td class="l">${drMoney(+v)}</td><td class="l" style="white-space:normal">${ids.map(i=>esc(teams[i]?.teamName||abbr(i))).join(', ')}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note">Smaller-market clubs get the biggest pools. The $5.94M clubs lost $500,000 and the $5.44M clubs lost $1 million for signing a free agent who had turned down a qualifying offer. Source: ${drSrc(['pools'])}</p></details>
+  <h3>${esc(tm?.name||'')} international signings</h3>
+  <div class="filters"><label>Signing period<select id="iy">${[base,base-1,base-2,base-3].map(v=>`<option value="${v}"${v===y?' selected':''}>${v} (Jan 15 - Dec 15)</option>`).join('')}</select></label></div>
+  <div id="iout"><div class="empty"><span class="spin"></span>Loading signings from MLB…</div></div>`;
+  $('#iy').onchange=e=>{DRS.iy=+e.target.value;drIntl(body).catch(fail)};
+  const l=await intlYear(teamId,y);const el=$('#iout');if(!el)return;
+  const byC={};l.forEach(p=>byC[p.country]=(byC[p.country]||0)+1);
+  el.innerHTML=l.length?`<p>${l.length} player${l.length===1?'':'s'} signed their first pro contract with the ${esc(tm?.teamName||'')} in the ${y} period: ${Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`${esc(c)} ${n}`).join(', ')}.</p>
+   <p class="note">From MLB’s transactions: first contracts for players born outside the U.S., Canada and Puerto Rico, under 23 when they signed. Bonus amounts aren’t in MLB’s free data. Most sign on January 15, the first day.</p>
+   <div class="scroll"><table class="d"><thead><tr>${['Player','Pos','From','Age when signed','Signed','Playing for now'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,5].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>${l.map(p=>`<tr><td><button class="pl" data-pid="${p.id}">${esc(p.name)}</button></td><td class="l">${esc(p.pos)}</td><td class="l">${esc(p.country)}</td><td>${p.age.toFixed(1)}</td><td>${esc(drDate(p.d))}</td><td class="l">${esc(p.now)}</td></tr>`).join('')}</tbody></table></div>`
+   :`<div class="empty">No international signings found for this club in the ${y} period.</div>`;
+}
+
+/* ---------- strength tags: what each player does best, from real stats ----------
+   Every tag is a percentile against the league. Three seasons are blended (this season counts most: weights 5/4/3),
+   and every number is pulled toward the league average in proportion to how small the sample is, so a hot month
+   can't earn a tag on its own. Split tags (vs lefties / righties) start from the player's overall level plus the usual
+   platoon gap for his handedness, then move toward what he actually did vs that side as the sample grows.
+   A tag is earned at the 85th percentile (top 15%), "elite" at the 95th. Upper minors (AAA, AA) are graded within
+   their own level from this season only. */
+const TAG_W=[1,.8,.6],TAG_ON=.85,TAG_ELITE=.95;
+/* [key, label, group, short stat name, plain-English description] */
+const TAGDEF=[
+  ['bat','Top-tier bat','h','wRC+','One of the best hitters in baseball overall'],
+  ['vsL','Hits lefties','h','vs LHP','Hits left-handed pitching well'],
+  ['vsR','Hits righties','h','vs RHP','Hits right-handed pitching well'],
+  ['pow','Big power','h','ISO','Hits for extra-base and home run power'],
+  ['powL','Power vs lefties','h','ISO vs LHP','Hits for power against left-handed pitching'],
+  ['powR','Power vs righties','h','ISO vs RHP','Hits for power against right-handed pitching'],
+  ['pp','Platoon-proof','h','both sides','Hits lefties and righties about equally well, so he can play every day'],
+  ['hard','Hard contact','h','xwOBA','Hits the ball hard (Statcast quality of contact)'],
+  ['avg','Hits for average','h','AVG','Hits for a high batting average'],
+  ['obp','Gets on base','h','OBP','Gets on base a lot'],
+  ['eye','Patient hitter','h','BB%','Draws walks and controls the strike zone'],
+  ['con','Contact hitter','h','K%','Rarely strikes out'],
+  ['glove','Great fielder','h','Fielding runs','Saves runs with his glove'],
+  ['arm','Shuts down the run game','h','CS%','A catcher who throws out base stealers'],
+  ['vers','Versatile fielder','h','Positions','Plays several positions'],
+  ['spd','Plus speed','h','Speed score','Fast runner'],
+  ['sb','Base stealer','h','SB','Steals bases often and successfully'],
+  ['ace','Run prevention','p','FIP','Prevents runs at an elite rate for his role'],
+  ['k','Strikeout pitcher','p','K%','Misses bats and racks up strikeouts'],
+  ['ctl','Pinpoint control','p','BB%','Throws strikes and rarely walks hitters'],
+  ['gb','Ground-ball pitcher','p','GB rate','Gets lots of ground balls'],
+  ['hr','Keeps it in the park','p','HR rate','Rarely gives up home runs'],
+  ['soft','Limits hard contact','p','xwOBA','Hitters rarely square him up (Statcast)'],
+  ['tL','Tough on lefties','p','vs LHB','Gets left-handed hitters out'],
+  ['tR','Tough on righties','p','vs RHB','Gets right-handed hitters out'],
+  ['work','Workhorse','p','IP','Eats innings as a starter'],
+  ['lev','High-leverage arm','p','Leverage','Trusted in close, late-game spots'],
+  ['multi','Multi-inning reliever','p','IP per outing','Can cover more than one inning out of the bullpen']];
+const TAGBY=Object.fromEntries(TAGDEF.map(t=>[t[0],{k:t[0],label:t[1],g:t[2],stat:t[3],desc:t[4]}]));
+let TAGD={};
+const tagCnt=()=>({pa:0,ab:0,h:0,d:0,t:0,hr:0,bb:0,ibb:0,hbp:0,sf:0,so:0,sb:0,cs:0,go:0,ao:0,bf:0,outs:0,g:0,gs:0});
+const tagAdd=(c,s,w)=>{if(!s)return;const m=[['pa','plateAppearances'],['ab','atBats'],['h','hits'],['d','doubles'],['t','triples'],['hr','homeRuns'],['bb','baseOnBalls'],['ibb','intentionalWalks'],['hbp','hitByPitch'],['sf','sacFlies'],['so','strikeOuts'],['sb','stolenBases'],['cs','caughtStealing'],['go','groundOuts'],['ao','airOuts'],['bf','battersFaced'],['g','gamesPlayed'],['gs','gamesStarted']];
+  for(const [k,f] of m)c[k]+=(+s[f]||0)*w;if(s.outs!=null)c.outs+=(+s.outs||0)*w;else c.outs+=ip(s.inningsPitched)*3*w};
+/* wOBA from counting stats (standard linear weights) */
+const tagWoba=c=>{const den=c.ab+c.bb-c.ibb+c.sf+c.hbp;return den>0?[(.69*(c.bb-c.ibb)+.72*c.hbp+.88*(c.h-c.d-c.t-c.hr)+1.25*c.d+1.58*c.t+2.03*c.hr)/den,den]:[NaN,0]};
+const tagPA=c=>c.pa||c.bf||(c.ab+c.bb+c.hbp+c.sf);
+const tagReg=(x,n,prior,k)=>isNaN(x)||!n?prior:(x*n+prior*k)/(n+k);
+const tagSlash=c=>{const avg=c.ab?c.h/c.ab:0,obp=(c.ab+c.bb+c.hbp+c.sf)?(c.h+c.bb+c.hbp)/(c.ab+c.bb+c.hbp+c.sf):0,slg=c.ab?(c.h+c.d+2*c.t+3*c.hr)/c.ab:0;return `${fmt(avg,3)}/${fmt(obp,3)}/${fmt(slg,3)}`};
+const tagYrs=(ys)=>ys.length>1?`${Math.min(...ys)}–${String(Math.max(...ys)).slice(2)}`:String(ys[0]);
+const tagTop=p=>{const t=Math.max(1,Math.ceil(100*(1-p)-1e-9));return `top ${t}%`};
+async function tagData(msg){
+  const y0=season,key=y0;if(TAGD[key])return TAGD[key];
+  if(msg)msg('Working out every player’s strengths from three seasons of stats (takes a few seconds the first time)…');
+  const ok=p=>get(p).catch(()=>null);
+  const st=(t,g,y,sp=1,x='')=>ok(`/stats?stats=${t}&group=${g}&season=${y}&sportId=${sp}&playerPool=ALL&limit=10000${x}`).then(r=>r?.stats?.[0]?.splits||[]);
+  const yrs=[y0,y0-1,y0-2];
+  const reqs=yrs.map(y=>Promise.all([st('season','hitting',y),st('sabermetrics','hitting',y),st('expectedStatistics','hitting',y),st('statSplits','hitting',y,1,'&sitCodes=vl,vr'),
+    st('season','pitching',y),st('sabermetrics','pitching',y),st('expectedStatistics','pitching',y),st('statSplits','pitching',y,1,'&sitCodes=vl,vr'),(y<y0-1?Promise.resolve([]):st('season','fielding',y))]));
+  const minReq=[11,12].map(sp=>Promise.all([st('season','hitting',y0,sp),st('statSplits','hitting',y0,sp,'&sitCodes=vl,vr'),st('season','pitching',y0,sp),st('statSplits','pitching',y0,sp,'&sitCodes=vl,vr'),
+    ok(`/sports/${sp}/players?season=${y0}`).then(r=>r?.people||[])]));
+  const [Y,M,people,aff]=await Promise.all([Promise.all(reqs),Promise.all(minReq),ok(`/sports/1/players?season=${y0}`).then(r=>r?.people||[]),ok(`/teams?sportIds=11,12,13,14,16&season=${y0}`).then(r=>r?.teams||[])]);
+  const parent={};aff.forEach(t=>parent[t.id]=t.parentOrgId);
+  const bio={};people.forEach(p=>bio[p.id]=p);M.forEach(m=>m[4].forEach(p=>{if(!bio[p.id])bio[p.id]=p}));
+  /* ----- build one record per player and level ----- */
+  const mk=(id,kind,lv)=>({id,kind,lv,w:tagCnt(),r:tagCnt(),L:tagCnt(),R:tagCnt(),rL:tagCnt(),rR:tagCnt(),ys:new Set(),
+    wrcN:0,wrcD:0,fld:0,spdN:0,spdD:0,xN:0,xD:0,xYs:new Set(),fipN:0,fipD:0,liN:0,liD:0,y0:tagCnt(),pos:{},cs:0,csA:0,team:null,name:'',posAb:''});
+  const build=(lv,yearSets,wts)=>{const H={},P={};
+    yearSets.forEach(([hs,hb,hx,hsp,ps,pb,px,psp,fl],i)=>{const w=wts[i],y=yrs[i];
+      const rec=(D,s,kind)=>{const id=s.player?.id;if(!id)return null;const r=D[id]||(D[id]=mk(id,kind,lv));if(!r.name)r.name=s.player.fullName;return r};
+      hs.forEach(s=>{const r=rec(H,s,'h');if(!r)return;tagAdd(r.w,s.stat,w);tagAdd(r.r,s.stat,1);if(s.stat.plateAppearances>0)r.ys.add(y);
+        if(i===1)r.y1pa=(r.y1pa||0)+(+s.stat.plateAppearances||0);
+        if(i===0){tagAdd(r.y0,s.stat,1);r.team=s.team?.id;r.posAb=s.position?.abbreviation||r.posAb}else if(!r.team){r.team=s.team?.id;r.posAb=r.posAb||s.position?.abbreviation}});
+      (hb||[]).forEach(s=>{const r=H[s.player?.id];if(!r)return;r._sab=(r._sab||[]);r._sab.push([y,w,s.stat])});
+      (hx||[]).forEach(s=>{const r=H[s.player?.id];if(!r)return;r._x=(r._x||[]);r._x.push([y,w,num(s.stat.woba)])});
+      (hsp||[]).forEach(s=>{const r=H[s.player?.id]||rec(H,s,'h');if(!r)return;const c=s.split?.code;if(c==='vl'){tagAdd(r.L,s.stat,w);tagAdd(r.rL,s.stat,1)}else if(c==='vr'){tagAdd(r.R,s.stat,w);tagAdd(r.rR,s.stat,1)}});
+      ps.forEach(s=>{const r=rec(P,s,'p');if(!r)return;tagAdd(r.w,s.stat,w);tagAdd(r.r,s.stat,1);if(+s.stat.battersFaced>0)r.ys.add(y);
+        if(i===0){tagAdd(r.y0,s.stat,1);r.team=s.team?.id}else if(!r.team)r.team=s.team?.id;
+        r.sv=(r.sv||0)+(i===0?(+s.stat.saves||0)+(+s.stat.holds||0):0)});
+      (pb||[]).forEach(s=>{const r=P[s.player?.id];if(!r)return;r._sab=(r._sab||[]);r._sab.push([y,w,s.stat])});
+      (px||[]).forEach(s=>{const r=P[s.player?.id];if(!r)return;r._x=(r._x||[]);r._x.push([y,w,num(s.stat.woba)])});
+      (psp||[]).forEach(s=>{const r=P[s.player?.id]||rec(P,s,'p');if(!r)return;const c=s.split?.code;if(c==='vl'){tagAdd(r.L,s.stat,w);tagAdd(r.rL,s.stat,1)}else if(c==='vr'){tagAdd(r.R,s.stat,w);tagAdd(r.rR,s.stat,1)}});
+      (fl||[]).forEach(s=>{const r=H[s.player?.id];if(!r)return;const ab=s.position?.abbreviation,x=s.stat;
+        if(i===0&&ab&&ab!=='P'&&ab!=='DH')r.pos[ab]=(r.pos[ab]||0)+ip(x.innings);
+        if(ab==='C'&&i<2){r.cs+=+x.caughtStealing||0;r.csA+=(+x.caughtStealing||0)+(+x.stolenBases||0)}});
+    });
+    /* fold sabermetrics and expected stats in, weighted by each season's playing time */
+    for(const r of Object.values(H)){
+      (r._sab||[]).forEach(([y,w,x])=>{const pa=paOf(H,r,y);if(!pa)return;if(x.wRcPlus!=null){r.wrcN+=w*pa*x.wRcPlus;r.wrcD+=w*pa}if(x.fielding!=null)r.fld+=w*x.fielding;if(x.spd!=null){r.spdN+=w*pa*x.spd;r.spdD+=w*pa}});
+      (r._x||[]).forEach(([y,w,v])=>{const pa=paOf(H,r,y);if(!pa||isNaN(v))return;r.xN+=w*pa*v;r.xD+=w*pa;r.xYs.add(y)})}
+    for(const r of Object.values(P)){(r._sab||[]).forEach(([y,w,x])=>{const bf=paOf(P,r,y);if(!bf)return;const inn=bf/4.25;if(x.fip!=null){r.fipN+=w*inn*x.fip;r.fipD+=w*inn}if(x.gmli!=null&&x.gmli>0){r.liN+=w*bf*x.gmli;r.liD+=w*bf}});
+      (r._x||[]).forEach(([y,w,v])=>{const bf=paOf(P,r,y);if(!bf||isNaN(v))return;r.xN+=w*bf*v;r.xD+=w*bf;r.xYs.add(y)})}
+    return {H,P}};
+  /* plate appearances (or batters faced) by season, for weighting the advanced stats */
+  const PAY={};const paOf=(D,r,y)=>PAY[r.kind+r.lv+':'+r.id+':'+y]||0;
+  yrs.forEach((y,i)=>{Y[i][0].forEach(s=>PAY['h1:'+s.player.id+':'+y]=+s.stat.plateAppearances||0);Y[i][4].forEach(s=>PAY['p1:'+s.player.id+':'+y]=+s.stat.battersFaced||0)});
+  const levels={1:build(1,Y,TAG_W)};
+  M.forEach((m,j)=>{const lv=[11,12][j];levels[lv]=build(lv,[[m[0],[],[],m[1],m[2],[],[],m[3],[]]],[1])});
+  /* ----- grade every player against his level ----- */
+  const out={byId:{},rows:[],yrs,levels:{}};
+  for(const [lvS,{H,P}] of Object.entries(levels)){const lv=+lvS,mlb=lv===1;
+    out.levels[lv]={H:tagGradeH(Object.values(H),lv,bio,parent,yrs),P:tagGradeP(Object.values(P),lv,bio,parent,yrs)}}
+  for(const lv of [1,11,12])for(const g of ['H','P'])for(const r of out.levels[lv][g]){out.rows.push(r);const k=r.id;(out.byId[k]||(out.byId[k]=[])).push(r)}
+  return TAGD[key]=out;
+}
+/* percentile of x within a sorted array (0 = worst, 1 = best); dir -1 means lower is better */
+const tagPct=(arr,x,dir)=>{if(isNaN(x)||arr.length<10)return null;let lo=0,hi=arr.length;while(lo<hi){const m=(lo+hi)>>1;arr[m]<x?lo=m+1:hi=m}let p=lo/arr.length;return dir<0?1-p:p};
+function tagFinish(list,metrics,eligible){
+  /* metrics: [key, fn(r)->{v,ok,why}, dir, threshold override] -> sets r.tags */
+  const pools={};
+  for(const [k,fn,dir,,poolKey] of metrics){for(const r of list){if(!eligible(r))continue;const m=fn(r);r._m=r._m||{};r._m[k]=m;if(m&&m.ok&&!isNaN(m.v)){const pk=k+(poolKey?':'+poolKey(r):'');(pools[pk]||(pools[pk]=[])).push(m.v)}}}
+  Object.values(pools).forEach(a=>a.sort((x,y)=>x-y));
+  for(const r of list){r.tags=[];r.best=null;if(!eligible(r))continue;
+    for(const [k,,dir,thr,poolKey] of metrics){const m=r._m[k];if(!m||!m.ok)continue;const pk=k+(poolKey?':'+poolKey(r):'');const p=tagPct(pools[pk]||[],m.v,dir);if(p==null)continue;
+      const need=m.thr??thr??TAG_ON;const t={k,label:TAGBY[k].label,pct:p,tier:p>=TAG_ELITE?'elite':'strong',why:m.why(p),extra:m.extra};
+      if(m.force?m.force(p):p>=need)r.tags.push(t);else if(!m.noBest&&(!r.best||p>r.best.pct))r.best={...t,tier:'solid'}}
+    r.tags.sort((a,b)=>b.pct-a.pct);
+    if(r.tags.length||!r.best||r.best.pct<.7)r.best=null;
+    delete r._m}
+  return list;
+}
+const tagBase=(r,lv,bio,parent,isP)=>{const b=bio[r.id]||{},cur=b.currentTeam?.id,up=x=>teams[x]?x:parent[x]||null;
+  const tm=lv===1?(bio[r.id]?(cur?up(cur):null):up(r.team)):(up(r.team)||up(cur));
+  const age=b.currentAge??'';return {id:r.id,name:b.fullName||r.name,teamId:tm,Club:abbr(tm),lv,lvl:lv===1?'MLB':LVN[lv],Age:age,bats:b.batSide?.code||'',thr:b.pitchHand?.code||'',debut:b.mlbDebutDate,kind:isP?'p':'h'}};
+function tagGradeH(list,lv,bio,parent,yrs){
+  const mlb=lv===1,all=tagCnt(),hand={};
+  /* league baselines */
+  for(const r of list){for(const k in all)all[k]+=r.w[k];const b=bio[r.id]?.batSide?.code||'R';const h=hand[b]||(hand[b]={T:tagCnt(),L:tagCnt(),R:tagCnt()});for(const k in all){h.T[k]+=r.w[k];h.L[k]+=r.L[k];h.R[k]+=r.R[k]}}
+  const lgW=tagWoba(all)[0],lgISO=(all.d+2*all.t+3*all.hr)/all.ab,lgAVG=all.h/all.ab,lgOBP=(all.h+all.bb+all.hbp)/(all.ab+all.bb+all.hbp+all.sf),lgK=all.so/all.pa,lgBB=all.bb/all.pa,lgSB=all.sb/all.pa;
+  const ratio=(b,s)=>{const h=hand[b]||hand.R;if(!h)return 1;const v=tagWoba(h[s])[0]/tagWoba(h.T)[0];return isFinite(v)?v:1};
+  const iso=c=>c.ab?(c.d+2*c.t+3*c.hr)/c.ab:NaN;
+  const isoRatio=(b,s)=>{const h=hand[b]||hand.R;if(!h)return 1;const v=iso(h[s])/iso(h.T);return isFinite(v)?v:1};
+  const lgX=(()=>{let n=0,d=0;list.forEach(r=>{n+=r.xN;d+=r.xD});return d?n/d:lgW})();
+  const rows=[];
+  for(const r of list){const B=tagBase(r,lv,bio,parent,false);const pa=r.w.pa,rpa=r.r.pa,ys=[...r.ys].sort();
+    if(!rpa)continue;
+    const y0pa=r.y0.pa,pos=Object.entries(r.pos).filter(([,i])=>i>=40).sort((a,b)=>b[1]-a[1]);
+    const P0=bio[r.id]?.primaryPosition?.abbreviation||r.posAb||'';
+    if(P0==='P'&&!(bio[r.id]?.primaryPosition?.abbreviation==='TWP'))continue;
+    const yrsT=tagYrs(ys.length?ys:[yrs[0]]),bats=B.bats||'R';
+    const wAll=tagReg(tagWoba(r.w)[0],tagWoba(r.w)[1],lgW,220);
+    const isoAll=tagReg(iso(r.w),r.w.ab,lgISO,160);
+    const side=(S,raw,lab)=>{const [x,n]=tagWoba(S),prior=wAll*ratio(bats,lab);const v=tagReg(x,n,prior,mlb?500:250);const rp=raw.pa;
+      return {v,ok:rp>=(lab==='L'?60:120),why:p=>`${tagSlash(raw)} vs ${lab==='L'?'left':'right'}-handed pitching in ${Math.round(rp)} PA (${yrsT}) · ${tagTop(p)} of ${mlb?'MLB':B.lvl} hitters`,raw:x}};
+    const sideP=(S,raw,lab)=>{const prior=isoAll*isoRatio(bats,lab);const v=tagReg(iso(S),S.ab,prior,mlb?350:200);
+      return {v,ok:raw.ab>=(lab==='L'?60:120),why:p=>`${raw.hr} HR and a ${fmt(iso(raw),3)} ISO (extra-base power) in ${Math.round(raw.ab)} at-bats vs ${lab==='L'?'lefties':'righties'} (${yrsT}) · ${tagTop(p)}`}};
+    const M=[
+      ['bat',x=>mlb&&r.wrcD?{v:tagReg(r.wrcN/r.wrcD,r.wrcD/1,100,250),ok:true,thr:.9,why:p=>`${Math.round(r.wrcN/r.wrcD)} wRC+ (${yrsT}; 100 = average hitter, 140 = star) · ${tagTop(p)}`}:{v:wAll,ok:!mlb,thr:.9,why:p=>`${fmt(tagWoba(r.r)[0],3)} wOBA, a ${tagSlash(r.r)} line · ${tagTop(p)} at ${B.lvl}`},1,.9],
+      ['vsL',()=>side(r.L,r.rL,'L'),1],
+      ['vsR',()=>side(r.R,r.rR,'R'),1],
+      ['pow',()=>({v:isoAll,ok:true,why:p=>`${Math.round(r.r.hr)} HR and a ${fmt(iso(r.r),3)} ISO in ${Math.round(rpa)} PA (${yrsT}) · ${tagTop(p)}`}),1],
+      ['powL',()=>sideP(r.L,r.rL,'L'),1],
+      ['powR',()=>sideP(r.R,r.rR,'R'),1],
+      ['hard',()=>r.xD?{v:tagReg(r.xN/r.xD,r.xD,lgX,200),ok:true,why:p=>`${fmt(r.xN/r.xD,3)} expected wOBA from exit velocity and launch angle (${tagYrs([...r.xYs])}) · ${tagTop(p)}`}:null,1],
+      ['avg',()=>({v:tagReg(r.w.ab?r.w.h/r.w.ab:NaN,r.w.ab,lgAVG,500),ok:true,why:p=>`.${String(Math.round(1000*r.r.h/Math.max(1,r.r.ab))).padStart(3,'0')} average over ${Math.round(r.r.ab)} at-bats (${yrsT}) · ${tagTop(p)}`}),1],
+      ['obp',()=>{const d=r.w.ab+r.w.bb+r.w.hbp+r.w.sf;return {v:tagReg(d?(r.w.h+r.w.bb+r.w.hbp)/d:NaN,d,lgOBP,460),ok:true,why:p=>`${tagSlash(r.r).split('/')[1]} on-base percentage (${yrsT}) · ${tagTop(p)}`}},1],
+      ['eye',()=>({v:tagReg(r.w.bb/pa,pa,lgBB,120),ok:true,why:p=>`Walks in ${fmt(100*r.r.bb/rpa,1)}% of plate appearances (${yrsT}; average is ${fmt(100*lgBB,1)}%) · ${tagTop(p)}`}),1],
+      ['con',()=>({v:tagReg(r.w.so/pa,pa,lgK,60),ok:true,why:p=>`Strikes out in ${fmt(100*r.r.so/rpa,1)}% of plate appearances (${yrsT}; average is ${fmt(100*lgK,1)}%) · ${tagTop(p)}`}),-1],
+      ['glove',()=>mlb&&r.fld?{v:tagReg(600*r.fld/Math.max(pa,1),pa,0,400),ok:true,thr:.88,why:p=>`About ${fmt(600*r.fld/Math.max(pa,1),1)} runs saved per full season with the glove (${yrsT}, MLB fielding runs) · ${tagTop(p)}`}:null,1,.88],
+      ['arm',()=>mlb&&r.csA>=25?{v:tagReg(r.cs/r.csA,r.csA,.2,60),ok:true,why:p=>`Threw out ${Math.round(r.cs)} of ${Math.round(r.csA)} base stealers (${fmt(100*r.cs/r.csA,0)}%, ${yrs[1]}–${String(yrs[0]).slice(2)}) · ${tagTop(p)} of catchers`}:null,1,.85,()=> 'C'],
+      ['vers',()=>mlb&&pos.length>=3?{v:pos.length,ok:true,force:()=>true,noBest:true,why:()=>`Played ${pos.map(([a,i])=>`${a} (${Math.round(i)} inn)`).join(', ')} in ${yrs[0]}`}:null,1],
+      ['spd',()=>mlb&&r.spdD?{v:tagReg(r.spdN/r.spdD,r.spdD,4.5,250),ok:true,why:p=>`Speed score ${fmt(r.spdN/r.spdD,1)} (${yrsT}; 4.5 is average, 7+ is excellent) · ${tagTop(p)}`}:{v:tagReg((r.w.sb+r.w.cs)/pa,pa,lgSB*1.3,200),ok:!mlb,why:p=>`${Math.round(r.r.sb)} steals in ${Math.round(rpa)} PA at ${B.lvl} · ${tagTop(p)}`},1],
+      ['sb',()=>{const att=r.r.sb+r.r.cs,rate=att?r.r.sb/att:0;return {v:tagReg(600*r.w.sb/pa,pa,600*lgSB,250),ok:att>=8,thr:rate>=.72?.88:2,why:p=>`${Math.round(r.r.sb)} steals, caught ${Math.round(r.r.cs)} times (${fmt(100*rate,0)}% success, ${yrsT}) · ${tagTop(p)}`}},1,.88]];
+    rows.push(Object.assign(r,{B,M,P0,pos,yrsT,rpa}));
+  }
+  /* platoon-proof needs both split grades, so it is added after the main pass */
+  const eligible=r=>r.w.pa>=(mlb?100:120);
+  tagFinish(rows,rows[0]?rows[0].M.map(([k,,dir,thr,pk],i)=>[k,r=>r.M[i][1](),dir,thr,pk&&(x=>x.P0==='C'?'C':'x')]):[],eligible);
+  return rows.map(r=>{
+        const o={...r.B,Pos:r.P0==='TWP'?'DH':r.P0,role:Math.max(r.y0.pa,r.y1pa||0)>=450?'Everyday':'Bench',paY0:Math.round(r.y0.pa),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.rpa)};
+    /* platoon-proof: good against both sides and no real dip against same-side pitching */
+    const ws=tagWoba(r.rL)[0],wr=tagWoba(r.rR)[0];
+    if(r.rL.pa>=120&&r.rR.pa>=150&&!isNaN(ws)&&!isNaN(wr)){const lo=Math.min(ws,wr),hi=Math.max(ws,wr);
+      const good=lo/hi>=.93&&lo>=.335;
+      if(good)o.tags.push({k:'pp',label:TAGBY.pp.label,pct:.9,tier:'strong',why:`${fmt(ws,3)} wOBA vs lefties and ${fmt(wr,3)} vs righties (${r.yrsT}), so no platoon weakness`})}
+    if(mlb&&o.tags.length&&o.tags.some(t=>t.k==='pow'))o.tags.forEach(t=>{if(t.k==='powL'||t.k==='powR')t.dup=true});
+    return o});
+}
+function tagGradeP(list,lv,bio,parent,yrs){
+  const mlb=lv===1,all=tagCnt(),hand={};
+  for(const r of list){for(const k in all)all[k]+=r.w[k];const b=bio[r.id]?.pitchHand?.code||'R';const h=hand[b]||(hand[b]={T:tagCnt(),L:tagCnt(),R:tagCnt()});for(const k in all){h.T[k]+=r.w[k];h.L[k]+=r.L[k];h.R[k]+=r.R[k]}}
+  const lgW=tagWoba(all)[0],lgK=all.so/all.bf,lgBB=all.bb/all.bf,lgHR=all.hr/all.bf,lgGB=all.go/(all.go+all.ao);
+  const ratio=(b,s)=>{const h=hand[b]||hand.R;if(!h)return 1;const v=tagWoba(h[s])[0]/tagWoba(h.T)[0];return isFinite(v)?v:1};
+  const lgFIP=(()=>{let n=0,d=0;list.forEach(r=>{n+=r.fipN;d+=r.fipD});return d?n/d:4.1})(),lgX=(()=>{let n=0,d=0;list.forEach(r=>{n+=r.xN;d+=r.xD});return d?n/d:lgW})();
+  const rows=[];
+  for(const r of list){const B=tagBase(r,lv,bio,parent,true);const bf=r.w.bf,rbf=r.r.bf,ys=[...r.ys].sort();if(!rbf)continue;
+    const yrsT=tagYrs(ys.length?ys:[yrs[0]]),thr=B.thr||'R';
+    const role=(r.y0.g?r.y0.gs/r.y0.g:r.r.gs/Math.max(r.r.g,1))>=.5?'SP':'RP';
+    const wAll=tagReg(tagWoba(r.w)[0],tagWoba(r.w)[1],lgW,300),ipT=r.r.outs/3;
+    const side=(S,raw,lab)=>{const [x,n]=tagWoba(S),prior=wAll*ratio(thr,lab);const v=tagReg(x,n,prior,mlb?600:300);
+      return {v,ok:raw.bf>=(lab==='L'?70:100),why:p=>`Held ${lab==='L'?'left':'right'}-handed hitters to ${tagSlash(raw)} over ${Math.round(raw.bf)} batters (${yrsT}) · ${tagTop(p)}`}};
+    const M=[
+      ['ace',()=>mlb&&r.fipD?{v:tagReg(r.fipN/r.fipD,r.fipD,lgFIP,role==='SP'?60:35),ok:true,thr:.9,why:p=>`${fmt(r.fipN/r.fipD,2)} FIP (${yrsT}; ERA-style, based on strikeouts, walks and homers; ${fmt(lgFIP,2)} is average) · ${tagTop(p)} of ${role==='SP'?'starters':'relievers'}`}:null,-1,.9,true],
+      ['k',()=>({v:tagReg(r.w.so/bf,bf,lgK,70),ok:true,why:p=>`Strikes out ${fmt(100*r.r.so/rbf,1)}% of batters (${yrsT}) · ${tagTop(p)} of ${role==='SP'?'starters':'relievers'}`}),1,null,true],
+      ['ctl',()=>({v:tagReg(r.w.bb/bf,bf,lgBB,170),ok:true,why:p=>`Walks ${fmt(100*r.r.bb/rbf,1)}% of batters (${yrsT}; average is ${fmt(100*lgBB,1)}%) · ${tagTop(p)} of ${role==='SP'?'starters':'relievers'}`}),-1,null,true],
+      ['gb',()=>{const n=r.w.go+r.w.ao;return {v:tagReg(n?r.w.go/n:NaN,n,lgGB,100),ok:true,why:p=>`${fmt(100*r.r.go/Math.max(1,r.r.go+r.r.ao),0)}% of his outs in play are grounders (${yrsT}; average is ${fmt(100*lgGB,0)}%) · ${tagTop(p)}`}},1],
+      ['hr',()=>({v:tagReg(r.w.hr/bf,bf,lgHR,700),ok:true,why:p=>`${Math.round(r.r.hr)} homers allowed in ${fmt(ipT,0)} innings (${fmt(9*r.r.hr/Math.max(ipT,1),2)} per 9, ${yrsT}) · ${tagTop(p)}`}),-1],
+      ['soft',()=>mlb&&r.xD?{v:tagReg(r.xN/r.xD,r.xD,lgX,250),ok:true,why:p=>`${fmt(r.xN/r.xD,3)} expected wOBA allowed, from exit velocity and launch angle (${tagYrs([...r.xYs])}) · ${tagTop(p)}`}:null,-1],
+      ['tL',()=>side(r.L,r.rL,'L'),-1],
+      ['tR',()=>side(r.R,r.rR,'R'),-1],
+      ['work',()=>role==='SP'&&r.y0.gs>=10?{v:r.y0.outs/3,ok:true,why:p=>`${fmt(r.y0.outs/3,0)} innings in ${Math.round(r.y0.gs)} starts in ${yrs[0]} (${fmt(r.y0.outs/3/Math.max(r.y0.gs,1),1)} per start) · ${tagTop(p)} of starters`}:null,1,.85,true],
+      ['lev',()=>mlb&&role==='RP'&&r.liD&&r.y0.g>=20?{v:r.liN/r.liD,ok:true,why:p=>`Average leverage ${fmt(r.liN/r.liD,2)} when he enters (1.00 = a typical moment; ${yrsT}), ${Math.round(r.sv||0)} saves + holds in ${yrs[0]} · ${tagTop(p)} of relievers`}:null,1,.85,true],
+      ['multi',()=>role==='RP'&&r.y0.g>=15&&r.y0.outs/r.y0.g>=4.5?{v:r.y0.outs/r.y0.g,ok:true,force:()=>true,noBest:true,why:()=>`${fmt(r.y0.outs/3/r.y0.g,1)} innings per relief outing in ${yrs[0]}`}:null,1]];
+    rows.push(Object.assign(r,{B,M,role,yrsT,ipT}));
+  }
+  const eligible=r=>r.w.bf>=(r.role==='SP'?120:70);
+  tagFinish(rows,rows[0]?rows[0].M.map(([k,,dir,thr,byRole],i)=>[k,r=>r.M[i][1](),dir,thr,byRole?(x=>x.role):null]):[],eligible);
+  return rows.map(r=>({...r.B,Pos:r.role,role:r.role,ipY0:+fmt(r.y0.outs/3,1),tags:r.tags,best:r.best,yrsT:r.yrsT,sample:Math.round(r.r.bf)}));
+}
+/* the profile box: chips plus the stat behind each one */
+const tagChip=(t,on)=>`<span class="tg ${t.tier}${on?' on':''}" title="${esc(typeof t.why==='string'?t.why:'')}">${esc(t.label)}${t.tier==='elite'?' <b>★</b>':''}</span>`;
+function tagBlock(recs){
+  if(!recs?.length)return `<h3>Strengths</h3><p class="note">Not enough playing time in the majors or upper minors (${tagYearsTxt()}) to grade strengths.</p>`;
+  return recs.map(r=>{const vis=r.tags.filter(t=>!t.dup);const head=`<h3>Strengths${recs.length>1||r.lv!==1?` <span class="note">(${esc(r.lvl)}${r.lv===1?'':', '+season})</span>`:''}</h3>`;
+    if(!vis.length&&!r.best)return head+`<p class="note">No standout skill yet: nothing in the top 15% of ${r.lv===1?'MLB':esc(r.lvl)} ${r.kind==='p'?'pitchers':'hitters'} once small samples are evened out.</p>`;
+    const list=vis.length?vis:[r.best];
+    return head+`<ul class="tgl">${list.map(t=>`<li>${tagChip(t)}<span>${esc(t.why)}</span></li>`).join('')}</ul>
+    ${!vis.length?`<p class="note">His best skill, but not quite top-15% level, so it doesn’t count as a strength in the Player finder.</p>`:''}`}).join('')+
+  `<p class="note">How strengths work: each tag means top 15% of ${recs[0].lv===1?'MLB':'the level'} (★ = top 5%), blending ${tagYearsTxt()} with this year counting most. Small samples are pulled toward average first, so a hot month won’t earn a tag. <a href="#tags" onclick="document.getElementById('dlg').close()">Search every player by strength →</a></p>`;
+}
+const tagYearsTxt=()=>`${season-2}–${String(season).slice(2)}`;
+async function tagFillProfile(id){const box=$('#ptags');if(!box)return;
+  box.innerHTML='<h3>Strengths</h3><p class="note"><span class="spin"></span>Comparing him with every player in baseball…</p>';
+  try{const D=await tagData();if(!$('#ptags'))return;
+    const recs=(D.byId[id]||[]).filter(r=>r.tags.length||r.best||r.sample>0).sort((a,b)=>(a.lv===1?0:a.lv)-(b.lv===1?0:b.lv));
+    const useful=recs.filter(r=>r.tags.length||r.best);
+    $('#ptags').innerHTML=tagBlock((useful.length?useful:recs).slice(0,2))}catch(e){box.innerHTML='<p class="note">Strengths didn’t load.</p>'}}
+
+/* ---------- player finder: search every player by strength ---------- */
+const TQ=JSON.parse(store.get('tq')||'{}');
+const TAG_EX=['Bench bat who hits lefties','Cheap lefty reliever who gets lefties out','Versatile infielder with speed','Power bat vs righties from a seller','Ground-ball starter under 30','Contact-hitting catcher','Strikeout reliever in the minors'];
+const TAG_WORDS=[
+  ['powL',/\bpower (?:bats? |hitters? |threats? )?(?:vs\.?|versus|against|off(?: of)?) (?:lefties|lefty pitching|left[- ]handed pitch\w*|lhp|southpaws?)\b/],
+  ['powR',/\bpower (?:bats? |hitters? |threats? )?(?:vs\.?|versus|against|off(?: of)?) (?:righties|righty pitching|right[- ]handed pitch\w*|rhp)\b/],
+  ['tL',/\b(?:gets?(?: out)?|retires?|tough on|handles?|neutrali[sz]es?|dominates?) (?:lefties|left[- ]handed (?:hitters|batters|bats)|lefty (?:hitters|bats)|lhh)\b|\blefty specialist\b|\bloogy\b/],
+  ['tR',/\b(?:gets?(?: out)?|retires?|tough on|handles?|neutrali[sz]es?|dominates?) (?:righties|right[- ]handed (?:hitters|batters|bats)|righty (?:hitters|bats)|rhh)\b|\brighty specialist\b/],
+  ['vsL',/\b(?:hits?|mash(?:es)?|crush(?:es)?|rakes?|kills?|destroys?|good|great|vs\.?|versus|against|off(?: of)?)\s+(?:lefties|lefty pitching|left[- ]handed pitch\w*|lhp|southpaws?|left[- ]?handers)\b|\blefty (?:masher|killer)\b/],
+  ['vsR',/\b(?:hits?|mash(?:es)?|crush(?:es)?|rakes?|kills?|destroys?|good|great|vs\.?|versus|against|off(?: of)?)\s+(?:righties|righty pitching|right[- ]handed pitch\w*|rhp|right[- ]?handers)\b|\brighty (?:masher|killer)\b/],
+  ['pp',/\bplatoon[- ]proof\b|\bhits? both\b|\bno platoon\b|\bboth sides\b/],
+  ['bat',/\belite bat\b|\bgreat hitter\b|\bbest hitters?\b|\btop bat\b|\bimpact bat\b|\bmiddle[- ]of[- ]the[- ]order\b|\bstar hitter\b/],
+  ['hard',/\bhard contact\b|\bhits? the ball hard\b|\bexit velo\w*|\bbarrels?\b/],
+  ['pow',/\bpower\b|\bhome runs?\b|\bhomers?\b|\bslugg\w*|\bpop\b/],
+  ['con',/\bcontact\b|\bdoesn'?t strike out\b|\blow strikeouts?\b|\bbat[- ]to[- ]ball\b|\bput (?:the )?ball in play\b/],
+  ['eye',/\bwalks?\b|\bpatien\w*|\bplate discipline\b|\bgood eye\b/],
+  ['obp',/\bon[- ]base\b|\bobp\b|\bgets on\b|\btable[- ]setter\b|\bleadoff\b/],
+  ['avg',/\bhits? for average\b|\bbatting average\b|\bhigh average\b|\b\.300 hitter\b/],
+  ['arm',/\bthrows? out (?:runners|base ?stealers)\b|\bcontrols? the run(?:ning)? game\b|\bcaught stealing\b|\bstrong arm\b|\bshuts? down the run game\b/],
+  ['glove',/(?<![a-z])(?:great |good |elite |plus )?(?:defen[cs]e|defensive|defender|glove|fielding|gold glove)\b|\b(?:great|good|elite|plus) fielder\b/],
+  ['vers',/\bversatil\w*|\butility\b|\bmultiple positions\b|\bplays everywhere\b|\bsuper[- ]?utility\b/],
+  ['sb',/\bsteal\w*|\bstolen bases?\b|\bbase ?stealer\b/],
+  ['spd',/\bspeed\w*|\bfast\b|\bquick\b|\bruns? well\b|\bwheels\b/],
+  ['k',/\bstrike ?outs?\b|\bstrikes? (?:guys|hitters|batters|people) out\b|\bswing[- ]and[- ]miss\b|\bwhiffs?\b|\bmisses bats\b|\bpower arm\b/],
+  ['ctl',/\bcontrol\b|\bcommand\b|\bdoesn'?t walk\b|\bstrike[- ]thrower\b|\bthrows strikes\b|\blow walks?\b/],
+  ['gb',/\bground[- ]?balls?\b|\bgrounders?\b|\bsinker\w*/],
+  ['hr',/\bkeeps? (?:the ball|it) in the (?:park|yard)\b|\blimits? (?:home runs|homers)\b|\bdoesn'?t (?:give up|allow) (?:home runs|homers)\b/],
+  ['soft',/\bweak contact\b|\bsoft contact\b|\blimits? hard contact\b/],
+  ['ace',/\bace\b|\brun prevention\b|\bfront[- ]line\b|\bdominant\b|\blow era\b/],
+  ['work',/\bworkhorse\b|\binnings[- ]eater\b|\beats? innings\b|\bdurable\b|\bdeep into games\b/],
+  ['multi',/\bmulti[- ]inning\b|\blong reliev\w*|\blong man\b|\bbulk\b|\bswingman\b/],
+  ['lev',/\bhigh[- ]leverage\b|\bcloser\b|\blate[- ]innings?\b|\bset ?up\b|\bleverage\b/]];
+const TAG_POS=[[/\bcatchers?\b/,['C']],[/\bfirst base(?:man|men)?\b|\b1b\b/,['1B']],[/\bsecond base(?:man|men)?\b|\b2b\b/,['2B']],[/\bthird base(?:man|men)?\b|\b3b\b/,['3B']],[/\bshort ?stops?\b|\bss\b/,['SS']],
+  [/\bleft field(?:er)?s?\b|\blf\b/,['LF']],[/\bcenter field(?:er)?s?\b|\bcf\b/,['CF']],[/\bright field(?:er)?s?\b|\brf\b/,['RF']],[/\bcorner infield\w*/,['1B','3B']],[/\bmiddle infield\w*/,['2B','SS']],[/\bcorner outfield\w*/,['LF','RF']],
+  [/\binfield\w*/,['1B','2B','3B','SS']],[/\boutfield\w*|\bof\b/,['LF','CF','RF','OF']],[/\bdesignated hitter\b|\bdh\b/,['DH']]];
+function tagParse(text){
+  let t=' '+String(text||'').toLowerCase().replace(/[‘’]/g,"'")+' ';const q={tags:new Set(),pos:new Set(),read:[]};
+  const eat=(re,fn)=>{const g=new RegExp(re.source,'g');if(g.test(t)){t=t.replace(g,m=>{fn(m);return ' ; '});return true}return false};
+  eat(/\$?\s*(\d+(?:\.\d+)?)\s*(?:m|mm|million)\b/,m=>{const v=parseFloat(m.replace(/[^\d.]/g,''));if(/under|less|below|at most|max/.test(text.toLowerCase()))q.sal=v;else q.sal=v});
+  eat(/\bcheap\b|\baffordable\b|\binexpensive\b|\blow[- ]cost\b|\bbudget\b|\bbargain\b/,()=>{q.sal=q.sal??5});
+  eat(/\b(?:under|younger than|below)\s+(\d\d)\b/,m=>{q.age=+m.match(/\d\d/)[0]});
+  eat(/\b(?:prospects?|minor[- ]leaguers?|minors|farm)\b/,()=>{q.lvl='min'});
+  eat(/\btriple[- ]a\b|\baaa\b/,()=>{q.lvl='11'});eat(/\bdouble[- ]a\b|\baa\b/,()=>{q.lvl='12'});
+  eat(/\b(?:seller|sellers|rebuilding|non[- ]?contender)s?\b/,()=>{q.club='sell'});
+  eat(/\bmy (?:club|team|roster)\b|\bon my\b/,()=>{q.club='mine'});
+  /* pitcher handedness before anything else, so "lefty reliever" is a hand, not a split */
+  eat(/\b(lefty|left[- ]handed|southpaw|lhp|righty|right[- ]handed|rhp)\s+(relievers?|starters?|pitchers?|arms?|specialist)\b/,m=>{const L=/lef|south|lhp/.test(m);q.hand=L?'L':'R';q.g='p';
+    if(/specialist/.test(m))q.tags.add(L?'tL':'tR');if(/reliever/.test(m))q.role='RP';if(/starter/.test(m))q.role='SP'});
+  eat(/\b(lefty|left[- ]handed|righty|right[- ]handed|switch[- ]?hitting|switch)\s+(bats?|hitters?|batters?|hitting)\b|\bswitch[- ]hitters?\b|\bbats (left|right)\b/,m=>{q.hand=/switch/.test(m)?'S':/lef|bats left/.test(m)?'L':'R';q.g='h'});
+  for(const [k,re] of TAG_WORDS)eat(re,()=>q.tags.add(k));
+  eat(/\b(?:bench|platoon|part[- ]time|pinch[- ]hit\w*|backup|bench bat|fourth outfielder|role player)\b/,()=>{q.role='bench'});
+  eat(/\b(?:rotation|starting pitchers?|starters?|\bsp\b)\b/,m=>{if(q.g!=='h'){q.role=q.role||'SP';q.g='p'}});
+  eat(/\b(?:relievers?|bullpen|relief|\brp\b)\b/,()=>{q.role=q.role&&q.role!=='bench'?q.role:'RP';q.g='p'});
+  eat(/\b(?:everyday|regular|full[- ]time)\b/,()=>{q.role=q.role||'Everyday'});
+  for(const [re,ps] of TAG_POS)if(eat(re,()=>{}))ps.forEach(p=>q.pos.add(p));
+  const grp=[...q.tags].map(k=>TAGBY[k].g);
+  if(!q.g)q.g=q.pos.size||q.role==='bench'||q.role==='Everyday'?'h':grp.includes('p')&&!grp.includes('h')?'p':grp.includes('h')?'h':/\bpitch|\barms?\b|\bhurlers?\b/.test(t)?'p':'h';
+  q.tags=new Set([...q.tags].filter(k=>TAGBY[k].g===q.g));
+  if(q.g==='p'&&q.pos.size)q.pos.clear();
+  if(q.g==='p'&&q.role==='bench')q.role=null;
+  return q;
+}
+async function viewTags(){
+  const D=await tagData(loading);let SM={};try{SM=await standingsMap()}catch(e){}
+  await ctLoad();
+  const g=TQ.g||'h',isP=g==='p';
+  const tagsG=TAGDEF.filter(t=>t[2]===g).map(t=>TAGBY[t[0]]);
+  TQ.tags=(TQ.tags||[]).filter(k=>TAGBY[k]?.g===g);
+  const roleOpts=isP?[['any','Any'],['SP','Starters'],['RP','Relievers']]:[['any','Any'],['Everyday','Everyday (450+ PA in ${season-1} or ${season})'],['bench','Bench or platoon (fewer PA)']];
+  const posOpts=isP?[]:[['any','Any'],'C','1B','2B','3B','SS','LF','CF','RF',['OF','Any outfield'],['IF','Any infield'],'DH'];
+  main.innerHTML=`<div class="head"><div><h2>Player finder</h2><div class="note">Search every player in the majors and upper minors by what he does best. Each strength is earned from real stats (${tagYearsTxt()}); click a player for the numbers behind it.</div></div></div>
+  <form class="aibox" id="tgf"><label for="tgq"><b>Describe who you need</b> <span class="note">in plain English: the strength, role, position, handedness, cost</span></label>
+  <div class="airow"><input id="tgq" value="${esc(TQ.text||'')}" placeholder="e.g. Bench bat who hits lefties" autocomplete="off"><button class="go" type="submit">Search</button><button type="button" id="tgclr">Clear</button></div>
+  <div class="aiex"><span class="note">Try:</span> ${TAG_EX.map(x=>`<button type="button" class="chip" data-tgex="${esc(x)}">${esc(x)}</button>`).join('')}</div><div id="tgread"></div></form>
+  <div class="filters"><label>Group ${fsel('tgg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Role ${fsel('tgrole',roleOpts,TQ.role||'any')}</label>${isP?'':`<label>Position ${fsel('tgpos',posOpts,TQ.pos||'any')}</label>`}
+  <label>${isP?'Throws':'Bats'} ${fsel('tghand',[['any','Either'],['L','Left'],['R','Right'],...(isP?[]:[['S','Switch']])],TQ.hand||'any')}</label>
+  <label>Level ${fsel('tglvl',[['1','MLB'],['min','Upper minors (AAA + AA)'],['11','Triple-A'],['12','Double-A'],['all','All']],TQ.lvl||'1')}</label>
+  <label>Club ${fsel('tgclub',[['other','Other clubs'],['all','All clubs'],['mine','My club'],['sell','Likely sellers'],['al','American League'],['nl','National League']],TQ.club||'other')}</label>
+  <label>Max salary ($M)<input type="number" id="tgsal" value="${esc(TQ.sal??'')}" min="0" step="1" placeholder="Any"></label><label>Max age<input type="number" id="tgage" value="${esc(TQ.age??'')}" min="18" max="45" placeholder="Any"></label></div>
+  <div class="tgpick" role="group" aria-label="Strengths">${tagsG.map(t=>`<button type="button" class="tg${TQ.tags.includes(t.k)?' on':''}" aria-pressed="${TQ.tags.includes(t.k)}" data-tg="${t.k}" title="${esc(t.desc)}">${esc(t.label)}</button>`).join('')}</div>
+  <p class="note">Pick one or more strengths; players must have all of them. Blank means everyone, ranked by how many strengths they have.</p>
+  <div id="tgout"></div><div id="tpack"></div>`;
+  const save=()=>store.set('tq',JSON.stringify(TQ));
+  const salOf=r=>{if(r.lv!==1)return minSal(PY());const c=ctUsable()?ctOf(r.id):null;if(!c)return null;const e=ctYear(c,PY());if(!e)return null;return e.v??(e.k==='pre'?minSal(PY()):null)};
+  const draw=()=>{
+    const want=TQ.tags||[],lvl=TQ.lvl||'1',club=TQ.club||'other',role=TQ.role||'any',pos=TQ.pos||'any',hand=TQ.hand||'any';
+    const sal=TQ.sal===''||TQ.sal==null?null:+TQ.sal,age=TQ.age===''||TQ.age==null?null:+TQ.age;
+    let rows=D.rows.filter(r=>{
+      if(r.kind!==g)return false;
+      if(lvl==='min'?r.lv===1:lvl!=='all'&&r.lv!==+lvl)return false;
+      if(club==='other'&&r.teamId===teamId||club==='mine'&&r.teamId!==teamId)return false;
+      if(club==='sell'&&clubStatus(SM,r.teamId)!=='Likely seller')return false;
+      if((club==='al'||club==='nl')&&teams[r.teamId]?.league?.id!==(club==='al'?103:104))return false;
+      if(role!=='any'&&(role==='bench'?r.role==='Everyday':r.role!==role))return false;
+      if(!isP&&pos!=='any'&&!(pos==='OF'?['LF','CF','RF','OF'].includes(r.Pos):pos==='IF'?['1B','2B','3B','SS'].includes(r.Pos):r.Pos===pos))return false;
+      if(hand!=='any'&&(isP?r.thr:r.bats)!==hand)return false;
+      if(age!=null&&!(+r.Age<=age))return false;
+      if(sal!=null){const s=salOf(r);if(s!=null&&s>sal)return false}
+      return want.every(k=>r.tags.some(t=>t.k===k))});
+    const score=r=>want.length?want.reduce((a,k)=>a+r.tags.find(t=>t.k===k).pct,0)/want.length+.01*r.tags.length:r.tags.length+(r.tags[0]?.pct||0)*.5;
+    rows=rows.filter(r=>want.length||r.tags.length).sort((a,b)=>score(b)-score(a));
+    const shown=rows.slice(0,60);const L=LG[season];
+    $('#tgout').innerHTML=`<p class="note">${rows.length} player${rows.length===1?'':'s'}${rows.length>60?' · showing the best 60':''}${want.length?', best match first (how far into the top 15% they are)':''}. Hover a strength to see the stat behind it.</p>`+(shown.length?`<div class="scroll"><table class="d tgt"><thead><tr><th>Player</th><th class="l">Club</th><th class="l">Level</th><th class="l">Pos</th><th>Age</th><th class="l">${isP?'Throws':'Bats'}</th><th>${isP?season+' IP':season+' PA'}</th><th>Salary ${PY()}</th><th class="l">${want.length?'Why he fits':'Strengths'}</th><th class="l">Other strengths</th><th></th></tr></thead><tbody>${shown.map(r=>{
+      const fit=want.map(k=>r.tags.find(t=>t.k===k)),other=r.tags.filter(t=>!want.includes(t.k)&&!t.dup);const s=salOf(r);
+      const canOffer=r.lv===1&&r.teamId&&r.teamId!==teamId;
+      return `<tr><td><button class="pl" data-pid="${r.id}">${esc(r.name)}</button></td><td class="l">${esc(r.Club||'—')}</td><td class="l">${esc(r.lvl)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td><td class="l">${esc(isP?r.thr:r.bats)}</td><td>${isP?fmt(r.ipY0,0):r.paY0}</td>
+      <td>${s==null?'<span class="note">—</span>':$m(s)+(r.lv===1?'':' <span class="note">min.</span>')}</td>
+      <td class="l tgw">${want.length?fit.map(t=>`<div>${tagChip(t,1)} <span class="note">${esc(t.why)}</span></div>`).join(''):other.slice(0,4).map(t=>tagChip(t)).join('')}</td>
+      <td class="l tgw">${(()=>{const o=want.length?other:other.slice(4);return o.length?o.slice(0,5).map(t=>tagChip(t)).join('')+(o.length>5?` <span class="note">+${o.length-5} more</span>`:''):'<span class="note">—</span>'})()}</td>
+      <td>${canOffer?`<button class="go" data-tgpack="${r.id}" style="min-height:36px">Build offer</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nobody has all of that. Try fewer strengths, a different level, or remove the salary cap.</div>')+
+      `<p class="note">Salary is the ${PY()} figure from the contracts file (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}); minor leaguers show the MLB minimum they’d earn if called up; “—” means not on file. “Build offer” uses the Trade finder’s prospect packages from your farm system.</p>`;
+    $('#tgout').querySelectorAll('[data-tgpack]').forEach(b=>b.onclick=async()=>{const L2=await league(),id=+b.dataset.tgpack;const base=(isP?L2.Pi:L2.H).find(x=>x.id===id);
+      if(!base){$('#tpack').innerHTML='<p class="note">No current MLB stats for him, so the trade value can’t be worked out.</p>';return}
+      const t={...base,'Proj WAR':projWAR(base)};t.Value=tradeValue(t);buildPackage(t).catch(fail)});
+  };
+  const showRead=q=>{if(!q){$('#tgread').innerHTML='';return}const c=[q.g==='p'?'Pitchers':'Hitters',...[...q.tags].map(k=>TAGBY[k].label),q.role&&(q.role==='bench'?'Bench or platoon':q.role==='SP'?'Starters':q.role==='RP'?'Relievers':'Everyday'),q.pos.size&&'Position: '+[...q.pos].filter(p=>p!=='OF').join(' or '),
+    q.hand&&(q.hand==='S'?'Switch hitter':(q.hand==='L'?'Left':'Right')+(q.g==='p'?'-handed pitcher':'-handed hitter')),q.sal!=null&&`Salary up to $${q.sal}M`,q.age&&`Age ${q.age} or under`,q.lvl&&(q.lvl==='min'?'Upper minors':q.lvl==='11'?'Triple-A':'Double-A'),q.club==='sell'&&'Likely sellers',q.club==='mine'&&'My club'].filter(Boolean);
+    $('#tgread').innerHTML=`<div style="margin-top:10px"><span class="note">How I read it:</span> ${c.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}${q.tags.size?'':' <span class="note">No strength found in that. Try words like “hits lefties”, “power”, “defense”, “speed”, “strikeouts”, “ground balls”.</span>'}</div>`};
+  const apply=text=>{const q=tagParse(text);TQ.text=text;TQ.g=q.g;TQ.tags=[...q.tags];TQ.role=q.role||'any';
+    TQ.pos=q.pos.size?(q.pos.has('OF')||q.pos.size===3&&q.pos.has('CF')?'OF':q.pos.size===4?'IF':[...q.pos][0]):'any';TQ.hand=q.hand||'any';TQ.sal=q.sal??'';TQ.age=q.age??'';TQ.lvl=q.lvl||'1';TQ.club=q.club||'other';TQ.read=1;save();viewTags().then(()=>showRead(q)).catch(fail)};
+  $('#tgf').onsubmit=e=>{e.preventDefault();const v=$('#tgq').value.trim();if(v)apply(v)};
+  main.querySelectorAll('[data-tgex]').forEach(b=>b.onclick=()=>{$('#tgq').value=b.dataset.tgex;apply(b.dataset.tgex)});
+  $('#tgclr').onclick=()=>{for(const k of Object.keys(TQ))delete TQ[k];save();viewTags().catch(fail)};
+  $('#tgg').onchange=e=>{TQ.g=e.target.value;TQ.tags=[];TQ.role='any';TQ.pos='any';TQ.hand='any';TQ.text='';save();viewTags().catch(fail)};
+  const bind=(id,k)=>{const el=$('#'+id);if(el)el.onchange=()=>{TQ[k]=el.value;TQ.text='';save();draw()}};
+  bind('tgrole','role');bind('tgpos','pos');bind('tghand','hand');bind('tglvl','lvl');bind('tgclub','club');bind('tgsal','sal');bind('tgage','age');
+  main.querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const k=b.dataset.tg,on=!TQ.tags.includes(k);TQ.tags=on?[...TQ.tags,k]:TQ.tags.filter(x=>x!==k);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);TQ.text='';save();draw()});
+  draw();
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
