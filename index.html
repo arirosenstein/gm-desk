@@ -218,6 +218,14 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
 .cal-s.s-sched{background:var(--good-bg);color:var(--good)}.cal-s.s-expected,.cal-s.s-tbd{background:transparent;border:1px dashed var(--mute);color:var(--mute)}.cal-s.s-api{background:var(--field);color:var(--chalk)}
 .cal-today{margin:16px 0 0;padding:6px 10px;border-radius:8px;background:var(--accent);color:var(--on-accent);font-weight:700}
 @media(max-width:600px){.cal-r{grid-template-columns:6.5em minmax(0,1fr)}}
+/* stat glossary: the little (i) next to a stat name, and the box it opens */
+.si{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;min-width:0;min-height:0;flex:none;box-sizing:border-box;margin-left:4px;padding:0;border:1px solid var(--mute);border-radius:50%;background:transparent;color:var(--mute);font:italic 700 11px Georgia,serif;line-height:1;cursor:pointer;vertical-align:middle;position:relative}
+.si::after{content:"";position:absolute;inset:-12px -3px}/* bigger tap target on phones */
+.si:hover,.si:focus-visible,.si[aria-expanded=true]{border-color:var(--accent);color:var(--on-accent);background:var(--accent);outline:none}
+#sipop{position:fixed;z-index:60;width:min(300px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px 12px;font-size:14px;line-height:1.45;text-align:left;white-space:normal}
+#sipop h4{margin:0 28px 4px 0;font-size:15px}#sipop h4 small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+#sipop p{margin:6px 0 0}#sipop .gd{color:var(--good)}#sipop .bd{color:var(--hot)}
+#sipop .x{position:absolute;top:4px;right:4px;width:32px;height:32px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;border-radius:6px}#sipop .x:hover{background:var(--hover)}
 </style>
 </head>
 <body>
@@ -723,9 +731,61 @@ function advTable(rows,cols,extra=[]){
   if(!rows.length)return '<div class="empty">No players match.</div>';
   const pcts=cols.map(([k,,dir])=>{if(!dir)return null;const v=rows.map(r=>num(r[k])).filter(x=>!isNaN(x)).sort((a,b)=>a-b);return x=>{if(isNaN(x)||v.length<5)return null;let lo=0,hi=v.length;while(lo<hi){const m=(lo+hi)>>1;v[m]<x?lo=m+1:hi=m}const p=lo/(v.length-1);return dir>0?p:1-p}});
   const shade=p=>{if(p==null)return '';const a=(Math.abs(p-.5)*.8).toFixed(2);return p>=.5?`background:rgba(200,70,60,${a})`:`background:rgba(55,105,185,${a})`};
-  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button></td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3&&i<4+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button></td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const fsel=(id,opts,val)=>`<select id="${id}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
+
+/* ---------- stat glossary ----------
+   plain-English meaning of each stat, plus what counts as good. Shared: any tab can put si('wRC+') next to a stat name
+   (pass 'p' as the second argument for the pitcher meaning). Clicking the (i) opens a small box; tap anywhere else to close. */
+const GLOSS={
+  PA:{n:'Plate appearances',d:'Every time a hitter comes up to bat, including walks and hit-by-pitches.',g:'About 500 or more in a season means he played most days. Under 200 is a part-timer or injured.'},
+  HR:{n:'Home runs',d:'Balls hit out of the park.',g:'30+ is a big power season, 20 is solid, under 10 is a light hitter.'},
+  SB:{n:'Stolen bases',d:'Times he ran to the next base and made it safely without a hit.',g:'30+ is elite speed, 10–20 is useful, near 0 means he rarely runs.'},
+  RBI:{n:'Runs batted in',d:'Runs that scored because of his hit, walk or out. Depends a lot on teammates getting on base first.',g:'100+ is a big year, 80 is good.'},
+  AVG:{n:'Batting average',d:'Hits divided by at-bats. How often he gets a hit.',g:'.300 is excellent, about .245 is average, under .220 is poor.'},
+  OBP:{n:'On-base percentage',d:'How often he reaches base by hit, walk or hit-by-pitch. Not making an out is the most important thing a hitter does.',g:'.370+ is excellent, about .315 is average, under .290 is poor.'},
+  SLG:{n:'Slugging percentage',d:'Total bases per at-bat, so doubles and homers count more than singles. Measures power.',g:'.500+ is excellent, about .400 is average, under .350 is weak.'},
+  OPS:{n:'On-base plus slugging',d:'OBP and SLG added together. A quick all-in-one hitting number.',g:'.900+ is star level, about .715 is average, under .650 is poor.'},
+  ISO:{n:'Isolated power',d:'Slugging minus batting average. Only counts extra bases, so it is pure power.',g:'.250+ is big power, about .160 is average, under .100 is a singles hitter.'},
+  BABIP:{n:'Batting average on balls in play',d:'Batting average counting only balls put in play (no homers or strikeouts). Very high or low numbers often mean luck that will even out.',g:'About .290 is normal. Way above can mean he was lucky; way below, unlucky. Fast hitters run a bit higher.'},
+  'BB%':{n:'Walk rate',d:{h:'Share of plate appearances that end in a walk. Shows patience and a good eye.',p:'Share of batters he walks. Shows control.'},g:{h:'12%+ is excellent, about 8% is average, under 5% is poor.',p:'Lower is better for a pitcher: under 6% is excellent, about 8% is average, 11%+ is wild.'}},
+  'K%':{n:'Strikeout rate',d:{h:'Share of plate appearances that end in a strikeout.',p:'Share of batters he strikes out. Strikeouts are the surest way to get an out.'},g:{h:'Lower is better for a hitter: under 15% is excellent, about 22% is average, 30%+ is a problem.',p:'Higher is better for a pitcher: 30%+ is elite, about 22% is average, under 17% is low.'}},
+  wOBA:{n:'Weighted on-base average',d:'Like OBP, but gives each way of reaching base its true value (a homer is worth more than a walk). Read it like OBP.',g:'.370+ is excellent, about .315 is average, under .290 is poor.'},
+  xwOBA:{n:'Expected wOBA',d:{h:'What his wOBA "should" be, based on how hard and at what angle he hit the ball, plus walks and strikeouts. Takes luck and defense out.',p:'The wOBA hitters "should" have had against him, based on how hard they hit the ball. Takes luck and his defense out.'},g:{h:'Same scale as wOBA: .370+ is excellent, about .315 average. If it is well above his wOBA, he was probably unlucky.',p:'Lower is better for a pitcher: under .280 is excellent, about .315 average.'}},
+  'wRC+':{n:'Weighted runs created plus',d:'All of his hitting in one number, adjusted for ballpark and league. 100 is exactly league average.',g:'Every point is 1% better or worse than average: 120 means 20% better, 80 means 20% worse. 140+ is star level.'},
+  Def:{n:'Defense',d:'Runs he saved or cost with his glove, compared with an average fielder at his position (includes a bonus for hard positions like shortstop and catcher).',g:'0 is average. +10 or more is very good, below −5 is a weak defender.'},
+  WAR:{n:'Wins above replacement',d:'His total value (hitting, running, fielding, or pitching) in team wins, compared with a cheap fill-in player from the minors.',g:'0–1 is a bench player, 2 a solid starter, 4 an All-Star, 6+ MVP level.'},
+  IP:{n:'Innings pitched',d:'Outs recorded divided by 3. The ".1" and ".2" mean one or two outs.',g:'180+ is a workhorse starter, 60–70 is a full year for a reliever.'},
+  GS:{n:'Games started',d:'Games where he was the first pitcher.',g:'30+ means a full season in the rotation.'},
+  ERA:{n:'Earned run average',d:'Runs he allowed per 9 innings, not counting runs caused by errors.',g:'Lower is better: under 3.00 is excellent, about 4.00 is average, over 5.00 is poor.'},
+  FIP:{n:'Fielding independent pitching',d:'An ERA built only from what the pitcher controls: strikeouts, walks and home runs. Ignores the defense behind him.',g:'Same scale as ERA: under 3.00 excellent, about 4.00 average. If FIP is far below ERA, he was likely unlucky.'},
+  xFIP:{n:'Expected FIP',d:'FIP, but assumes a normal share of fly balls leave the park. Strips out home-run luck.',g:'Same scale as ERA: under 3.25 excellent, about 4.00 average.'},
+  'K-BB%':{n:'Strikeout minus walk rate',d:'Strikeout rate minus walk rate. One of the best quick signs of how good a pitcher really is.',g:'20%+ is excellent, about 13% is average, under 8% is poor.'},
+  'HR/9':{n:'Home runs per 9 innings',d:'How many homers he allows in a full game.',g:'Lower is better: under 0.9 is excellent, about 1.2 is average, 1.6+ is a problem.'},
+  'GB%':{n:'Ground-ball rate',d:'Share of balls in play that are hit on the ground. Grounders rarely become homers or extra-base hits.',g:'50%+ is a ground-ball pitcher, about 43% is average, under 38% is a fly-ball pitcher (more homer risk, more pop-ups).'},
+  WHIP:{n:'Walks plus hits per inning',d:'How many runners he lets on each inning.',g:'Lower is better: under 1.10 is excellent, about 1.30 is average, over 1.45 is poor.'},
+  SV:{n:'Saves',d:'Times he finished a close win for his team. Mostly shows who the closer is.',g:'30+ is a full-time closer.'}
+};
+const si=(k,g='h')=>GLOSS[k]?`<button type="button" class="si" data-si="${esc(k)}" data-sg="${g}" aria-label="What does ${esc(k)} mean?" aria-expanded="false">i</button>`:'';
+function glossClose(){const b=$('#sipop');if(!b)return;b.remove();document.querySelectorAll('.si[aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'))}
+function glossOpen(btn){
+  const open=btn.getAttribute('aria-expanded')==='true';glossClose();if(open)return;
+  const k=btn.dataset.si,g=btn.dataset.sg,e=GLOSS[k],pick=v=>typeof v==='string'?v:v[g]||v.h;
+  const box=document.createElement('div');box.id='sipop';box.setAttribute('role','dialog');box.setAttribute('aria-label',e.n);
+  box.innerHTML=`<button type="button" class="x" aria-label="Close">×</button><h4>${esc(k)}<small>${esc(e.n)}</small></h4><p>${esc(pick(e.d))}</p><p><b>What’s good:</b> ${esc(pick(e.g))}</p>`;
+  document.body.appendChild(box);btn.setAttribute('aria-expanded','true');box._btn=btn;glossPlace();
+  box.querySelector('.x').onclick=()=>{glossClose();btn.focus()};
+}
+/* keep the box under its (i) while the page or a table scrolls; close it once the (i) is off screen */
+function glossPlace(){const box=$('#sipop');if(!box)return;const btn=box._btn;
+  const r=btn.getBoundingClientRect(),w=box.offsetWidth,h=box.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  if(!btn.isConnected||r.bottom<0||r.top>vh||r.right<0||r.left>vw)return glossClose();
+  box.style.left=Math.max(12,Math.min(r.left+r.width/2-w/2,vw-w-12))+'px';
+  box.style.top=(r.bottom+8+h<vh||r.top-8-h<0?r.bottom+8:r.top-8-h)+'px'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(b){e.stopPropagation();glossOpen(b);return}if(!e.target.closest('#sipop'))glossClose()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sipop')){const b=document.querySelector('.si[aria-expanded=true]');glossClose();b?.focus()}});
+window.addEventListener('scroll',glossPlace,true);window.addEventListener('resize',glossPlace);
 
 /* ---------- advanced stats ---------- */
 const LF=JSON.parse(store.get('lf')||'{}');
@@ -735,7 +795,7 @@ async function viewLeaders(){
   const isH=g==='h';
   const minOpts=isH?[['q','Qualified (502+ PA)'],['300','300+ PA'],['100','100+ PA'],['1','Everyone']]:[['q','Qualified (162+ IP)'],['50','50+ IP'],['20','20+ IP'],['1','Everyone']];
   const posOpts=isH?['all','C','1B','2B','3B','SS','LF','CF','RF','DH']:['all','SP','RP'];
-  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · click a header to sort, a name for the scouting report</div></div></div>
+  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div></div></div>
   <div class="filters"><label>Group ${fsel('lg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Playing time ${fsel('lmin',minOpts,min)}</label><label>Position ${fsel('lpos',posOpts.map(p=>[p,p==='all'?'All':p]),pos)}</label><label>Club ${fsel('lclub',[['all','All clubs'],['mine','My club only'],['al','American League'],['nl','National League']],club)}</label><label>Name<input id="lq" value="${esc(q)}" placeholder="Search a player"></label></div><div id="lout"></div>`;
   const draw=()=>{
     const qq=LF.q?.toLowerCase()||'',m=LF.min??'q',ps=LF.pos||'all',cl=LF.club||'all';
