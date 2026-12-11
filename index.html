@@ -135,7 +135,7 @@ function statTable(players,cols,opt={}){
   if(!players.length)return '<p class="note">No players.</p>';
   const head=['Player','Pos','B/T','Age',...cols.map(c=>c[0])];
   const rows=players.map(p=>{const s=p.stat;return{p,cells:[p.name,p.pos,p.bt,p.age,...cols.map(c=>val(s,c[1]))]}});
-  const leaders=cols.map((c,i)=>{const nums=rows.map(r=>parseFloat(r.cells[i+4])).filter(n=>!isNaN(n));if(nums.length<3||['G','GS','PA','IP'].includes(c[0]))return null;return LOWBEST.has(c[0])?Math.min(...nums):Math.max(...nums)});
+  const leaders=cols.map((c,i)=>{const nums=rows.map(r=>parseFloat(r.cells[i+4])).filter(n=>!isNaN(n));if(nums.length<3||['G','GS','PA','IP'].includes(c[0])||Math.max(...nums)===Math.min(...nums))return null;return LOWBEST.has(c[0])?Math.min(...nums):Math.max(...nums)});
   const id='t'+Math.random().toString(36).slice(2,8);
   return `<div class="scroll"><table class="d" id="${id}"><thead><tr>${head.map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.cells.map((c,i)=>{
     if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
