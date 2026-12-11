@@ -145,6 +145,7 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 .tgpick{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 4px}.tgl{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:6px}.tgl li{display:grid;grid-template-columns:minmax(9em,max-content) minmax(0,1fr);gap:10px;align-items:baseline;font-size:15px}
 .tgt td.tgw{white-space:normal;min-width:14em;max-width:34em}.tgt td.tgw div{margin:2px 0}
 @media(max-width:600px){.tgl li{grid-template-columns:1fr;gap:2px}}
+.ctsum{border:1px solid var(--line);border-left:4px solid var(--field2,#1f4f8f);border-radius:10px;padding:10px 14px;margin:0 0 16px}.ctsum .big{font:700 22px/1.2 "Barlow Condensed",sans-serif}.ctsum .row{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:6px;font-size:15px}.ctsum .row b{font-weight:700}
 .estnote{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
 .kpis.k6{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
@@ -1899,16 +1900,34 @@ function contractBlock(id){const c=ctOf(id);if(!c)return '';
   const kind=e=>e.k==='real'?(e.f==='h'?'previous deal':e.f==='p'?'player option':e.f==='o'?'after opt-out':'signed'):e.k==='opt'?OPTN[e.f]:e.k==='arbe'?'arbitration (projected)':e.k==='arb'?'arbitration':'pre-arb';
   const rows=ys.map(y=>{const e=ctYear(c,y);return `<tr><td>${y}</td><td>${e.v!=null?$m(e.v):e.k==='pre'?'~'+$m(minSal(y)):'—'}</td><td>${e.tax!=null&&e.k!=='pre'?$m(e.tax):''}</td><td class="l">${esc(kind(e))}</td></tr>`}).join('');
   const x=c.c;
-  return `<h3>Contract</h3>${c.sm?`<p>${esc(c.sm)}</p>`:`<p>${esc(ctLabel(c))}.</p>`}
+  return `<h3>Contract details</h3>${c.sm?`<p>${esc(c.sm)}</p>`:`<p>${esc(ctLabel(c))}.</p>`}
   ${x?`<div class="kpis">${[['Length',x.yrs?x.yrs+' years':'—',x.from&&x.to?x.from+'–'+x.to:''],['Total',x.val?$m(x.val):'—',x.sb?'incl. '+$m(x.sb)+' signing bonus':''],['Per year (AAV)',x.aav?$m(x.aav):'—','what counts for the luxury tax'],['Free agent',c.fa||'—',x.type||'']].map(([l,v,sm])=>`<div class="kpi"><span>${l}</span><b>${esc(v)}</b><small>${esc(sm)||'&nbsp;'}</small></div>`).join('')}</div>`:c.fa?`<p class="note">Free agent after ${c.fa-1}.</p>`:''}
   ${rows?`<div class="scroll"><table class="d"><thead><tr><th>Season</th><th>Salary</th><th>Tax figure</th><th>Type</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
   ${c.nt?`<p class="note"><b>Details:</b> ${esc(c.nt)}</p>`:''}
   <p class="note">Source: <a href="${src}" target="_blank" rel="noopener">Spotrac</a>, as of ${ctAsOf()}. Salary is what the club pays that year (bonuses spread out, money paid by another club taken off); the tax figure is the contract’s average yearly value.</p>`}
+/* the box at the very top of every player profile: contract and free agency in one glance */
+function contractSummary(id,p){
+  const c=ctOf(id),y=PY();
+  if(c){const e=ctYear(c,y),opts=ctOpts(c).filter(o=>o.y>y),end=c.k==='con'?ctEnd(c):(c.fa?c.fa-1:ctEnd(c)),x=c.c;
+    const head=c.k==='con'?`${x?.yrs?x.yrs+(x.yrs===1?' year':' years'):'Signed'}${x?.val?', '+$m(x.val):''}${x?.from&&x?.to?(x.from===x.to?` (${x.from})`:` (${x.from}–${x.to})`):x?.to?` (through ${x.to})`:''}`:c.k==='arb'?'Arbitration-eligible (no long-term deal)':'Pre-arbitration (no long-term deal)';
+    const sal=e?(e.v!=null?$m(e.v)+(e.k==='arbe'?' (projected)':e.k==='pre'?' (about the minimum)':''):e.k==='pre'?'~'+$m(minSal(y))+' (about the minimum)':'not set yet'):'—';
+    const est=p?.mlbDebutDate?Math.max(end||y,season+5-svcYears(p.mlbDebutDate)):null;
+    const fa=c.fa?`after the ${c.fa-1} season (free agent for ${c.fa})`:est?`after about ${est} (6 years of service, from his debut year)`:'after 6 years of big-league service';
+    const outs=ctYears(c).filter(yy=>yy>y&&['o','p'].includes(c.y[yy][2]));
+    return `<div class="ctsum"><div class="note">Contract</div><div class="big">${esc(head)}</div><div class="row"><span>${y} salary: <b>${sal}</b></span>${x?.aav?`<span>Per year (AAV): <b>${$m(x.aav)}</b></span>`:''}<span>Becomes a free agent: <b>${esc(fa)}</b></span>${opts.length?`<span>Options: <b>${esc(opts.map(o=>`${o.y} ${o.t}${o.v?' '+$m(o.v):''}`).join(', '))}</b></span>`:''}${outs.length?`<span>Can opt out or decline: <b>before ${outs.join(', ')}</b></span>`:''}</div></div>`}
+  if(!p)return '';
+  const onMlb=p.currentTeam&&p.currentTeam.sport?.id===1||(p.currentTeam&&teams[p.currentTeam.id]);
+  if(!p.active||!p.currentTeam)return `<div class="ctsum"><div class="note">Contract</div><div class="big">No current contract</div><div class="row"><span>${p.active===false?'Not active':'Free agent: can sign with any club now'}</span></div></div>`;
+  if(!onMlb||!p.mlbDebutDate){return `<div class="ctsum"><div class="note">Contract</div><div class="big">Minor league contract</div><div class="row"><span>Not on a 40-man roster, so there is no big-league salary on file</span><span>If added: about the minimum, then <b>6 years of club control</b> before free agency</span></div></div>`}
+  const svc=svcYears(p.mlbDebutDate),left=Math.max(0,5-svc);
+  return `<div class="ctsum"><div class="note">Contract (estimate, not on file as of ${ctAsOf()||'the last update'})</div><div class="big">${svc<3?'Pre-arbitration':svc<6?'Arbitration-eligible':'Veteran contract'}</div><div class="row">${svc<6?`<span>Becomes a free agent: <b>after about ${season+left}</b> (from his debut year)</span>`:'<span>Recent move or unlisted deal: check Spotrac for the terms</span>'}</div></div>`;
+}
 async function openPlayer(id){
   const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';if(!d.open)d.showModal();
   try{
     const p=(await get(`/people/${id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=[yearByYear],leagueListId=mlb_milb)`)).people[0];
     $('#dn').textContent=p.fullName+(p.primaryNumber?' #'+p.primaryNumber:'');
+    await ctLoad();const ctTop=contractSummary(+id,p);$('#dbody').innerHTML=ctTop+'<div class="empty"><span class="spin"></span></div>';
     $('#dm').textContent=[p.primaryPosition?.name,`Bats ${p.batSide?.code||'?'} / Throws ${p.pitchHand?.code||'?'}`,p.currentAge&&`Age ${p.currentAge}`,p.height&&`${p.height}, ${p.weight} lb`,p.birthCountry&&`Born ${[p.birthCity,p.birthCountry].filter(Boolean).join(', ')}`,p.draftYear&&`Drafted ${p.draftYear}`,p.mlbDebutDate&&`MLB debut ${p.mlbDebutDate}`,p.currentTeam?.name].filter(Boolean).join(' · ');
     const lvl=id=>({1:'MLB',11:'AAA',12:'AA',13:'A+',14:'A',16:'Rk'}[id]||'');
     const isPit=p.primaryPosition?.type==='Pitcher';const grp=isPit?'pitching':'hitting';
@@ -1930,13 +1949,13 @@ async function openPlayer(id){
     const block=(g,cols)=>{const st=(p.stats||[]).find(s=>s.group.displayName===g);if(!st?.splits?.length)return '';
       const rows=st.splits.filter(s=>s.team).map(s=>({id:p.id,name:s.season+' '+(s.team?.name||'Total'),pos:lvl(s.sport?.id),bt:'',age:s.stat.age??'',stat:s.stat}));
       return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')};
-    await ctLoad();const ctb=contractBlock(+id);
-    $('#dbody').innerHTML=ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    const ctb=contractBlock(+id);
+    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
     tagFillProfile(+id);
     injLoad([+id]).then(()=>{const b=$('#pinj');if(b&&INJ[id])b.innerHTML=injBlock(INJ[id])}).catch(()=>{});
     $('#rnote').oninput=e=>{store.set('note:'+id,e.target.value);const ix=noteIndex();if(e.target.value.trim())ix[id]={name:p.fullName,ts:Date.now()};else delete ix[id];store.set('notes',JSON.stringify(ix))};
     const c=$('#rcopy');if(c)c.onclick=async()=>{const t=p.fullName+'\n'+$('#rtext').textContent+'\n'+[...document.querySelectorAll('.gr')].map(g=>g.children[0].textContent+': '+g.children[2].textContent).join('\n')+(store.get('note:'+id)?'\nNotes: '+store.get('note:'+id):'');try{await navigator.clipboard.writeText(t);c.textContent='Copied'}catch(e){c.textContent='Copy not allowed here'}};
-  }catch(e){$('#dbody').innerHTML='<p class="note">Couldn\'t load this player.</p>'}
+  }catch(e){const top=CTD()?contractSummary(+id,null)+contractBlock(+id):'';$('#dbody').innerHTML=top+'<p class="note">Couldn\'t load the rest of this player’s profile.</p>'}
 }
 $('#dx').onclick=()=>$('#dlg').close();
 
