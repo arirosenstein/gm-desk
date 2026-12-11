@@ -7,7 +7,7 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Scores**: today's games with linescores
 - **Standings**: every division
 - **Roster**: the 40-man roster for any team
-- **Payroll**: every club's estimated payroll grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. a chart of money committed each year until the last contract ends, and a year-by-year table. Type in a real salary or contract end year to replace any estimate, one at a time or by pasting a list
+- **Payroll**: every club's payroll from real contracts (Spotrac), grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. a chart of money committed each year until the last contract ends (with option years shown separately), and a year-by-year table. Nothing needs typing in, but you can override any salary or end year for a what-if
 - **Farm system**: minor league affiliates and prospects
 - **Advanced stats**: sortable tables with percentile shading (WAR, wRC+, FIP, expected stats)
 - **Trade finder**: spots each team's needs, builds offers from its farm system, and shows each offer's payroll impact (with a preview on the Payroll tab)
@@ -16,7 +16,7 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Economics**: ticket, beer, hot dog, parking and jersey prices with what-if sliders, the most profitable ticket price, a revenue and cost breakdown (revenue sharing and luxury tax included), and a league comparison
 - **Finances**: each club's estimated income statement, balance sheet, cash flow, debt, payroll commitments and franchise value, built on Forbes' 2026 valuations and the Economics and Payroll tabs' numbers
 
-Contract years, salaries, scouting grades and all Economics and Finances money figures are estimates (Economics attendance and seat counts are real). The free MLB data does not include salaries or real scout grades. Payroll estimates are tuned to the Opening Day payrolls in the AP's 2026 salary study, and any salary you type in is saved in your own browser.
+Salaries and contracts are real: `contracts.js` holds every 40-man player's contract from Spotrac (salary and luxury-tax figure for each season, length, total value, options, opt-outs and free agency year), matched to MLB player ids, with a "data as of" date. It feeds the Payroll, Trade Finder, Finances and Economics tabs and a Contract box on every player card. Pre-arb players are at about the league minimum and future arbitration salaries are projections. Players without a contract on file fall back to an estimate. Scouting grades and the other Economics and Finances money figures are estimates (Economics attendance and seat counts are real). Any salary you type in is saved in your own browser.
 
 ## How to open it
 
@@ -31,6 +31,7 @@ Scouting notes are saved in your own browser, so they are not shared between peo
 ## Files
 
 - `index.html`: the app
+- `contracts.js`: real contracts for every 40-man player (from Spotrac). Keep it next to `index.html`; if you open `index.html` on its own, it loads the copy from the live site instead. To refresh it, ask Claude to "update the contracts file"
 - `archive/v1.html`: the first prototype (scores, standings, rosters), kept for reference
 
 ## Working on it together
