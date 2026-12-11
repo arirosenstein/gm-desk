@@ -889,7 +889,7 @@ async function viewEcon(){
 const FORBES={147:[8.5,710,-53],119:[7.8,850,-20],111:[5.25,567,78],112:[5,599,58],137:[4.05,477,54],121:[3.5,553,-213],143:[3.4,539,-52],144:[3.35,524,27],117:[3.2,464,-45],135:[3.1,452,-1],108:[2.8,377,-14],138:[2.75,350,33],140:[2.7,398,-44],141:[2.5,445,-71],136:[2.35,390,24],120:[2.15,215,-15],110:[2.1,355,23],133:[2,320,45],109:[1.96,234,-31],145:[1.94,239,-40],158:[1.9,354,47],116:[1.8,363,27],142:[1.71,315,11],139:[1.7,290,31],115:[1.68,319,20],114:[1.68,337,53],118:[1.64,330,25],134:[1.62,330,48],113:[1.6,336,26],146:[1.5,320,53]};
 /* deferred salaries owed later, $M, where widely reported to be unusually large; everyone else gets a small default */
 const DEFER={119:1000};
-const FINDEF={debtPct:12,rate:6.5,capex:5,payFrom:'pay'};
+const FINDEF={debtPct:12,rate:6.5,capex:5,payFrom:'pay',basis:'forbes'};
 const FINST=JSON.parse(store.get('fin')||'{}');
 async function viewFin(){
   const tm=teams[teamId];loading('Loading '+(tm?.name||'')+' finances…');
@@ -902,9 +902,10 @@ async function viewFin(){
   const payTab=P?.teams[teamId]?.sum.total||null;
   const fb=FORBES[teamId]||[2,350,0];
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} finances</h2><div class="note">Income statement, balance sheet, cash flow, debt, value and payroll commitments for ${season}</div></div><button id="freset">Reset to estimates</button></div>
-  <p class="estnote"><b>These are estimates.</b> Clubs don’t publish their books. Franchise value, total revenue and operating income come from <b>Forbes’ 2026 MLB valuations</b> (March 2026, covering the 2025 season). The line-by-line income statement uses the same model as the <a href="#econ">Economics</a><a href="#fin">Finances</a> tab, including any slider changes you made there, and payroll comes from the <a href="#payroll">Payroll</a> tab. Debt, cash, ballpark and other balance sheet items are rough estimates you can adjust below.</p>
+  <p class="estnote"><b>These are estimates.</b> Clubs don’t publish their books. Franchise value, total revenue and operating income come from <b>Forbes’ 2026 MLB valuations</b> (March 2026, covering the 2025 season). The line-by-line income statement uses the same model as the <a href="#econ">Economics</a> tab, including any slider changes you made there, and payroll comes from the <a href="#payroll">Payroll</a> tab. Debt, cash, ballpark and other balance sheet items are rough estimates you can adjust below.</p>
   <div class="kpis k6" id="fkpi"></div>
   <div class="filters">
+    <label>Numbers based on<select id="fbasis"><option value="forbes"${S.basis==='forbes'?' selected':''}>Model lined up with Forbes totals</option><option value="model"${S.basis==='model'?' selected':''}>Economics model only</option></select></label>
     <label>Payroll figure<select id="fpay"><option value="pay"${S.payFrom==='pay'?' selected':''}>Payroll tab estimate${payTab?' ('+$m(payTab)+')':' (not loaded)'}</option><option value="eco"${S.payFrom==='eco'?' selected':''}>Economics tab slider ($${eco.pay}M)</option></select></label>
     <label>Debt, % of team value <span><input type="number" id="fdebt" min="0" max="50" step="1" value="${S.debtPct}"></span></label>
     <label>Interest rate % <span><input type="number" id="frate" min="0" max="15" step=".25" value="${S.rate}"></span></label>
@@ -918,14 +919,14 @@ async function viewFin(){
   <section class="card ep"><h3>Value: how ${esc(tm?.abbreviation||'')} compares</h3><div id="fval"></div></section>
   <h3>Every club</h3><p class="note">Forbes’ 2026 figures for all 30 clubs, with this page’s debt estimate at the same % of value. Click a column to sort, a club to open it.</p><div id="flg"></div>
   <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
-    <li><b>Income statement.</b> Revenue and costs come from the Economics model (ticket, food, parking and merch money from real ${season} attendance, plus TV, sponsors, MLB’s shared national money and revenue sharing). Payroll is swapped for the figure you pick above. “Operating income” is before interest, depreciation and taxes, the same way Forbes reports it, so the two can be compared side by side.</li>
+    <li><b>Income statement.</b> With “Model lined up with Forbes” (the default), two extra lines make the starting numbers match Forbes’ revenue and operating income. Revenue and costs come from the Economics model (ticket, food, parking and merch money from real ${season} attendance, plus TV, sponsors, MLB’s shared national money and revenue sharing). Payroll is swapped for the figure you pick above. “Operating income” is before interest, depreciation and taxes, the same way Forbes reports it, so the two can be compared side by side.</li>
     <li><b>Depreciation</b> (the yearly wear on the ballpark, equipment and player contracts bought) is set at 4% of revenue. <b>Taxes</b>: almost every club is owned through a partnership or LLC, so the club itself pays little or no income tax; the owners pay it personally. This page shows $0.</li>
     <li><b>Balance sheet.</b> Forbes’ value counts the whole business including what it owes (enterprise value), so owner’s equity = value − debt − other amounts owed. Cash is set at 8% of revenue, money owed to the club by TV partners and sponsors at 6%, the ballpark and training complex at 50% of revenue (many clubs play in a publicly owned park, so this is often less), and the rest is the franchise itself: the MLB membership, brand and media rights. Advance ticket sales are 10% of revenue. Deferred salaries are 5% of payroll${DEFER[teamId]?`, except the ${esc(tm?.abbreviation||'')}, who owe about $${DEFER[teamId]}M in deferred salaries according to public reports`:''}.</li>
     <li><b>Debt.</b> MLB’s debt rule limits most clubs to about 8 times their yearly operating earnings (more while a new ballpark is being paid off). Forbes has reported debt for most clubs at roughly 5–20% of value, so 12% is the starting guess. Loan principal is assumed to be paid down over 20 years.</li>
     <li><b>Payroll commitments.</b> From the Payroll tab’s estimates. Club control years come from service time. MLB’s free data has no contract lengths, so veteran contracts are shown for this season only.</li>
     <li>Sources: Forbes MLB valuations 2026 (via the published list on Wikipedia), MLB Stats API, and the Economics and Payroll tabs’ own sources.</li></ul></details>`;
   const save=()=>{const o={};for(const k in FINDEF)if(S[k]!==FINDEF[k])o[k]=S[k];FINST[teamId]=o;store.set('fin',JSON.stringify(FINST))};
-  const M1=v=>(v<0?'−':'')+'$'+Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'M';
+  const M1=v=>(v<0?'−':'')+'$'+(Math.abs(v)>=1000?(Math.abs(v)/1000).toFixed(2)+'B':Math.abs(v).toFixed(Math.abs(v)<10?1:0)+'M');
   const line=(l,v,cls='',n='')=>`<tr class="${cls}"><td class="l">${l}${n?` <span class="note">${n}</span>`:''}</td><td class="${v<0?'dn':''}">${v==null?'':M1(v)}</td></tr>`;
   const tbl=rows=>`<table class="d fin"><tbody>${rows.join('')}</tbody></table>`;
   const draw=()=>{
@@ -933,8 +934,11 @@ async function viewFin(){
     const x={...eco,pay};
     const r=econFull(teamId,x,D,bases);
     const M=v=>v/1e6;
-    const rev=M(r.rev),value=fb[0]*1000,debt=value*S.debtPct/100,interest=debt*S.rate/100;
-    const dep=.04*rev,ebitda=M(r.profit),ebit=ebitda-dep,pretax=ebit-interest,net=pretax;
+    /* "lined up with Forbes": two extra lines close the gap between the model at its starting settings and Forbes' totals, so your slider changes still move the result */
+    const r0=econFull(teamId,{...b,pay},D,bases),fit=S.basis==='forbes';
+    const gapRev=fit?fb[1]-M(r0.rev):0,gapCost=fit?M(r0.profit)+gapRev-fb[2]:0;
+    const rev=M(r.rev)+gapRev,value=fb[0]*1000,debt=value*S.debtPct/100,interest=debt*S.rate/100;
+    const dep=.04*rev,ebitda=M(r.profit)+gapRev-gapCost,ebit=ebitda-dep,pretax=ebit-interest,net=pretax;
     const capex=rev*S.capex/100,principal=debt/20,fcf=ebitda-interest-capex,afterDebt=fcf-principal;
     const cash=.08*rev,recv=.06*rev,park=.5*rev,deferRev=.1*rev,defer=DEFER[teamId]??.05*pay;
     const franchise=value-cash-recv-park;const totA=value;const equity=totA-debt-deferRev-defer;
@@ -942,9 +946,9 @@ async function viewFin(){
     const tile=(l,v,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${sub||'&nbsp;'}</small></div>`;
     const allIds=Object.keys(FORBES).map(Number);const vrank=1+allIds.filter(id=>FORBES[id][0]>fb[0]).length;
     $('#fkpi').innerHTML=tile('Team value (Forbes)','$'+fb[0].toFixed(2)+'B',`${ordinal(vrank)} of 30`)
-      +tile('Revenue (model)',M1(rev),`Forbes: ${M1(fb[1])}`)
-      +tile('Operating income (model)',M1(ebitda),`Forbes: <span class="${fb[2]<0?'dn':'up'}">${M1(fb[2])}</span>`)
-      +tile('Net income (model)',`<span class="${net<0?'dn':''}">${M1(net)}</span>`,'after interest & depreciation')
+      +tile('Revenue',M1(rev),`Forbes: ${M1(fb[1])}`)
+      +tile('Operating income',`<span class="${ebitda<0?'dn':''}">${M1(ebitda)}</span>`,`Forbes: <span class="${fb[2]<0?'dn':'up'}">${M1(fb[2])}</span>`)
+      +tile('Net income',`<span class="${net<0?'dn':''}">${M1(net)}</span>`,'after interest & depreciation')
       +tile('Est. debt',M1(debt),`${S.debtPct}% of value`)
       +tile('Owner’s equity',M1(equity),`${Math.round(100*equity/value)}% of value`);
     const g=r.keep;
@@ -952,15 +956,17 @@ async function viewFin(){
       line('<b>Revenue</b>',null,'sec'),line('Tickets',M(g.tix)),line('Food & drinks',M(g.food),'','club’s share'),line('Parking',M(g.park)),line('Merchandise & jerseys',M(g.merch),'','club’s share'),
       line('Playoff games',M(r.post)),line('Local TV & radio',M(r.tv)),line('Sponsors & other local',M(r.spon)),line('National TV & MLB central fund',M(NATIONAL)),
       ...(r.net>0?[line('Revenue sharing received',M(r.net),'','net of what you pay in')]:[]),
+      ...(fit&&Math.abs(gapRev)>=.5?[line('Other revenue the model can’t see',gapRev,'','lines up with Forbes: real-estate, TV-network stakes, extra local deals')]:[]),
       line('<b>Total revenue</b>',rev,'tot'),
       line('<b>Operating expenses</b>',null,'sec'),line('Player payroll',-pay,'',S.payFrom==='pay'&&payTab?'Payroll tab':'Economics tab'),line('Luxury tax',-M(r.lt.tax),'',r.lt.tax?`over the $${r.lt.line}M line`:`under the $${r.lt.line}M line`),
       line('Other operating costs',-x.cost,'','benefits, minors, scouting, staff, ballpark ops'),...(r.net<0?[line('Revenue sharing paid',M(r.net),'','net of what you get back')]:[]),
-      line('<b>Total operating expenses</b>',-M(r.cost),'tot'),
+      ...(fit&&Math.abs(gapCost)>=.5?[line('Other costs the model can’t see',-gapCost,'','lines up with Forbes: signing bonuses, deferred-salary accruals, front office, international spending')]:[]),
+      line('<b>Total operating expenses</b>',-(M(r.cost)+gapCost),'tot'),
       line('<b>Operating income</b>',ebitda,'tot','before interest, depreciation, taxes'),
       line('Depreciation & amortization',-dep),line('<b>Earnings before interest & taxes</b>',ebit,'tot'),
       line('Interest on debt',-interest,'',`${S.rate}% on ${M1(debt)}`),line('Income taxes',0,'','paid by owners, not the club'),
       line('<b>Net income</b>',net,'tot grand')])
-      +`<p class="note">Reality check: Forbes put the ${esc(tm?.abbreviation||'')}’s 2025 revenue at ${M1(fb[1])} and operating income at ${M1(fb[2])}. This model says ${M1(rev)} and ${M1(ebitda)}${Math.abs(rev-fb[1])>fb[1]*.15?'. The gap is mostly local TV, sponsorship and real-estate money that public data doesn’t show; adjust those on the Economics tab':''}.</p>`;
+      +`<p class="note">${fit?`At the starting settings this matches Forbes’ figures for the ${esc(tm?.abbreviation||'')} (2025 revenue ${M1(fb[1])}, operating income ${M1(fb[2])}). The two “can’t see” lines are the gap between Forbes and the Economics model, held fixed, so changes on the Economics tab or the payroll choice still move every number. Switch “Numbers based on” to see the model alone.`:`Forbes put the ${esc(tm?.abbreviation||'')}’s 2025 revenue at ${M1(fb[1])} and operating income at ${M1(fb[2])}. The model alone says ${M1(rev)} and ${M1(ebitda)}. Switch “Numbers based on” to line them up.`}</p>`;
     $('#fbs').innerHTML=tbl([
       line('<b>Assets</b>',null,'sec'),line('Cash',cash),line('Money owed to the club',recv,'','TV partners, sponsors'),line('Ballpark, complex & equipment',park),line('Franchise rights & brand',franchise,'','MLB membership, name, media rights'),
       line('<b>Total assets</b>',totA,'tot','= Forbes value'),
@@ -994,7 +1000,7 @@ async function viewFin(){
     $('#flg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Club','Value $B','Revenue $M','Operating income $M','Value ÷ revenue','Est. debt $M'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(z=>`<tr${z.id===teamId?' class="me"':''}><td><button class="pl" data-team="${z.id}">${esc(z.n)}</button></td><td>${z.v.toFixed(2)}</td><td>${z.rv}</td><td class="${z.oi<0?'dn':''}">${z.oi}</td><td>${(z.v*1000/z.rv).toFixed(1)}</td><td>${Math.round(z.v*1000*S.debtPct/100)}</td></tr>`).join('')}</tbody></table></div>`;
     $('#flg').querySelectorAll('[data-team]').forEach(bt=>bt.onclick=e=>{e.stopPropagation();setTeam(+bt.dataset.team);viewFin().then(()=>scrollTo(0,0)).catch(fail)});
   };
-  $('#fpay').onchange=e=>{S.payFrom=e.target.value;save();draw()};
+  $('#fpay').onchange=e=>{S.payFrom=e.target.value;save();draw()};$('#fbasis').onchange=e=>{S.basis=e.target.value;save();draw()};
   for(const [id,k,lo,hi] of [['fdebt','debtPct',0,50],['frate','rate',0,15],['fcap','capex',0,20]])$('#'+id).oninput=e=>{const v=parseFloat(e.target.value);if(isNaN(v))return;S[k]=clamp(v,lo,hi);save();draw()};
   $('#freset').onclick=()=>{delete FINST[teamId];store.set('fin',JSON.stringify(FINST));viewFin().catch(fail)};
   draw();
