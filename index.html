@@ -78,6 +78,12 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .fasig{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:10px 0}.fasig label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}.fasig input{width:7em;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:right}
 .needs.facs{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.need.fac{min-height:44px}.need.fac[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}.need.fac[aria-pressed=true] .note{color:#c9d6cd}
 .cmp .up{color:var(--good);font-weight:600}.cmp .dn{color:var(--hot);font-weight:600}
+.dc-wrap{overflow-x:auto;margin:8px 0 6px}.dc{position:relative;width:100%;min-width:760px;max-width:1000px;aspect-ratio:1000/760;margin:auto}
+.dc svg{position:absolute;inset:0;width:100%;height:100%}
+.dcc{position:absolute;transform:translate(-50%,-50%);width:16.5%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 7px 5px;font-size:12.5px;line-height:1.3;box-shadow:0 2px 6px #0003}
+.dcc.wide{width:17%}.dcc h4{margin:0 0 2px;font:700 15px/1.1 "Barlow Condensed",sans-serif;color:var(--mute);display:flex;justify-content:space-between;gap:4px}
+.dcc .st{font-weight:700;font-size:13.5px}.dcc .bk{color:var(--mute)}.dcc .w{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:400}.dcc .st .w{color:var(--ink)}
+.dcc>div{display:flex;gap:4px;align-items:baseline;white-space:nowrap}.dcc .pl{flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:inherit;text-decoration:none}.dcc .pl:hover{text-decoration:underline}.dcc .il{color:var(--hot);font-size:11px;font-weight:600}.dcc .none{color:var(--mute);font-style:italic}
 .posh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:28px 0 8px;border-top:2px solid var(--line);padding-top:14px}.posh h3{margin:0}
 .posh .note b{color:var(--ink)}.posh .up{color:var(--good);font-weight:600}.posh .dn{color:var(--hot);font-weight:600}.need.weak .bar i{background:var(--hot)}
 .pk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;margin:10px 0}
@@ -322,12 +328,12 @@ function rosterByPosition(roster,L){
   posWAR(L);
   const me=teams[teamId],lgName=me?.league?.id===103?'AL':'NL',dvName=DIV[me?.division?.id]||'Division';
   const hRow={},pRow={};L.H.forEach(r=>hRow[r.id]=r);L.Pi.forEach(r=>pRow[r.id]=r);
-  const groups={};const add=(k,entry,group,war)=>(groups[k]??=[]).push({entry,group,war});
+  const groups={};const add=(k,entry,group,war,row)=>(groups[k]??=[]).push({entry,group,war,row});
   for(const r of roster){
     const id=r.person.id,rp=r.position?.abbreviation;
     const isP=r.position?.type==='Pitcher'||rp==='TWP';
-    if(isP){const x=pRow[id];add(x?x.Pos:'P0',r,'pitching',x?.WAR)}
-    else{const pos=L.P[id]?.pos||rp;const b=pos==='OF'?'LF':pos;add(BUCKETS.includes(b)?b:'X',r,'hitting',hRow[id]?.WAR)}
+    if(isP){const x=pRow[id];add(x?x.Pos:'P0',r,'pitching',x?.WAR,x)}
+    else{const pos=L.P[id]?.pos||rp;const b=pos==='OF'?'LF':pos;add(BUCKETS.includes(b)?b:'X',r,'hitting',hRow[id]?.WAR,hRow[id])}
   }
   const warCol=['WAR',s=>s.war==null||isNaN(+s.war)?'':(+s.war).toFixed(1)];
   const table=(list,group)=>{
@@ -337,7 +343,7 @@ function rosterByPosition(roster,L){
   };
   const rows=BUCKETS.map(b=>({b,...posCompare(b)}));
   const cell=(club,a)=>{const[c,t]=vsText(club,a);return `<td>${fmt(a,1)} <span class="${c}">(${t})</span></td>`};
-  let html=`<h3>WAR by position: ${esc(me?.abbreviation||'')} vs the rest of baseball</h3>
+  let html=depthChart(groups)+`<h3>WAR by position: ${esc(me?.abbreviation||'')} vs the rest of baseball</h3>
   <p class="note">“Club WAR” is the total WAR from every player the club has used at that spot this season, the same number the Trade Finder shows. Each average is for a typical club in that group (all 30 MLB clubs, the 15 ${lgName} clubs, the 5 ${esc(dvName)} clubs). The number in brackets is how far your club is above (+, green) or below (−, red) that average.</p>
   <div class="scroll"><table class="d cmp"><thead><tr><th>Position</th><th>Club WAR</th><th>Rank of 30</th><th>MLB avg</th><th>${lgName} avg</th><th>${esc(dvName)} avg</th></tr></thead><tbody>
   ${rows.map(x=>`<tr><td class="l"><button class="pl" data-jump="pos-${x.b}">${esc(x.b)}</button> <span class="note">${esc(POSNAME[x.b])}</span></td><td><b>${fmt(x.club,1)}</b></td><td>${ordinal(x.rank)}</td>${cell(x.club,x.mlb)}${cell(x.club,x.lg)}${cell(x.club,x.dv)}</tr>`).join('')}
@@ -351,6 +357,41 @@ function rosterByPosition(roster,L){
   if(groups.P0)html+=`<div class="posh"><h3>Pitchers with no big-league innings this season (${groups.P0.length})</h3></div>${table(groups.P0,'pitching')}`;
   if(groups.X)html+=`<div class="posh"><h3>Other position players (${groups.X.length})</h3></div>${table(groups.X,'hitting')}`;
   return html;
+}
+
+/* ---------- depth chart drawn on a field ---------- */
+/* x,y are spots on a 1000 x 760 field drawing; home plate sits at 500,640 */
+const DC_SPOTS={CF:[500,92],LF:[190,200],RF:[810,200],SS:[395,335],'2B':[605,335],'3B':[260,480],'1B':[740,480],C:[500,712],DH:[318,712],SP:[110,600],RP:[890,600]};
+function depthChart(groups){
+  const active=x=>!x.entry.status||x.entry.status.code==='A';
+  const order={
+    hit:(a,b)=>active(b)-active(a)||(b.row?.PA||0)-(a.row?.PA||0)||(b.war??-9)-(a.war??-9),
+    SP:(a,b)=>active(b)-active(a)||(b.row?.GS||0)-(a.row?.GS||0)||(b.row?.IP||0)-(a.row?.IP||0),
+    RP:(a,b)=>active(b)-active(a)||(b.row?.SV||0)-(a.row?.SV||0)||(b.war??-9)-(a.war??-9)||(b.row?.G||0)-(a.row?.G||0)
+  };
+  const line=(x,cls)=>{const st=x.entry.status,il=st&&st.code!=='A'?`<span class="il" title="${esc(st.description)}">${/injur/i.test(st.description)?'IL':'out'}</span>`:'';
+    const w=x.war==null||isNaN(+x.war)?'':(+x.war).toFixed(1);
+    return `<div class="${cls}"><button class="pl" data-pid="${esc(x.entry.person.id)}" title="${esc(x.entry.person.fullName)}">${esc(x.entry.person.fullName)}</button>${il}<span class="w">${w}</span></div>`};
+  const card=(b,label,show,wide)=>{
+    const list=[...(groups[b]||[])].sort(order[b==='SP'||b==='RP'?b:'hit']);
+    const [x,y]=DC_SPOTS[b],more=list.length-show;
+    const body=list.length?list.slice(0,show).map((p,i)=>line(p,i===0?'st':'bk')).join('')+(more>0?`<div class="bk">+${more} more</div>`:''):'<div class="none">nobody listed</div>';
+    return `<div class="dcc${wide?' wide':''}" style="left:${x/10}%;top:${y/7.6}%"><h4><span>${esc(label)}</span><span>WAR</span></h4>${body}</div>`};
+  const field=`<svg viewBox="0 0 1000 760" aria-hidden="true">
+    <path d="M500 640 L70 210 Q500 -110 930 210 Z" fill="#2f7a4c"/>
+    <path d="M500 640 L70 210 Q500 -110 930 210 Z" fill="none" stroke="#a9805a" stroke-width="16" stroke-opacity=".75"/>
+    <path d="M500 655 L318 473 Q500 290 682 473 Z" fill="#b98a5c"/>
+    <path d="M500 612 L612 500 L500 388 L388 500 Z" fill="#3a8a58"/>
+    <circle cx="500" cy="503" r="20" fill="#b98a5c"/><rect x="494" y="500" width="12" height="4" fill="#fff"/>
+    <circle cx="500" cy="636" r="26" fill="#b98a5c"/>
+    <path d="M500 640 L70 210 M500 640 L930 210" stroke="#fff" stroke-width="3"/>
+    <g fill="#fff"><rect x="631" y="491" width="16" height="16" transform="rotate(45 639 499)"/><rect x="492" y="352" width="16" height="16" transform="rotate(45 500 360)"/><rect x="353" y="491" width="16" height="16" transform="rotate(45 361 499)"/><path d="M491 632 h18 v8 l-9 8 l-9 -8 Z"/></g>
+  </svg>`;
+  return `<h3>Depth chart</h3><p class="note">Each card shows who plays there, starter first in bold, then backups, ordered by how much they played this season. Players are placed by their main position. The number on the right is their ${season} WAR. “IL” means on the injured list, “out” means not active right now (for example sent to the minors). Click a name for the player’s card.</p>
+  <div class="dc-wrap"><div class="dc">${field}
+  ${['CF','LF','RF','SS','2B','3B','1B','C','DH'].map(b=>card(b,b==='DH'?'DH':POSNAME[b],3)).join('')}
+  ${card('SP','Rotation',6,true)}${card('RP','Bullpen',8,true)}
+  </div></div>`;
 }
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
