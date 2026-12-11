@@ -388,7 +388,7 @@ const BUCKETS=['C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP'];
 const bucketOf=r=>r.kind==='p'?r.Pos:(r.Pos==='OF'?'LF':r.Pos);
 const projWAR=r=>{let w=r.WAR??0;w=r.kind==='h'?w*600/Math.max(r.PA,250):r.Pos==='SP'?w*180/Math.max(r.IP,90):w*65/Math.max(r.IP,40);const a=+r.Age;if(a>30)w*=Math.max(.5,1-.06*(a-30));return w};
 /* seasons of control left after this one: from the real contract when we have it, otherwise from the debut year */
-const control=r=>{const c=ctUsable()?ctOf(r.id):null;if(c){const e=c.k==='con'?ctEnd(c):(c.fa?c.fa-1:ctEnd(c));if(e!=null)return Math.max(0,e-season)}if(!r.debut)return null;return Math.max(0,6-(season-+r.debut.slice(0,4)+1))};
+const control=r=>{const c=ctUsable()?ctOf(r.id):null;if(c){const e=c.k==='con'?ctEnd(c):(c.fa?c.fa-1:Math.max(ctEnd(c)??season,r.debut?season+5-(season-+r.debut.slice(0,4)):season));if(e!=null)return Math.max(0,e-season)}if(!r.debut)return null;return Math.max(0,6-(season-+r.debut.slice(0,4)+1))};
 const tradeValue=r=>{const c=control(r);return Math.max(.2,projWAR(r))*(c>0?Math.min(c,6)*.8:.7)};
 const ctlText=r=>{const n=control(r),c=ctUsable()?ctOf(r.id):null;if(n==null)return 'unknown';const o=c?ctOpts(c).filter(x=>x.y>season):[];const opt=o.length?` + ${o[0].y} ${o[0].t}`:'';
   if(c)return n>0?`${n} yr${n>1?'s':''} left (${c.k==='con'?'signed':'club control'} through ${season+n})${opt}`:`rental (contract ends after ${season})${opt}`;
@@ -536,6 +536,8 @@ function projectPlayer(p){
       if(v==null)v=e.k==='pre'?minSal(y):rawEst(3+Math.min(n-1,2),p.wv??p.war)??minSal(y);
       if(y===season){out.push([y,p.sal,p.ov!=null?'mine':e.k==='arbe'?'arb':e.k]);continue}
       out.push([y,v,e.k==='arbe'?'arb':e.k])}
+    /* keep counting club-control years the file doesn't spell out yet (minimum, then arbitration raises) */
+    if(p.ct.k!=='con'&&p.st?.ctl){let last=out.length?out.at(-1)[0]:season-1;for(let y=last+1;y<=p.st.ctl;y++){const sv=p.svc+(y-season);const pre=out.at(-1)?.[2]==='pre'&&sv<3;if(!pre)n++;out.push([y,pre?minSal(y):rawEst(3+Math.min(Math.max(n-1,0),2),p.wv??p.war)??minSal(y),pre?'pre':'arb'])}}
     if(out.length)return out}
   if(!p.st||p.st.k==='fa'){const g=guessEnd(p);for(let y=season;y<=g;y++)out.push([y,p.sal,p.ov!=null&&y===season?'mine':'vet']);return out}
   for(let y=season;y<=p.st.ctl;y++){const s=p.svc+(y-season);const v=y===season?p.sal:s<3?minSal(season):rawEst(s,p.wv??p.war);out.push([y,v,y===season&&p.ov!=null?'mine':s<3?'pre':'arb'])}
@@ -584,7 +586,9 @@ function ctApply(p){
   if(!c)return;const e=ctYear(c,season);
   p.ctEnd=ctEnd(c);if(p.ctEnd!=null&&p.ctEnd<season)p.ctEnd=season;
   const k=c.k==='con'?'fa':c.k==='arb'?'arb':'pre';
-  p.st={k,t:ctLabel(c),ctl:c.k==='con'?null:(c.fa?c.fa-1:p.ctEnd)};
+  /* players not yet signed long-term: club control runs to the year before free agency (service-time estimate if the file has no free agency year) */
+  if(c.k!=='con')p.ctEnd=Math.max(p.ctEnd??season,c.fa?c.fa-1:season+5-p.svc);
+  p.st={k,t:ctLabel(c),ctl:c.k==='con'?null:p.ctEnd};
   if(e&&e.v!=null){p.base=e.v;p.tax=e.tax;p.src=e.k==='pre'&&c.y[season]?.[0]==null?'min':'contract'}
   else if(e&&e.k==='pre'){p.base=minSal(season);p.src='min'}
 }
@@ -615,7 +619,7 @@ async function payrollData(msg){
   cal.forEach(c=>{c.model=c.ps.reduce((a,p)=>a+(p.raw??clamp(p.fa*k,1,45)),0);delete c.ps});
   const D={k,cal:cal.filter(c=>c.model>0),teams:{},byId:{}};
   ids.forEach((id,i)=>{const ps=cur[i].map(r=>mk(r,id));ps.forEach(p=>{p.est=p.raw??clamp(p.fa*k,1,45);ctApply(p);D.byId[p.id]=p});D.teams[id]={players:ps}});
-  D.real=Object.values(D.byId).filter(p=>p.src==='contract').length;D.n=Object.keys(D.byId).length;
+  D.real=Object.values(D.byId).filter(p=>p.ct).length;D.n=Object.keys(D.byId).length;
   return PAYC[season]=D;
 }
 const sumPlayers=list=>{const o={total:0,tax:0,war:0,n:list.length,pos:{}};for(const p of list){o.total+=p.sal;o.tax+=p.ov??p.tax??p.sal;o.war+=p.war;const x=o.pos[p.b]??={sal:0,war:0,n:0};x.sal+=p.sal;x.war+=p.war;x.n++}return o};
