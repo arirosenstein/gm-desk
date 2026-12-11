@@ -1232,11 +1232,9 @@ function tkPieces(L){
   if(L.by.rf)R.push(['rf',14,57,10,one?60:90]);
   return R;
 }
-function tkSvg(L,mdl){
+/* the map's shapes are drawn once per club; tkPaint colors them for the current prices */
+function tkSvg(L){
   const pts=tkShape(L),pieces=tkPieces(L);
-  const sx=new Map(mdl.s.map(x=>[x.g.k,x]));
-  const priceBin=p=>{const t=p/L.avgP0;return t<.6?0:t<.9?1:t<1.4?2:t<2.5?3:4};
-  const fullBin=f=>f<.5?0:f<.7?1:f<.85?2:f<.95?3:4;
   const shapes=[];let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;
   for(const [k,a,b,d0,d1] of pieces){const s=tkBand(pts,a,b,d0,d1);if(!s)continue;
     s.all.forEach(([x,y])=>{minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)});
@@ -1255,16 +1253,12 @@ function tkSvg(L,mdl){
     sel.concat(far).forEach(([x,y])=>{minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)});
     water=`<path class="tk-water" d="M${sel.concat(far).map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}Z"/><text class="tk-wl" x="${(sel[sel.length>>1][0]+sg*34).toFixed(0)}" y="${(sel[sel.length>>1][1]-34).toFixed(0)}" text-anchor="middle" transform="rotate(${sg*62} ${(sel[sel.length>>1][0]+sg*34).toFixed(0)} ${(sel[sel.length>>1][1]-34).toFixed(0)})">${esc(nm)}</text>`}
   const pad=24,vb=[minx-pad,miny-pad,maxx-minx+2*pad,maxy-miny+2*pad];
-  shapes.sort((a,c)=>(a.k===TKSEL)-(c.k===TKSEL));
   const sec=shapes.map(s=>{
     if(s.k==='suite')return `<path d="${s.d}" class="tk-suite"><title>Suites (sold by the season, not priced here)</title></path>`;
     if(s.k==='eye')return `<path d="${s.d}" class="tk-eye"><title>Batter’s eye (no seats)</title></path>`;
-    const x=sx.get(s.k);if(!x)return '';
-    const bin=TKMODE==='price'?priceBin(x.p):fullBin(x.f/x.g.seats);
-    return `<path d="${s.d}" data-k="${s.k}" class="tk-sec${s.k===TKSEL?' on':''}" style="fill:${TKCOL[bin]}" tabindex="0" role="button" aria-label="${esc(x.g.name)}, $${Math.round(x.p)}, about ${Math.round(100*x.f/x.g.seats)}% full"></path>`}).join('');
-  const labels=shapes.filter(s=>sx.has(s.k)).map(s=>{const x=sx.get(s.k),bin=TKMODE==='price'?priceBin(x.p):fullBin(x.f/x.g.seats);
-    const t=TKMODE==='price'?'$'+Math.round(x.p):Math.round(100*x.f/x.g.seats)+'%';
-    return `<text x="${s.lx.toFixed(0)}" y="${(s.ly+5).toFixed(0)}" text-anchor="middle" class="tk-lab${bin<2?' dk':''}">${t}</text>`}).join('');
+    if(!L.by[s.k])return '';
+    return `<path d="${s.d}" data-k="${s.k}" class="tk-sec" tabindex="0" role="button"></path>`}).join('');
+  const labels=shapes.filter(s=>L.by[s.k]).map(s=>`<text x="${s.lx.toFixed(0)}" y="${(s.ly+5).toFixed(0)}" text-anchor="middle" class="tk-lab" data-lk="${s.k}"></text>`).join('');
   const roof=L.roof?`<rect x="${vb[0]+6}" y="${vb[1]+6}" width="${vb[2]-12}" height="${vb[3]-12}" rx="40" class="tk-roof"/><text x="${vb[0]+vb[2]-16}" y="${vb[1]+28}" text-anchor="end" class="tk-wl">${L.roof===2?'Dome':'Retractable roof'}</text>`:'';
   return `<svg viewBox="${vb.map(v=>v.toFixed(0)).join(' ')}" role="group" aria-label="Simplified seating map">
     ${roof}${water}
@@ -1277,6 +1271,15 @@ function tkSvg(L,mdl){
     <text x="0" y="${-D[2]/2-30}" text-anchor="middle" class="tk-dim">${D[2]} ft</text>
     <text x="${(+l3x)*.84+22}" y="${(+l3y)*.84}" text-anchor="middle" class="tk-dim">${D[0]}</text><text x="${(+l1x)*.84-22}" y="${(+l1y)*.84}" text-anchor="middle" class="tk-dim">${D[4]}</text>
     ${sec}${labels}</svg>`;
+}
+const tkBin=(L,x)=>{if(TKMODE==='price'){const t=x.p/L.avgP0;return t<.6?0:t<.9?1:t<1.4?2:t<2.5?3:4}const f=x.f/x.g.seats;return f<.5?0:f<.7?1:f<.85?2:f<.95?3:4};
+function tkPaint(L,m,svg){
+  const sx=new Map(m.s.map(x=>[x.g.k,x]));
+  svg.querySelectorAll('.tk-sec').forEach(el=>{const x=sx.get(el.dataset.k);el.style.fill=TKCOL[tkBin(L,x)];el.classList.toggle('on',x.g.k===TKSEL);
+    el.setAttribute('aria-label',`${x.g.name}, $${Math.round(x.p)}, about ${Math.round(100*x.f/x.g.seats)}% full`)});
+  // draw the chosen section last so its outline sits on top
+  const first=svg.querySelector('.tk-lab');svg.querySelectorAll('.tk-sec.on').forEach(el=>svg.insertBefore(el,first));
+  svg.querySelectorAll('.tk-lab').forEach(el=>{const x=sx.get(el.dataset.lk);el.textContent=TKMODE==='price'?'$'+Math.round(x.p):Math.round(100*x.f/x.g.seats)+'%';el.classList.toggle('dk',tkBin(L,x)<2)});
 }
 
 async function viewTickets(){
@@ -1307,55 +1310,81 @@ async function viewTickets(){
     <li>Food, parking and team-store money the club keeps is about ${$D(L.extra)} per fan, taken from the Economics tab. The “best price” for a section is the one that brings in the most ticket plus food and parking money.</li>
     <li>Your prices are saved on this computer, separately for each club and season.</li></ul></details>`;
 
+  const delta=(a,c,f=$M)=>{const d=a-c;return Math.abs(d)<.5?'':`<span class="${d>=0?'up':'dn'}">${sgn(d)}${f(Math.abs(d))}</span>`};
+  const N=v=>Math.round(v).toLocaleString();
+  let cur=null;
+  /* Controls are built once and then only their numbers change, so a slider being dragged
+     or a box being typed in is never swapped out from under the mouse or keyboard. */
+  $('#tmap').innerHTML=tkSvg(L)+'<div class="etip" id="ttip" hidden></div>';
+  const svg=$('#tmap svg'),tip=$('#ttip'),wrap=$('#tmap');
+  const select=k=>{TKSEL=k;buildEditor();draw()};
+  let tipK=null;
+  const tipText=()=>{const x=cur.s.find(z=>z.g.k===tipK);if(x)tip.innerHTML=`<b>${esc(x.g.name)}</b><br>$${Math.round(x.p)} a ticket<br>${N(x.f)} of ${N(x.g.seats)} seats filled`};
+  wrap.querySelectorAll('.tk-sec').forEach(el=>{const k=el.dataset.k;
+    el.onclick=()=>select(k);el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(k);el.focus()}};
+    el.onmousemove=e=>{const bx=wrap.getBoundingClientRect();tip.hidden=false;tipK=k;tipText();
+      tip.style.left=Math.min(e.clientX-bx.left+14,bx.width-170)+'px';tip.style.top=(e.clientY-bx.top+14)+'px'};
+    el.onmouseleave=()=>tip.hidden=true});
+  const setP=(k,v)=>{v=Math.round(+v);if(!(v>0))return;price[k]=Math.min(2000,v);save();draw()};
+  const buildEditor=()=>{
+    const g=L.by[TKSEL],lo=Math.max(1,Math.round(g.p0*.3)),hi=Math.max(Math.round(g.p0*3),Math.round(pr(TKSEL)));
+    $('#tedit').innerHTML=`<h3>${esc(g.name)}</h3><p class="note" style="margin:0 0 10px">${N(g.seats)} seats · starting estimate $${g.p0}</p>
+      <div class="ek"><label for="tp"><span>Ticket price</span><b id="tpv"></b></label>
+      <input type="range" id="tp" min="${lo}" max="${hi}" step="1" value="${Math.round(pr(TKSEL))}" aria-label="Ticket price for ${esc(g.name)}">
+      <div class="tkbtn"><button data-d="-5">−$5</button><button data-d="-1">−$1</button><label class="tknum">$<input type="number" id="tpn" min="1" max="2000" step="1" value="${Math.round(pr(TKSEL))}" aria-label="Price in dollars"></label><button data-d="1">+$1</button><button data-d="5">+$5</button></div></div>
+      <div class="tkst">
+        <div><span>Fans a game</span><b id="tsf"></b><small id="tsfp"></small></div>
+        <div><span>Ticket money a game</span><b id="tsr"></b><small id="tsrd"></small></div>
+        <div><span>For the season</span><b id="tss"></b><small id="tssd"></small></div></div>
+      <div class="ebest-row"><span id="tbt"></span><button id="tbest" class="go">Use this price</button></div>
+      <p class="note" id="tadv"></p>`;
+    $('#tp').oninput=e=>setP(TKSEL,e.target.value);
+    $('#tpn').oninput=e=>setP(TKSEL,e.target.value);
+    $('#tedit').querySelectorAll('[data-d]').forEach(bt=>bt.onclick=()=>setP(TKSEL,pr(TKSEL)+ +bt.dataset.d));
+    $('#tbest').onclick=()=>setP(TKSEL,tkBest(L,L.by[TKSEL])[0]);
+  };
+  const buildTable=()=>{
+    $('#ttab').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Section','Seats','Price $','Started at','Fans a game','% full','Season ticket money'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${L.grp.map(g=>`<tr data-row="${g.k}"><td><button class="pl" data-sel="${g.k}">${esc(g.name)}</button></td><td>${N(g.seats)}</td><td class="sal"><input type="number" min="1" max="2000" step="1" data-p="${g.k}" aria-label="Price for ${esc(g.name)}"></td><td>$${g.p0}</td><td data-c="f"></td><td data-c="pf"></td><td data-c="rev"></td></tr>`).join('')}
+      <tr class="tot"><td><b>Whole park</b></td><td>${N(L.cap)}</td><td id="ttavg"></td><td>${$D(m0.avgP)} avg</td><td id="ttf"></td><td id="ttpf"></td><td><b id="ttrev"></b></td></tr></tbody></table></div>`;
+    $('#ttab').querySelectorAll('[data-p]').forEach(i=>i.oninput=()=>setP(i.dataset.p,i.value));
+    $('#ttab').querySelectorAll('[data-sel]').forEach(bt=>bt.onclick=()=>{select(bt.dataset.sel);$('#tedit').scrollIntoView({behavior:'smooth',block:'nearest'})});
+  };
+  const setVal=(el,v)=>{if(el&&document.activeElement!==el&&+el.value!==v)el.value=v};
   const draw=()=>{
-    const m=tkModel(L,price);
-    const delta=(a,c,f=$M)=>{const d=a-c;return Math.abs(d)<.5?'':`<span class="${d>=0?'up':'dn'}">${sgn(d)}${f(Math.abs(d))}</span>`};
+    const m=cur=tkModel(L,price);
     const tile=(l,v,d,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${d||'&nbsp;'}</small>${sub?`<small class="note">${sub}</small>`:''}</div>`;
-    const G=L.games,N=v=>Math.round(v).toLocaleString();
+    const G=L.games;
     $('#tkpi').innerHTML=tile('Ticket money for the season',$M(m.rev*G),delta(m.rev*G,m0.rev*G),$M(m.rev)+' a game')
       +tile('Fans per game',N(m.fans),delta(m.fans,m0.fans,N),pct(m.fans,L.cap)+' full')
       +tile('Average ticket paid',$D(m.avgP),delta(m.avgP,m0.avgP,$D))
       +tile('Tickets + food & parking',$M((m.rev+m.extra)*G),delta((m.rev+m.extra)*G,(m0.rev+m0.extra)*G),'club’s share, whole season');
-    $('#tmap').innerHTML=tkSvg(L,m)+'<div class="etip" id="ttip" hidden></div>';
-    const bins=TKMODE==='price'?[0,.6,.9,1.4,2.5].map(t=>t*L.avgP0):null;
+    tkPaint(L,m,svg);if(!tip.hidden)tipText();
+    const bins=[0,.6,.9,1.4,2.5].map(t=>t*L.avgP0);
     $('#tleg').innerHTML=(TKMODE==='price'?bins.map((v,i)=>`<span><i style="background:${TKCOL[i]}"></i>${i===0?'under $'+Math.round(bins[1]):i===4?'$'+Math.round(v)+'+':'$'+Math.round(v)+'–'+Math.round(bins[i+1])}</span>`)
       :['under 50%','50–70%','70–85%','85–95%','95%+'].map((t,i)=>`<span><i style="background:${TKCOL[i]}"></i>${t}</span>`)).join('')+`<span><i class="tk-suite-k"></i>Suites</span>`;
-    const tip=$('#ttip'),wrap=$('#tmap');
-    wrap.querySelectorAll('.tk-sec').forEach(el=>{const k=el.dataset.k;
-      el.onclick=()=>{TKSEL=k;draw()};el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();TKSEL=k;draw();$('#tmap [data-k="'+k+'"]')?.focus()}};
-      el.onmousemove=e=>{const x=m.s.find(z=>z.g.k===k),bx=wrap.getBoundingClientRect();tip.hidden=false;
-        tip.innerHTML=`<b>${esc(x.g.name)}</b><br>$${Math.round(x.p)} a ticket<br>${N(x.f)} of ${N(x.g.seats)} seats filled`;
-        tip.style.left=Math.min(e.clientX-bx.left+14,bx.width-170)+'px';tip.style.top=(e.clientY-bx.top+14)+'px'};
-      el.onmouseleave=()=>tip.hidden=true});
-    // editor for the chosen section
-    const x=m.s.find(z=>z.g.k===TKSEL),g=x.g,best=tkBest(L,g),p=x.p;
-    const lo=Math.max(1,Math.round(g.p0*.3)),hi=Math.round(g.p0*3);
-    $('#tedit').innerHTML=`<h3>${esc(g.name)}</h3><p class="note" style="margin:0 0 10px">${N(g.seats)} seats · starting estimate $${g.p0}</p>
-      <div class="ek"><label for="tp"><span>Ticket price</span><b>$${Math.round(p)}${p!==g.p0?` <span class="was">was $${g.p0}</span>`:''}</b></label>
-      <input type="range" id="tp" min="${lo}" max="${Math.max(hi,Math.round(p))}" step="1" value="${Math.round(p)}" aria-label="Ticket price for ${esc(g.name)}">
-      <div class="tkbtn"><button data-d="-5">−$5</button><button data-d="-1">−$1</button><label class="tknum">$<input type="number" id="tpn" min="1" max="2000" value="${Math.round(p)}" aria-label="Price in dollars"></label><button data-d="1">+$1</button><button data-d="5">+$5</button></div></div>
-      <div class="tkst">
-        <div><span>Fans a game</span><b>${N(x.f)}</b><small>${Math.round(100*x.f/g.seats)}% full</small></div>
-        <div><span>Ticket money a game</span><b>${$M(x.rev)}</b><small>${delta(x.rev,tkFans(g,g.p0,L.k)*g.p0)}</small></div>
-        <div><span>For the season</span><b>${$M(x.rev*L.games)}</b><small>${delta(x.rev*L.games,tkFans(g,g.p0,L.k)*g.p0*L.games)}</small></div></div>
-      <div class="ebest-row"><span>Best price for this section: <b>$${Math.round(best[0])}</b>, about ${N(best[2])} fans a game (counting food and parking money too).</span>${Math.round(best[0])!==Math.round(p)?'<button id="tbest" class="go">Use this price</button>':''}</div>
-      <p class="note">${x.f>=g.seats-.5?'This section sells out at this price. You could probably charge more.':x.f/g.seats<.5?'Less than half full. A lower price may bring in more money overall.':'Some seats go unsold at this price.'}</p>`;
-    const setP=v=>{price[TKSEL]=Math.max(1,Math.round(v));save();draw()};
-    $('#tp').oninput=e=>setP(+e.target.value);
-    $('#tpn').onchange=e=>{const v=+e.target.value;if(v>0)setP(v)};
-    $('#tedit').querySelectorAll('[data-d]').forEach(bt=>bt.onclick=()=>setP(p+ +bt.dataset.d));
-    if($('#tbest'))$('#tbest').onclick=()=>setP(best[0]);
-    // table
-    $('#ttab').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Section','Seats','Price $','Started at','Fans a game','% full','Season ticket money'].map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${m.s.map(z=>`<tr${z.g.k===TKSEL?' class="me"':''}><td><button class="pl" data-sel="${z.g.k}">${esc(z.g.name)}</button></td><td>${N(z.g.seats)}</td><td class="sal"><input type="number" min="1" max="2000" value="${Math.round(z.p)}" data-p="${z.g.k}" aria-label="Price for ${esc(z.g.name)}"></td><td>$${z.g.p0}</td><td>${N(z.f)}</td><td>${Math.round(100*z.f/z.g.seats)}%</td><td>${$M(z.rev*L.games)}</td></tr>`).join('')}
-      <tr class="tot"><td><b>Whole park</b></td><td>${N(L.cap)}</td><td>${$D(m.avgP)} avg</td><td>${$D(m0.avgP)} avg</td><td>${N(m.fans)}</td><td>${pct(m.fans,L.cap)}</td><td><b>${$M(m.rev*L.games)}</b></td></tr></tbody></table></div>`;
-    $('#ttab').querySelectorAll('[data-p]').forEach(i=>i.onchange=()=>{const v=+i.value;if(v>0){price[i.dataset.p]=Math.round(v);save();draw()}});
-    $('#ttab').querySelectorAll('[data-sel]').forEach(bt=>bt.onclick=()=>{TKSEL=bt.dataset.sel;draw();$('#tedit').scrollIntoView({behavior:'smooth',block:'nearest'})});
+    // editor numbers
+    const x=m.s.find(z=>z.g.k===TKSEL),g=x.g,best=tkBest(L,g),p=Math.round(x.p),r0=tkFans(g,g.p0,L.k)*g.p0;
+    $('#tpv').innerHTML=`$${p}${p!==g.p0?` <span class="was">was $${g.p0}</span>`:''}`;
+    const sl=$('#tp');if(p>+sl.max)sl.max=p;if(p<+sl.min)sl.min=p;setVal(sl,p);setVal($('#tpn'),p);
+    $('#tsf').textContent=N(x.f);$('#tsfp').textContent=Math.round(100*x.f/g.seats)+'% full';
+    $('#tsr').textContent=$M(x.rev);$('#tsrd').innerHTML=delta(x.rev,r0);
+    $('#tss').textContent=$M(x.rev*G);$('#tssd').innerHTML=delta(x.rev*G,r0*G);
+    const bp=Math.round(best[0]);
+    $('#tbt').innerHTML=bp===p?`You’re at the best price for this section, about ${N(best[2])} fans a game (counting food and parking money too).`:`Best price for this section: <b>$${bp}</b>, about ${N(best[2])} fans a game (counting food and parking money too).`;
+    $('#tbest').hidden=bp===p;
+    $('#tadv').textContent=x.f>=g.seats-.5?'This section sells out at this price. You could probably charge more.':x.f/g.seats<.5?'Less than half full. A lower price may bring in more money overall.':'Some seats go unsold at this price.';
+    // table numbers
+    for(const z of m.s){const row=$('#ttab [data-row="'+z.g.k+'"]');row.classList.toggle('me',z.g.k===TKSEL);
+      setVal(row.querySelector('[data-p]'),Math.round(z.p));row.querySelector('[data-c="f"]').textContent=N(z.f);
+      row.querySelector('[data-c="pf"]').textContent=Math.round(100*z.f/z.g.seats)+'%';row.querySelector('[data-c="rev"]').textContent=$M(z.rev*G)}
+    $('#ttavg').textContent=$D(m.avgP)+' avg';$('#ttf').textContent=N(m.fans);$('#ttpf').textContent=pct(m.fans,L.cap);$('#ttrev').textContent=$M(m.rev*G);
     $('#tsend').dataset.avg=m.avgP;
   };
+  buildEditor();buildTable();
   $('#tmode').onclick=e=>{const t=e.target.closest('[data-m]');if(!t)return;TKMODE=t.dataset.m;$('#tmode').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===t));draw()};
   const scale=f=>{for(const g of L.grp)price[g.k]=Math.max(1,Math.round(pr(g.k)*f));save();draw()};
   $('#tdn').onclick=()=>scale(.95);$('#tup').onclick=()=>scale(1.05);
-  $('#treset').onclick=()=>{for(const k in price)delete price[k];save();$('#tsent').textContent='';draw()};
+  $('#treset').onclick=()=>{for(const k in price)delete price[k];save();$('#tsent').textContent='';buildEditor();draw()};
   $('#tsend').onclick=()=>{const v=Math.round(+$('#tsend').dataset.avg);const o=ECOST[key]||{};
     o.tix=clamp(v,Math.max(5,Math.round(eb.tix*.4)),Math.round(eb.tix*2.5));ECOST[key]=o;store.set('econ',JSON.stringify(ECOST));
     $('#tsent').innerHTML=`Done. The Economics tab now uses an average ticket of $${o.tix}. <a href="#econ">Open Economics</a>`};
