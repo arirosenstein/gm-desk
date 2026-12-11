@@ -11,6 +11,7 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Farm system**: minor league affiliates and prospects
 - **Advanced stats**: sortable tables with percentile shading (WAR, wRC+, FIP, expected stats)
 - **Trade finder**: spots each team's needs, builds offers from its farm system, and shows each offer's payroll impact (with a preview on the Payroll tab)
+- **Free agency**: the best players on the market this offseason (MLB's real free agent list, with who has signed and where) and the three offseasons after that (from the real contracts in `contracts.js`, MLB's signing notes, or service-time estimates). Ranked by projected WAR, with estimated price and years, a tag when a player fills one of your club's weakest spots, and an "Add to my payroll" preview
 - **Scouting**: search any player, see estimated 20-80 grades, and keep personal notes
 - **Transactions**: the latest league moves
 - **Economics**: ticket, beer, hot dog, parking and jersey prices with what-if sliders, the most profitable ticket price, a revenue and cost breakdown (revenue sharing and luxury tax included), and a league comparison
