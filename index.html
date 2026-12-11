@@ -675,7 +675,7 @@ async function viewEcon(){
       <circle cx="${X(best[0])}" cy="${Y(best[1])}" r="5" class="ebest"/>
       <circle cx="${X(x.tix)}" cy="${Y(cur.profit)}" r="6" class="ecur"/>
       <line id="ehx" y1="${T}" y2="${H-B}" class="ehx" style="display:none"/><rect x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" id="ehit"/></svg><div class="etip" id="etip" hidden></div></div>
-      <div class="ebest-row"><span>Most profitable average ticket: <b>${$D(best[0])}</b> (${best[1]>=cur.profit?'+'+$M(best[1]-cur.profit)+' vs. your setting':'your setting'}), about ${Math.round(best[2]).toLocaleString()} fans a game.</span> <button id="euse" class="go">Use this price</button></div>
+      <div class="ebest-row"><span>Most profitable average ticket: <b>${$D(best[0])}</b> (${best[1]-cur.profit>5e5?'+'+$M(best[1]-cur.profit)+' vs. your setting':'about the same as your setting'}), about ${Math.round(best[2]).toLocaleString()} fans a game.</span> <button id="euse" class="go">Use this price</button></div>
       <p class="note">Filled dot = your setting. Hollow dot = most profitable price. Real clubs often price below the peak to keep the park full and build future fans.</p>`;
     $('#euse').onclick=()=>{x.tix=Math.round(best[0]);$('#e_tix').value=x.tix;save();draw()};
     const svg=$('#echart svg'),tip=$('#etip'),hx=$('#ehx');
