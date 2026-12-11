@@ -88,6 +88,7 @@ table.d tbody tr:hover{background:var(--hover)}
 .lead{color:var(--accent);font-weight:700}
 .pl{background:none;border:0;padding:0;min-height:0;color:inherit;font:inherit;font-weight:600;text-align:left;cursor:pointer;text-decoration:underline dotted var(--mute)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--bad-bg);color:var(--hot);margin-left:6px}
+.tag.pub{background:var(--accent-bg);color:inherit}.tag.est{background:var(--warn-bg);color:inherit;border:1px solid var(--warn-line)}
 .scroll{overflow-x:auto}
 .levels{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 table.d td.wrapc{white-space:normal;min-width:220px}
@@ -280,6 +281,7 @@ table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:v
       <a href="#fin">Finances<span>Income, debt, team value</span></a>
       <a href="#econ">Economics<span>Pricing and revenue model</span></a>
       <a href="#tickets">Tickets<span>Seat map and ticket pricing</span></a>
+      <a href="#media">TV &amp; media<span>Local TV, streaming, national deals</span></a>
     </div></div>
   </nav>
 </header>
@@ -1970,7 +1972,7 @@ function econBase(id,D){
   const e=ECO[id]||[35,7,6,25,150,40,50],d=D[id]||{};
   const games=d.games||81,avg=d.avg||Math.round((d.cap||40000)*.7),cap=Math.max(d.cap||40000,avg);
   const wins=d.played>=100?d.wins:81;
-  return{tix:e[0],beer:e[1],dog:e[2],park:e[3],food:16,merch:6,jersey:175,pay:ctTeamPay(id)??e[4],tv:e[5],spon:e[6],wins,post:0,sens:'normal',taxrep:1,cost:OTHERCOST/1e6,
+  return{tix:e[0],beer:e[1],dog:e[2],park:e[3],food:16,merch:6,jersey:175,pay:ctTeamPay(id)??e[4],tv:MEDIA[id]?.[2]??e[5],spon:e[6],wins,post:0,sens:'normal',taxrep:1,cost:OTHERCOST/1e6,
     _cap:cap,_games:games,_avg:avg,_wins:wins};
 }
 /* the model: returns everything the page shows for one set of inputs */
@@ -2038,7 +2040,7 @@ async function viewEcon(){
   const slider=([k,l,mn,mx,st,money,h])=>`<div class="ek"><label for="e_${k}"><span>${esc(l)}</span><b id="ev_${k}"></b></label>
     <input type="range" id="e_${k}" min="${mn}" max="${mx}" step="${st}" value="${x[k]}"><div class="note" id="en_${k}">${esc(h)}</div></div>`;
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} economics</h2><p class="note" style="margin:4px 0 0">${esc(D[teamId]?.venue||'')} · ${b._cap.toLocaleString()} seats · ${b._games} home dates in ${season}. Drag a slider to see what happens.</p></div><button id="ereset">Reset to estimates</button></div>
-  <p class="estnote"><b>These are estimates.</b> Attendance, seats and wins are real MLB data for ${season}.${ctUsable()?` Payroll starts at the club’s real luxury-tax payroll from signed contracts (Spotrac, as of ${ctAsOf()}).`:''} Prices, ${ctUsable()?'':'payroll, '}TV money and how fans react are modeled from public surveys and reports, not team books.</p>
+  <p class="estnote"><b>These are estimates.</b> Attendance, seats and wins are real MLB data for ${season}.${ctUsable()?` Payroll starts at the club’s real luxury-tax payroll from signed contracts (Spotrac, as of ${ctAsOf()}).`:''} Prices, ${ctUsable()?'':'payroll, '}and how fans react are modeled from public surveys and reports, not team books. Local TV money comes from the <a href="#media">TV &amp; media</a> tab.</p>
   <div class="kpis" id="ekpi"></div>
   <div class="ecol">
     <section class="card ep"><h3>Ballpark prices</h3><div class="eks">${SL.map(slider).join('')}</div></section>
@@ -2125,6 +2127,169 @@ async function viewEcon(){
   draw();
 }
 
+/* ---------- media: local TV, national TV and streaming money (published figures where reported, estimates otherwise; TV schedule is live from MLB) ---------- */
+/* sources for the per-club local TV figures */
+const MSRC=[
+  ['Kagan (S&P Global) via State of the Screens, Mar 2026','https://stateofthescreens.com/p/baseball-s-margin-call-has-arrived'],
+  ['Kagan via State of the Screens, Mar 2025','https://stateofthescreens.com/p/local-tv-money-winning-in-baseball'],
+  ['Awful Announcing / Milwaukee Journal Sentinel, Mar 2026','https://awfulannouncing.com/local-networks/brewers-owner-local-broadcast-upheaval-20m-loss.html'],
+  ['Wikipedia: MLB on regional sports networks (2026 list)','https://en.wikipedia.org/wiki/Major_League_Baseball_on_regional_sports_networks'],
+  ['FanGraphs local TV estimates (2020)','https://blogs.fangraphs.com/lets-update-the-estimated-local-tv-revenue-for-mlb-teams/'],
+  ['Cross Screen Media, Mar 2023','https://crossscreen.media/state-of-the-screens/local-tv-and-the-changing-economics-of-baseball/'],
+  ['Bleed Cubbie Blue: every club’s local TV for 2026','https://www.bleedcubbieblue.com/chicago-cubs-mlb-broadcasts-telecasts/209322/mlb-teams-local-tv-2026-update'],
+];
+/* per club: [local TV channel, who runs it (mlb = MLB Local Media, own = club owns all or part, rsn = an outside network pays the club),
+   local TV & streaming money $M a year, 'r' = a published figure / 'e' = GM Desk estimate, plain-English note, source indexes] */
+const MEDIA={
+  119:['SportsNet LA','rsn',334,'r','Charter (Spectrum) pays the Dodgers about $8.35 billion over 25 years, through 2038. The biggest local deal in baseball.',[0,1]],
+  147:['YES Network','own',217,'r','The Yankees own part of YES, so they also share in its profits on top of the rights fee.',[0,1]],
+  108:['Angels Broadcast Television','own',110,'e','Kagan put the old FanDuel Sports West deal at $172M a year. For 2026 the Angels took over the channel themselves, so they keep what it earns instead of a fixed fee.',[1,3,6]],
+  112:['Marquee Sports Network','own',132,'r','Marquee is owned by the Cubs with Sinclair. The figure is the yearly rights value Kagan reports.',[0,1]],
+  121:['SNY','own',128,'r','The Mets’ owners hold most of SNY. Some games are also free on WPIX in New York.',[0,1]],
+  111:['NESN','own',100,'r','NESN is owned by Fenway Sports Group (the Red Sox’ owner) with Delaware North.',[0]],
+  143:['NBC Sports Philadelphia','rsn',100,'e','Comcast pays the Phillies under a long-term deal; a few games are free on NBC10. No official figure has been published.',[4,3]],
+  110:['MASN','own',60,'e','The Orioles control MASN. The Nationals left it after 2024, which shrank the channel.',[3,4]],
+  144:['BravesVision','own',75,'e','For 2026 the Braves started their own channel after FanDuel Sports Network gave up its baseball deals. Some games are free on Gray TV stations.',[3,6]],
+  117:['Space City Home Network','own',70,'e','Owned by the Astros and the Rockets.',[3,4]],
+  137:['NBC Sports Bay Area','rsn',70,'e','Comcast runs it and the Giants own a minority share.',[3,4]],
+  145:['Chicago Sports Network','own',60,'e','CHSN is co-owned with the Bulls and Blackhawks and launched in 2024.',[3,6]],
+  140:['Rangers Sports Network','own',60,'e','The Rangers run their own channel (on cable and the Victory+ app) after leaving the old FanDuel deal, which had been worth far more on paper.',[3,6]],
+  141:['Sportsnet','own',65,'e','Rogers owns both the Blue Jays and Sportsnet, so no rights fee is published. TVA Sports carries French-language games.',[3,4]],
+  134:['SportsNet Pittsburgh','own',55,'e','Fenway Sports Group bought the channel in 2024. Warner Bros. Discovery had paid about $61M a year before that.',[5,3]],
+  133:['NBC Sports California','rsn',50,'e','Comcast pays the Athletics while they play in Sacramento.',[3,4]],
+  116:['Detroit SportsNet','own',50,'e','The Ilitch family’s channel, shared with the Red Wings, launched for 2026.',[3,6]],
+  136:['Mariners.TV (MLB)','mlb',45,'e','The Mariners closed ROOT Sports Northwest and moved their games to MLB’s own local broadcasts for 2026.',[3,6]],
+  138:['Cardinals.TV (MLB)','mlb',40,'r','Reported drop: about $80M in 2024, $60M in 2025 and $40M in 2026, after FanDuel Sports Network’s money troubles.',[0]],
+  135:['Padres.TV (MLB)','mlb',35,'e','MLB has produced Padres games since 2024, when the old FanDuel deal (about $60M a year) ended.',[3,4]],
+  139:['Rays.TV (MLB)','mlb',35,'e','New to MLB’s local broadcasts in 2026. Some games are free on WMOR.',[3,6]],
+  120:['Nationals.TV (MLB)','mlb',30,'e','The Nationals left MASN after 2024. MLB now produces their games.',[3,6]],
+  114:['Guardians.TV (MLB)','mlb',30,'e','With MLB since 2025. Some games are free on WKYC.',[3,6]],
+  109:['D-backs.TV (MLB)','mlb',30,'e','With MLB since 2023.',[3,4]],
+  142:['Twins.TV (MLB)','mlb',28,'e','With MLB since 2025. Some games are free on FOX 9.',[3,6]],
+  113:['Reds.TV (MLB)','mlb',28,'e','New to MLB’s local broadcasts in 2026. About 10 games are free on WXIX FOX19.',[3,6]],
+  118:['Royals.TV (MLB)','mlb',25,'e','New to MLB’s local broadcasts in 2026. Some games are free on KCTV5.',[3,6]],
+  115:['Rockies.TV (MLB)','mlb',25,'e','With MLB since 2024.',[3,4]],
+  158:['Brewers.TV (MLB)','mlb',18,'e','The owner said leaving FanDuel Sports Network for MLB’s broadcasts costs the club about $20M a year.',[2,4]],
+  146:['Marlins.TV (MLB)','mlb',15,'e','New to MLB’s local broadcasts in 2026. Long one of the smallest local deals in baseball.',[3,4]],
+};
+const MKIND={mlb:['MLB runs it','MLB Local Media makes and sells the broadcasts and pays the club what is left. Fans can stream in their home area through MLB.TV (and the ESPN app from 2027).'],
+  own:['Club owns the channel','The club (or its owners) owns all or part of the channel, so it keeps the profits on top of any rights fee, but also carries the risk when cable subscribers leave.'],
+  rsn:['Outside network pays','A media company owns the channel and pays the club a yearly rights fee, usually rising each year over a long contract.']};
+/* national deals, $M a year (published reports) */
+const NATDEALS=[
+  ['Fox (Fox, FS1, Fox One)',729,'2022–2028','Saturday games, All-Star Game, an LCS and the World Series','AP via Scripps News, Nov 2025','https://www.scrippsnews.com/sports/mlbs-new-media-deals-with-espn-nbc-and-netflix-total-800m-annually'],
+  ['ESPN (ESPN, ABC, ESPN app)',550,'2026–2028','Midweek games, selling MLB.TV, and in-market streaming for MLB-run clubs','AP via Scripps News, Nov 2025','https://www.scrippsnews.com/sports/mlbs-new-media-deals-with-espn-nbc-and-netflix-total-800m-annually'],
+  ['TBS / TNT Sports (HBO Max)',470,'2022–2028','Tuesday games, Division Series and an LCS','AP via Scripps News, Nov 2025','https://www.scrippsnews.com/sports/mlbs-new-media-deals-with-espn-nbc-and-netflix-total-800m-annually'],
+  ['NBC and Peacock',200,'2026–2028','Sunday Night Baseball, Sunday Leadoff on Peacock and the Wild Card Series','AP via Scripps News, Nov 2025','https://www.scrippsnews.com/sports/mlbs-new-media-deals-with-espn-nbc-and-netflix-total-800m-annually'],
+  ['Apple TV',85,'2022–2028','Friday Night Baseball doubleheaders','Forbes via Awful Announcing, Mar 2022','https://awfulannouncing.com/streaming/new-report-details-financial-terms-of-mlbs-streaming-deals-with-apple-and-nbc.html'],
+  ['Netflix',50,'2026–2028','Opening Night, the Home Run Derby and one special game (2026: Field of Dreams)','AP via Scripps News, Nov 2025','https://www.scrippsnews.com/sports/mlbs-new-media-deals-with-espn-nbc-and-netflix-total-800m-annually'],
+];
+const NATTOT=NATDEALS.reduce((a,d)=>a+d[1],0);
+/* published viewership (Nielsen, via the outlets named) */
+const VIEWS_PUB=[
+  ['2026 World Series (Brewers vs. Rays, Fox)','11.7M a game','down 26% from 2025','TV Technology, Dec 2026','https://www.tvtechnology.com/business/2026-mlb-world-series-ratings-down-26-percent'],
+  ['2025 World Series (Dodgers vs. Blue Jays, Fox)','15.7M a game','Game 7: about 27.3M','TV Technology / Front Office Sports','https://frontofficesports.com/mlb-caps-big-year-with-27-3m-viewers-for-world-series-game-7/'],
+  ['2026 first half: NBC (Sunday Night Baseball)','2.44M a game','up 46% on ESPN’s 2025 Sunday games','Sports Media Watch, Jul 2026','https://www.sportsmediawatch.com/2026/07/mlb-viewership-first-half-season-nbc-fox-espn-tbs/'],
+  ['2026 first half: Fox','2.27M a game','up 10%','Sports Media Watch, Jul 2026','https://www.sportsmediawatch.com/2026/07/mlb-viewership-first-half-season-nbc-fox-espn-tbs/'],
+  ['2026 first half: ESPN / ABC','1.12M a game','new midweek package','Sports Media Watch, Jul 2026','https://www.sportsmediawatch.com/2026/07/mlb-viewership-first-half-season-nbc-fox-espn-tbs/'],
+  ['2026 first half: TBS / TNT / HBO Max','466K a game','up 21%','Sports Media Watch, Jul 2026','https://www.sportsmediawatch.com/2026/07/mlb-viewership-first-half-season-nbc-fox-espn-tbs/'],
+  ['2026 Opening Night (Yankees vs. Giants, Netflix)','3.0M','Netflix’s first regular-season game','Sports Media Watch, Jul 2026','https://www.sportsmediawatch.com/2026/07/mlb-viewership-first-half-season-nbc-fox-espn-tbs/'],
+  ['2025 local TV, all 30 clubs combined','up 3%','FanDuel Sports Network clubs up 17%','Sports Business Journal via Awful Announcing','https://awfulannouncing.com/mlb/healthy-viewership-gains-2025-regular-season.html'],
+];
+const MEDST=()=>ECOST[teamId+'-'+season]||{};
+/* live from MLB: every regular-season game's TV listings, tallied per club */
+const NATNET=[['Fox',/fox|fs1/i],['ESPN',/espn|abc/i],['TBS',/tbs|tnt|hbo/i],['NBC',/nbc|peacock/i],['Apple',/apple/i],['Netflix',/netflix/i],['MLB Network',/mlbn|mlb network/i]];
+const MEDCACHE={};
+async function mediaTV(){
+  if(MEDCACHE[season])return MEDCACHE[season];
+  const d=await get(`/schedule?sportId=1&season=${season}&gameType=R&hydrate=broadcasts(all)&fields=dates,games,gamePk,teams,away,home,team,id,broadcasts,name,type,isNational,homeAway`);
+  const T={};const t=id=>T[id]??={nat:{},natGames:0,games:0,loc:{}};
+  for(const dt of d.dates||[])for(const g of dt.games||[]){
+    const ids=['away','home'].map(s=>g.teams?.[s]?.team?.id);ids.forEach(id=>id&&t(id).games++);
+    const nets=new Set();
+    for(const b of g.broadcasts||[]){if(b.type!=='TV')continue;
+      if(b.isNational){const n=NATNET.find(([,re])=>re.test(b.name||''));if(n)nets.add(n[0])}
+      else{const id=g.teams?.[b.homeAway]?.team?.id;if(id){const L=t(id).loc,k=(b.name||'').replace(/\s+presented by.*$/i,'').trim();L[k]=(L[k]||0)+1}}}
+    for(const id of ids){if(!id)continue;const r=t(id);for(const n of nets)r.nat[n]=(r.nat[n]||0)+1;if([...nets].some(n=>n!=='MLB Network'))r.natGames++}
+  }
+  return MEDCACHE[season]=T;
+}
+async function viewMedia(){
+  const tm=teams[teamId];loading('Loading '+(tm?.name||'')+' TV and media…');await ctLoad();
+  const [D,TV]=await Promise.all([econData(),mediaTV().catch(()=>null)]);
+  const bases={};for(const id of Object.keys(teams))bases[id]=econBase(+id,D);
+  const b=bases[teamId],m=MEDIA[teamId];if(!b||!m){main.innerHTML='<div class="empty">No data for this club.</div>';return}
+  const per=NATTOT/30;
+  const draw=()=>{
+    const x={...b,...MEDST()},r=econFull(teamId,x,D,bases),r0=econFull(teamId,{...x,tv:0},D,bases);
+    const keep=r.profit-r0.profit,fb=FORBES[teamId],my=TV?.[teamId];
+    const tv=x.tv,changed=tv!==b.tv,media=tv+per;
+    const rk=Object.keys(MEDIA).map(id=>+id===teamId?tv:MEDIA[id][2]).sort((a,c)=>c-a).indexOf(tv)+1;
+    const natRank=TV?Object.keys(teams).map(id=>TV[id]?.natGames||0).sort((a,c)=>c-a).indexOf(my?.natGames||0)+1:null;
+    const tile=(l,v,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b>${sub?`<small class="note">${sub}</small>`:''}</div>`;
+    $('#mkpi').innerHTML=tile('Local TV & streaming',$M(tv*1e6),`${changed?'your figure · ':''}${m[3]==='r'&&!changed?'published':'estimate'} · ${rk}${['th','st','nd','rd'][rk%10>3||[11,12,13].includes(rk%100)?0:rk%10]} of 30`)
+      +tile('National TV share',$M(per*1e6),'every club gets the same')
+      +tile('Media money in all',$M(media*1e6),fb?`about ${Math.round(100*media/fb[1])}% of Forbes’ revenue figure`:'')
+      +tile('Kept after revenue sharing',$M(keep),'of the local TV money')
+      +(TV?tile('National TV games',my?.natGames??0,`${season} regular season · ${natRank}${['th','st','nd','rd'][natRank%10>3||[11,12,13].includes(natRank%100)?0:natRank%10]} of 30`):'');
+    $('#mtvv').innerHTML=`$${tv}M${changed?` <span class="was">was $${b.tv}M</span>`:''}`;
+    $('#mkeep').innerHTML=`Local TV counts as local revenue, so about 48% of what is left after expenses goes into MLB’s revenue-sharing pool. Of the ${$M(tv*1e6)}, the ${esc(tm?.teamName||tm?.name||'')} keep about <b>${$M(keep)}</b>. ${changed?'Your figure is now used on the Economics and Finances tabs.':'The Economics and Finances tabs use this figure.'}`;
+  };
+  // national TV split by partner, for this club (live)
+  const my=TV?.[teamId];
+  const natRows=my?NATNET.map(([n])=>[n,my.nat[n]||0]).filter(r=>r[1]):[];
+  const locRows=my?Object.entries(my.loc).sort((a,c)=>c[1]-a[1]).slice(0,5):[];
+  const mxN=Math.max(1,...natRows.map(r=>r[1])),mxL=Math.max(1,...locRows.map(r=>r[1]));
+  const cbars=(rows,mx)=>rows.map(([l,v])=>`<div class="eb"><span>${esc(l)}</span><span class="bar"><i style="width:${v/mx*100}%"></i></span><b>${v}</b></div>`).join('');
+  const badge=k=>k==='r'?'<span class="tag pub" title="A figure published by the source named">published</span>':'<span class="tag est" title="GM Desk estimate from older deals and news reports">estimate</span>';
+  const kind=MKIND[m[1]];
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} TV &amp; media</h2><p class="note" style="margin:4px 0 0">Local TV, national TV and streaming money, and how often the club is on national TV in ${season}</p></div><button id="mreset">Reset to estimates</button></div>
+  <p class="estnote"><b>Some of these are estimates.</b> Clubs don’t publish their TV money. Figures marked <b>published</b> come from reports named under each one (mostly Kagan, a media research firm). The rest are GM Desk estimates from older deals and news about each club’s 2026 move, and you can change them. National deal values are as reported by AP and Forbes. The TV schedule (which channel showed each game) is live from MLB.</p>
+  <div class="kpis" id="mkpi"></div>
+  <div class="ecol">
+    <section class="card ep"><h3>Local TV deal</h3>
+      <p style="margin-top:0"><b>${esc(m[0])}</b> · ${esc(kind[0])} ${badge(m[3])}</p>
+      <p class="note">${esc(m[4])}</p><p class="note">${esc(kind[1])}</p>
+      <div class="ek"><label for="m_tv"><span>Local TV money a year ($M)</span><b id="mtvv"></b></label><input type="range" id="m_tv" min="0" max="400" step="1" value="${MEDST().tv??b.tv}"><div class="note">Drag to try a bigger or smaller deal. This is the same “Local TV” line as the Economics tab.</div></div>
+      <p class="note" id="mkeep"></p>
+      <p class="note">Sources: ${m[5].map(i=>`<a href="${MSRC[i][1]}" target="_blank" rel="noopener">${esc(MSRC[i][0])}</a>`).join(' · ')}</p></section>
+    <section class="card ep"><h3>On TV in ${season}</h3>${TV?`
+      <p class="note" style="margin-top:0">Games shown by each national partner (from MLB’s schedule). The more national games, the more fans see the club outside its home area.</p>
+      ${natRows.length?cbars(natRows,mxN):'<p class="note">No national TV games listed for this season.</p>'}
+      <h3>Local channels</h3><p class="note" style="margin-top:0">Games each local channel carried, from the club’s side. Free over-the-air stations show up here too.</p>${cbars(locRows,mxL)}`
+      :'<p class="note">MLB’s TV schedule didn’t load. Try again in a minute.</p>'}</section>
+  </div>
+  <section class="card ep"><h3>National TV and streaming deals</h3>
+    <p class="note" style="margin-top:0">MLB sells these for all 30 clubs together and splits the money evenly: about <b>${$M(per*1e6)}</b> per club per year from these deals. The Economics tab’s “National TV & MLB central” line ($${NATIONAL/1e6}M) is bigger because it also counts MLB.TV, licensing and other money MLB shares.</p>
+    <div class="scroll"><table class="d"><thead><tr><th scope="col">Partner</th><th scope="col">$M a year</th><th scope="col">Per club $M</th><th scope="col">Years</th><th scope="col" class="l">What it shows</th><th scope="col" class="l">Source</th></tr></thead><tbody>
+    ${NATDEALS.map(d=>`<tr><td>${esc(d[0])}</td><td>${d[1]}</td><td>${(d[1]/30).toFixed(1)}</td><td>${d[2]}</td><td class="l wrapc">${esc(d[3])}</td><td class="l"><a href="${d[5]}" target="_blank" rel="noopener">${esc(d[4])}</a></td></tr>`).join('')}
+    <tr class="me"><td>Total</td><td>${NATTOT.toLocaleString()}</td><td>${per.toFixed(1)}</td><td></td><td class="l wrapc">Fox and TBS deals end after 2028, the same year the new ESPN, NBC and Netflix deals end, so MLB can sell everything together for 2029.</td><td></td></tr></tbody></table></div></section>
+  <section class="card ep"><h3>How many people watch</h3>
+    <p class="note" style="margin-top:0">Nielsen viewers as reported. Club-by-club local ratings aren’t published for free, so the national TV game count above is the best public stand-in for how much each club is seen.</p>
+    <div class="scroll"><table class="d"><thead><tr><th scope="col">What</th><th scope="col">Viewers</th><th scope="col" class="l">Change / note</th><th scope="col" class="l">Source</th></tr></thead><tbody>
+    ${VIEWS_PUB.map(v=>`<tr><td>${esc(v[0])}</td><td>${esc(v[1])}</td><td class="l">${esc(v[2])}</td><td class="l"><a href="${v[4]}" target="_blank" rel="noopener">${esc(v[3])}</a></td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card ep"><h3>All 30 clubs</h3><p class="note" style="margin-top:0">Click a column to sort. Your changes only affect ${esc(tm?.abbreviation||'')}.</p><div id="mlg"></div></section>
+  <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
+    <li><b>Local TV</b> is the money a club gets each year for its games on local TV and in-market streaming (radio is small and counted in the same line). Where Kagan or a club has given a figure it is marked “published”. Otherwise it is an estimate: the last reported deal, adjusted for what happened since. MLB has said clubs that lost their old cable deals get, on average, about half of what those deals paid.</li>
+    <li><b>Three kinds of local deal.</b> An outside network paying a fixed fee (SportsNet LA, NBC Sports), a channel the club owns (YES, NESN, Marquee, BravesVision), or MLB running the broadcasts itself (13 clubs in 2026). Owning the channel can pay more, but the club takes the hit when people cancel cable.</li>
+    <li><b>Revenue sharing.</b> Local TV is local revenue, so it goes into the same 48% pool as tickets and food on the Economics tab. “Kept after revenue sharing” is how much the club’s profit changes with the local TV money versus without it.</li>
+    <li><b>National money</b> is the reported yearly value of each deal, split evenly over 30 clubs. Fox and TBS figures are averages over their contracts.</li>
+    <li><b>National TV games</b> count each ${season} regular-season game where a national partner is listed on MLB’s schedule (MLB Network shown separately and not in the count).</li>
+    <li>League-wide, Ampere Analysis puts 2026 local rights at about $1.6 billion and national deals at about $2.1 billion (<a href="https://insidersport.com/2026/10/19/mlb-regional-broadcast-rights-1-6bn/" target="_blank" rel="noopener">Insider Sport, Oct 2026</a>). Kagan’s club figures add up to more, because they count the full value of deals with network owners. GM Desk’s 30 figures add up to $${Object.values(MEDIA).reduce((a,v)=>a+v[2],0).toLocaleString()}M.</li></ul></details>`;
+  const lg=Object.keys(MEDIA).filter(id=>teams[id]).map(id=>{const v=MEDIA[id],t=+id===teamId?(MEDST().tv??v[2]):v[2],f=FORBES[id];return{id:+id,n:teams[id].name,net:v[0],kind:MKIND[v[1]][0],tv:t,src:v[3],nat:TV?.[id]?.natGames??null,tot:t+per,pr:f?Math.round(100*(t+per)/f[1]):null}});
+  let sortK='tv',dir=-1;
+  const COLS=[['n','Club'],['net','Local channel'],['kind','Who runs it'],['tv','Local TV $M'],['src','Figure'],['nat','National TV games'],['tot','Media total $M'],['pr','% of revenue']];
+  const drawLg=()=>{lg.sort((a,c)=>{const p=a[sortK],q=c[sortK];return(typeof p==='string'?p.localeCompare(q):(p??-1)-(q??-1))*dir});
+    $('#mlg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${COLS.map(([k,h])=>`<th data-k="${k}" scope="col"${['net','kind','src'].includes(k)?' class="l"':''}>${h}${k===sortK?(dir<0?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${lg.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${esc(r.n)}</td><td class="l">${esc(r.net)}</td><td class="l">${esc(r.kind)}</td><td>${r.tv}</td><td class="l">${r.src==='r'?'published':'estimate'}</td><td>${r.nat??'–'}</td><td>${r.tot.toFixed(0)}</td><td>${r.pr??'–'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#mlg').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k===sortK)dir=-dir;else{sortK=k;dir=['n','net','kind','src'].includes(k)?1:-1}drawLg()})};
+  drawLg();
+  const setTv=v=>{const k=teamId+'-'+season,o={...(ECOST[k]||{})};if(v===b.tv)delete o.tv;else o.tv=v;if(Object.keys(o).length)ECOST[k]=o;else delete ECOST[k];store.set('econ',JSON.stringify(ECOST));
+    const row=lg.find(r=>r.id===teamId);if(row){row.tv=v;row.tot=v+per;const f=FORBES[teamId];row.pr=f?Math.round(100*row.tot/f[1]):null}drawLg();draw()};
+  $('#m_tv').oninput=e=>setTv(+e.target.value);
+  $('#mreset').onclick=()=>{$('#m_tv').value=b.tv;setTv(b.tv)};
+  draw();
+}
+
 /* ---------- team finances (estimates: Forbes 2026 list for value, revenue and operating income; everything else modeled) ---------- */
 /* per club: [Forbes 2026 value $B, revenue $M (2025 season), operating income $M (earnings before interest, taxes, depreciation)] */
 const FORBES={147:[8.5,710,-53],119:[7.8,850,-20],111:[5.25,567,78],112:[5,599,58],137:[4.05,477,54],121:[3.5,553,-213],143:[3.4,539,-52],144:[3.35,524,27],117:[3.2,464,-45],135:[3.1,452,-1],108:[2.8,377,-14],138:[2.75,350,33],140:[2.7,398,-44],141:[2.5,445,-71],136:[2.35,390,24],120:[2.15,215,-15],110:[2.1,355,23],133:[2,320,45],109:[1.96,234,-31],145:[1.94,239,-40],158:[1.9,354,47],116:[1.8,363,27],142:[1.71,315,11],139:[1.7,290,31],115:[1.68,319,20],114:[1.68,337,53],118:[1.64,330,25],134:[1.62,330,48],113:[1.6,336,26],146:[1.5,320,53]};
@@ -2143,7 +2308,7 @@ async function viewFin(){
   const payTab=P?.teams[teamId]?.sum.total||null;
   const fb=FORBES[teamId]||[2,350,0];
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} finances</h2><div class="note">Income statement, balance sheet, cash flow, debt, value and payroll commitments for ${season}</div></div><button id="freset">Reset to estimates</button></div>
-  <p class="estnote"><b>These are estimates.</b> Clubs don’t publish their books. Franchise value, total revenue and operating income come from <b>Forbes’ 2026 MLB valuations</b> (March 2026, covering the 2025 season). The line-by-line income statement uses the same model as the <a href="#econ">Economics</a> tab, including any slider changes you made there, and payroll comes from the <a href="#payroll">Payroll</a> tab. Debt, cash, ballpark and other balance sheet items are rough estimates you can adjust below.</p>
+  <p class="estnote"><b>These are estimates.</b> Clubs don’t publish their books. Franchise value, total revenue and operating income come from <b>Forbes’ 2026 MLB valuations</b> (March 2026, covering the 2025 season). The line-by-line income statement uses the same model as the <a href="#econ">Economics</a> tab, including any slider changes you made there, and payroll comes from the <a href="#payroll">Payroll</a> tab. Local TV money comes from the <a href="#media">TV &amp; media</a> tab. Debt, cash, ballpark and other balance sheet items are rough estimates you can adjust below.</p>
   <div class="kpis k6" id="fkpi"></div>
   <div class="filters">
     <label>Numbers based on<select id="fbasis"><option value="forbes"${S.basis==='forbes'?' selected':''}>Model lined up with Forbes totals</option><option value="model"${S.basis==='model'?' selected':''}>Economics model only</option></select></label>
@@ -3759,7 +3924,7 @@ function tsDraw(st){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl')};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl')};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
