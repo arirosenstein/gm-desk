@@ -7,7 +7,7 @@ A front-office dashboard for following Major League Baseball like a general mana
 - **Scores**: today's games with linescores
 - **Standings**: every division
 - **Roster**: the 40-man roster for any team
-- **Payroll**: every club's estimated payroll grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. Type in a real salary to replace any estimate, one at a time or by pasting a list
+- **Payroll**: every club's estimated payroll grouped by position, compared with MLB, league and division averages, with cost per WAR, the luxury tax line and a 30-club table. a chart of money committed each year until the last contract ends, and a year-by-year table. Type in a real salary or contract end year to replace any estimate, one at a time or by pasting a list
 - **Farm system**: minor league affiliates and prospects
 - **Advanced stats**: sortable tables with percentile shading (WAR, wRC+, FIP, expected stats)
 - **Trade finder**: spots each team's needs, builds offers from its farm system, and shows each offer's payroll impact (with a preview on the Payroll tab)
