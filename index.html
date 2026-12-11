@@ -31,7 +31,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-.top{background:var(--field);color:var(--chalk);border-bottom:1px solid var(--field-line);padding:18px max(5vw,16px) 0}
+.top{background:var(--field);color:var(--chalk);border-bottom:4px solid var(--stripe,var(--field-line));padding:18px max(5vw,16px) 0}
 .row1{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1240px;margin:auto}
 h1{font-size:clamp(32px,5vw,44px)}h1 span{color:var(--hilite);font-weight:600}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -226,6 +226,50 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const DIV={201:'AL East',202:'AL Central',200:'AL West',204:'NL East',205:'NL Central',203:'NL West'};
 const LEVEL={11:'Triple-A',12:'Double-A',13:'High-A',14:'Single-A',16:'Rookie'};
 let teams={}, season=+(store.get('season')||curSeason), teamId=+(store.get('team')||147), scoreDate=null, liveTimer=null, farmLevel=null;
+/* ---------- team colours ----------
+   Each club's colours (hex only, no logos): [band, highlight, accent].
+   band = the masthead, game tiles and dialog headers; highlight = "Desk" in the title and live text on that band;
+   accent = links, bars, highlighted rows; an optional 4th colour is the stripe under the masthead (default: the highlight). Accents never use red, green, orange or gold, so the good / bad / caution colours keep their meaning
+   (red clubs use their navy; clubs with no blue get a neutral slate accent and show their colours on the band). Lightness is adjusted below so text stays readable in light and dark mode. */
+const TEAMCOL={108:['#BA0021','#C4CED4','#003263'],109:['#A71930','#E3D4AD','#30CED8'],110:['#27251F','#DF4601','#3D4654'],111:['#0C2340','#BD3039','#0C2340'],
+  112:['#0E3386','#CC3433','#0E3386'],113:['#C6011F','#FFD1D6','#3D4654','#000000'],114:['#00385D','#E50022','#00385D'],115:['#333366','#C4CED4','#333366'],
+  116:['#0C2340','#FA4616','#0C2340'],117:['#002D62','#EB6E1F','#002D62'],118:['#004687','#BD9B60','#004687'],119:['#005A9C','#C4CED4','#005A9C'],
+  120:['#AB0003','#C4CED4','#14225A'],121:['#002D72','#FF5910','#002D72'],133:['#003831','#EFB21E','#3D4654'],134:['#27251F','#FDB827','#3D4654'],
+  135:['#2F241D','#FFC425','#2F241D'],136:['#0C2C56','#005C5C','#0C2C56'],137:['#27251F','#FD5A1E','#3D4654'],138:['#C41E3A','#FEDB00','#0C2340'],
+  139:['#092C5C','#8FBCE6','#8FBCE6'],140:['#003278','#C0111F','#003278'],141:['#134A8E','#E8291C','#134A8E'],142:['#002B5C','#D31145','#002B5C'],
+  143:['#E81828','#FFD1D4','#002D72','#002D72'],144:['#13274F','#CE1141','#13274F'],145:['#27251F','#C4CED4','#3D4654'],146:['#000000','#00A3E0','#00A3E0'],
+  147:['#0C2340','#C4CED3','#003087'],158:['#12284B','#FFC52F','#12284B']};
+const COL=(()=>{
+  const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+  const hex=c=>'#'+c.map(v=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,'0')).join('');
+  const lum=h=>{const [r,g,b]=rgb(h).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*r+.7152*g+.0722*b};
+  const con=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+  const hsl=h=>{const [r,g,b]=rgb(h),mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;let hh=0,s=0;
+    if(d){s=d/(1-Math.abs(2*l-1));hh=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;hh*=60}return [hh<0?hh+360:hh,s,l]};
+  const fromHsl=([h,s,l])=>{const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2,k=Math.floor(h/60)%6;
+    const t=[[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][k];return hex(t.map(v=>v+m))};
+  const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return hex(x.map((v,i)=>v+(y[i]-v)*t))};
+  /* step a colour's lightness (keeping its hue) until it reaches the contrast target against every background */
+  const fit=(c,bgs,target,dir)=>{let [h,s,l]=hsl(c);for(let i=0;i<60;i++){const out=fromHsl([h,s,l]);if(bgs.every(b=>con(out,b)>=target))return out;l=Math.max(0,Math.min(1,l+dir*.015))}return fromHsl([h,s,l])};
+  return {con,mix,fit};
+})();
+function applyTeamTheme(id){
+  const r=document.documentElement.style,c=TEAMCOL[id];
+  const vars=['--stripe','--field','--field2','--field-line','--chalk2','--hilite','--accent','--accent-bg','--on-accent'];
+  if(!c){vars.forEach(v=>r.removeProperty(v));return}
+  const {mix,fit}=COL,[b0,h0,a0]=c;
+  const band=fit(b0,['#eef0f3'],7.5,-1);                 /* dark enough for white text */
+  const f2=mix(band,'#ffffff',.12),fl=mix(band,'#ffffff',.22);
+  const hil=fit(h0,[band,f2],4.5,1);                        /* light enough to read on the band */
+  const aL=fit(a0,['#ffffff','#f4f5f7'],5,-1),aD=fit(a0,['#161b22','#0d1117'],6,1);
+  r.setProperty('--field',band);r.setProperty('--stripe',c[3]||h0);r.setProperty('--field2',f2);r.setProperty('--field-line',fl);
+  r.setProperty('--chalk2',mix('#eef0f3',band,.2));r.setProperty('--hilite',hil);
+  r.setProperty('--accent',`light-dark(${aL},${aD})`);
+  r.setProperty('--accent-bg',`light-dark(${mix(aL,'#ffffff',.9)},${mix(aD,'#161b22',.86)})`);
+  r.setProperty('--on-accent','light-dark(#ffffff,#0d1117)');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=band;
+}
+applyTeamTheme(teamId);
 const loading=t=>main.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`;
 const fail=e=>main.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`;
 
@@ -307,7 +351,7 @@ async function viewStandings(){
   main.innerHTML=`<div class="head"><div><h2>${season} standings</h2><div class="note">Regular season · last updated ${esc(new Date(recs[0].lastUpdated).toLocaleString())} · click a club to open its roster</div></div></div>
   <div class="divs">${recs.map(r=>`<section class="card"><h3 style="margin-top:8px">${esc(DIV[r.division.id])}</h3><div class="scroll"><table class="d"><thead><tr><th>Club</th><th>W</th><th>L</th><th>Pct</th><th>GB</th><th>WCGB</th><th>L10</th><th>Strk</th><th>Diff</th></tr></thead><tbody>
   ${r.teamRecords.map(t=>{const l10=t.records?.splitRecords?.find(x=>x.type==='lastTen');const tm=teams[t.team.id];const diff=t.runDifferential;
-   return `<tr><td><button class="pl" data-team="${t.team.id}">${esc(tm?.name||t.team.name)}</button>${t.clinchIndicator?` <span class="note">${esc(t.clinchIndicator)}</span>`:''}</td><td>${t.wins}</td><td>${t.losses}</td><td>${esc(t.winningPercentage)}</td><td>${esc(t.gamesBack)}</td><td>${esc(t.wildCardGamesBack||'')}</td><td>${l10?l10.wins+'-'+l10.losses:''}</td><td>${esc(t.streak?.streakCode||'')}</td><td style="color:${diff>0?'inherit':'var(--hot)'}">${diff>0?'+':''}${diff??''}</td></tr>`}).join('')}
+   return `<tr${t.team.id===teamId?' class="me"':''}><td><button class="pl" data-team="${t.team.id}">${esc(tm?.name||t.team.name)}</button>${t.clinchIndicator?` <span class="note">${esc(t.clinchIndicator)}</span>`:''}</td><td>${t.wins}</td><td>${t.losses}</td><td>${esc(t.winningPercentage)}</td><td>${esc(t.gamesBack)}</td><td>${esc(t.wildCardGamesBack||'')}</td><td>${l10?l10.wins+'-'+l10.losses:''}</td><td>${esc(t.streak?.streakCode||'')}</td><td style="color:${diff>0?'inherit':'var(--hot)'}">${diff>0?'+':''}${diff??''}</td></tr>`}).join('')}
   </tbody></table></div></section>`).join('')}</div><p class="note">Clinch marks: z = best record in league, y = division, w = wild card, x = playoff spot.</p>`;
   main.querySelectorAll('[data-team]').forEach(b=>b.onclick=e=>{e.stopPropagation();setTeam(+b.dataset.team);location.hash='roster'});
 }
@@ -2432,7 +2476,7 @@ async function viewStaffAll(){
 }
 
 /* ---------- routing and setup ---------- */
-function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null}
+function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
 const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,fin:viewFin};
 function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
@@ -2443,7 +2487,7 @@ function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'d
     t.teams.forEach(x=>teams[x.id]=x);
     const list=t.teams.slice().sort((a,b)=>a.name.localeCompare(b.name));
     $('#team').innerHTML=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-    if(!teams[teamId])teamId=list[0].id;$('#team').value=teamId;
+    if(!teams[teamId])teamId=list[0].id;$('#team').value=teamId;applyTeamTheme(teamId);
     $('#season').innerHTML=Array.from({length:12},(_,i)=>curSeason-i).map(y=>`<option>${y}</option>`).join('');$('#season').value=season;
     $('#team').onchange=e=>{setTeam(+e.target.value);route()};
     $('#season').onchange=e=>{season=+e.target.value;store.set('season',season);route()};
