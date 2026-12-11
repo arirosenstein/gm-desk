@@ -2394,6 +2394,16 @@ function playLine(p){
   return `Played in MLB ${a===b?a:a+'–'+b}${line?' ('+line+')':''}`}
 function bioLine(p){if(!p)return '';const pl=[p.birthCity,p.birthStateProvince||(p.birthCountry!=='USA'?p.birthCountry:'')].filter(Boolean).join(', ')||p.birthCountry;return [p.currentAge&&`Age ${p.currentAge}`,pl&&`born ${pl}`].filter(Boolean).join(' · ')}
 const ordn=n=>{n=+n;if(!n)return '';const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const mrec_capped=(yrsM,byYear)=>yrsM.length===byYear.length;
+async function mgrStart(tid,pid,y){// date this person took over as manager in season y, or null if they started the season
+  const L=d=>get(`/teams/${tid}/coaches?date=${d}`).then(r=>r.roster||[]).catch(()=>[]);const isM=l=>l.some(x=>x.person.id===pid&&/^(MNGR|NTRM)$/.test(x.jobId));
+  const op=y===2020?'2020-07-24':y+'-04-05',end=y+'-09-25';
+  if(isM(await L(op)))return null;if(!isM(await L(end)))return null;
+  let lo=parseYmd(op).getTime(),hi=parseYmd(end).getTime();
+  while(hi-lo>36e5*36){const mid=lo+(hi-lo)/2;if(isM(await L(ymd(new Date(mid)))))hi=mid;else lo=mid}
+  return ymd(new Date(hi))}
+async function partialRec(tid,y,d){try{const r=await get(`/schedule?sportId=1&teamId=${tid}&gameType=R&startDate=${d}&endDate=${y}-10-15`);let w=0,l=0;
+  (r.dates||[]).forEach(x=>x.games.forEach(g=>{if(g.status.abstractGameState!=='Final')return;const me=g.teams.home.team.id===tid?g.teams.home:g.teams.away;if(me.isWinner)w++;else if(me.isWinner===false)l++}));return w+l?{w,l}:null}catch(e){return null}}
 async function viewStaff(){
   if(staffAll)return viewStaffAll();
   const tm=teams[teamId];const S=STF();const club=S.clubs[teamId]||{people:[]};
@@ -2416,8 +2426,10 @@ async function viewStaff(){
     const done=yrsM.filter(([y])=>y<curSeason||today.getMonth()>=9);if(!yrsM.length)yrsM.push([cur+(offs?1:0),false]);
     const st=await Promise.all(done.map(([y])=>standYear(y)));
     const rows=done.map(([y,multi],i)=>({y,multi,...(st[i][teamId]||{})})).filter(r=>r.w!=null);
+    // MLB's season listing only shows who finished the year, so check whether the first season was a mid-season takeover
+    const first=rows.at(-1);if(first&&!(mrec_capped(yrsM,byYear))){const d=await mgrStart(teamId,mgr.person.id,first.y);if(d){const p=await partialRec(teamId,first.y,d);if(p){first.w=p.w;first.l=p.l;first.from=d}}}
     const w=rows.reduce((a,r)=>a+r.w,0),l=rows.reduce((a,r)=>a+r.l,0);
-    mrec={first:yrsM.at(-1)[0],rows,w,l,po:rows.filter(r=>r.po).length,capped:yrsM.length===byYear.length}}
+    mrec={first:rows.at(-1)?.from?rows.at(-1).y:yrsM.at(-1)[0],from:rows.at(-1)?.from,rows,w,l,po:rows.filter(r=>r.po).length,capped:yrsM.length===byYear.length}}
   // changes vs last season
   const prev=(offs?hist[0]:hist[1])||[],prevLbl=offs?`the end of the ${cur} season`:`${cur-1}`;const nowIds=new Set(now.map(c=>c.person.id)),prevIds=new Set(prev.map(c=>c.person.id));
   const added=now.filter(c=>!prevIds.has(c.person.id)),gone=prev.filter(c=>!nowIds.has(c.person.id));
@@ -2428,7 +2440,7 @@ async function viewStaff(){
   const pct=(w,l)=>w+l?(w/(w+l)).toFixed(3).replace(/^0/,''):'';
   const mp=mgr&&ppl[mgr.person.id];
   const mgrLines=mgr?[mrec&&mrec.rows.length?`<b>${mrec.w}-${mrec.l}</b> (${pct(mrec.w,mrec.l)}) with club, ${mrec.rows.length} season${mrec.rows.length>1?'s':''} · ${mrec.po} postseason${mrec.po===1?'':'s'}`:'First season with the club',
-    mrec?(mrec.first>curSeason?`Starts in ${mrec.first}`:`Manager since ${mrec.capped?mrec.first+' or earlier':mrec.first}`):'',esc(playLine(mp)),esc(bioLine(mp))]:[];
+    mrec?(mrec.first>curSeason?`Starts in ${mrec.first}`:`Manager since ${mrec.capped?mrec.first+' or earlier':mrec.from?parseYmd(mrec.from).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' (took over mid-season)':mrec.first}`):'',esc(playLine(mp)),esc(bioLine(mp))]:[];
   const tops=[owner&&card('Owner',owner[0],owner[1],[owner[2]&&esc(owner[2])]),
     head&&card(gm||!isGM(head[1])?'Head of baseball operations':'Head of baseball ops & GM',head[0],head[1],[head[2]&&esc(head[2])]),
     gm&&card('General manager',gm[0],gm[1],[gm[2]&&esc(gm[2])]),
@@ -2455,7 +2467,7 @@ async function viewStaff(){
   <h3>Major-league coaches</h3>
   ${added.length||gone.length?`<p class="note">${added.length?`<b>New since ${prevLbl}:</b> ${added.map(c=>esc(c.person.fullName)+' ('+esc(c.title||c.job)+')').join(', ')}. `:''}${gone.length?`<b>Gone since ${prevLbl}:</b> ${gone.map(c=>esc(c.person.fullName)+' ('+esc(c.title||c.job)+')').join(', ')}.`:''}</p>`:''}
   ${field.length?ctab(field):'<div class="empty">MLB lists no coaches for this club right now'+(live?' (usually means the staff is being rebuilt).':'.')+'</div>'}
-  ${mrec&&mrec.rows.length>1?`<h3>${esc(mgr.person.fullName)} by season</h3><div class="scroll"><table class="d stt"><thead><tr>${['Season','W','L','Pct','Division finish','Postseason'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${mrec.rows.map(r=>`<tr><td>${r.y}${r.multi?' <span class="note">*</span>':''}</td><td>${r.w}</td><td>${r.l}</td><td>${pct(r.w,r.l)}</td><td>${esc(ordn(r.rk))}</td><td>${r.po?'Yes':''}</td></tr>`).join('')}</tbody></table></div><p class="note">Club’s full-season record in each year this person was listed as manager.${mrec.rows.some(r=>r.multi)?' * the club changed managers that season, so the record includes games under someone else.':''}</p>`:''}
+  ${mrec&&(mrec.rows.length>1||mrec.from)?`<h3>${esc(mgr.person.fullName)} by season</h3><div class="scroll"><table class="d stt"><thead><tr>${['Season','W','L','Pct','Division finish','Postseason'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${mrec.rows.map(r=>`<tr><td>${r.y}${r.from?` <span class="note">from ${esc(parseYmd(r.from).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span>`:''}</td><td>${r.w}</td><td>${r.l}</td><td>${pct(r.w,r.l)}</td><td>${esc(ordn(r.rk))}</td><td>${r.po?'Yes':''}</td></tr>`).join('')}</tbody></table></div><p class="note">Club’s record in each season this person managed. A takeover during a season counts only the games from that date.</p>`:''}
   ${support.length?`<h3>Support staff</h3>${ctab(support)}`:''}
   ${med.length||oth.length?`<h3>Medical, performance and clubhouse</h3><div class="fog2">${med.length?`<div><h4>Medical & performance</h4>${ptab(med)}</div>`:''}${oth.length?`<div><h4>Clubhouse & operations</h4>${ptab(oth)}</div>`:''}</div>`:`<h3>Medical staff</h3><p class="note">MLB doesn’t list this club’s medical staff. ${P.some(p=>foGroup(p[1])==='Health & performance')?'See Health & performance in the front office above.':''}</p>`}
   <h3>Farm system managers</h3><div id="stfarm">${affs.length?'<div class="empty"><span class="spin"></span>Loading affiliates…</div>':'<p class="note">No affiliates listed.</p>'}</div>`;
