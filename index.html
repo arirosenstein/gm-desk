@@ -2375,9 +2375,9 @@ const drDate=s=>s?parseYmd(s).toLocaleDateString(undefined,{month:'short',day:'n
 /* how the school class codes read in plain English */
 const DRCLS={SR:'senior',JR:'junior',SO:'sophomore',FR:'freshman','5S':'5th-year senior',GR:'grad student',J1:'1st year',J2:'2nd year',J3:'3rd year'};
 function drKind(c){const [a,b]=String(c||'').split(' ');const k=a==='HS'?'hs':a==='4YR'?'col':a==='JC'?'jc':'oth';
-  return {k,label:{hs:'High school',col:'4-year college',jc:'Junior college',oth:'Other / not in school'}[k],cls:DRCLS[b]||b||''}}
+  return {k,label:{hs:'High school',col:'4-year college',jc:'Junior college',oth:'Other / not in school'}[k],short:{hs:'HS',col:'College',jc:'Junior college',oth:'Other'}[k],cls:DRCLS[b]||b||''}}
 function drRound(r){if(/^\d+$/.test(r))return ordinal(+r)+' round';
-  const M={PPI:'Prospect bonus pick','CB-A':'Comp. balance A','CB-B':'Comp. balance B'};if(M[r])return M[r];
+  const M={PPI:'Prospect bonus','CB-A':'Comp. balance A','CB-B':'Comp. balance B'};if(M[r])return M[r];
   let m=r.match(/^SUP-?(\d+)$/);if(m)return 'Supplemental ('+ordinal(+m[1])+')';m=r.match(/^(\d+)C$/);if(m)return 'Compensation (after '+ordinal(+m[1])+')';return r}
 const drAge=(birth,on)=>{if(!birth)return null;const b=parseYmd(birth),d=parseYmd(on);return (d-b)/(365.25*864e5)};
 
@@ -2546,12 +2546,12 @@ async function drAma(body){
   ${d.picks.length?`<div class="kpis k6"><div class="kpi"><span>Picks shown</span><b>${list.length}</b></div><div class="kpi"><span>High school</span><b>${kinds[0]}</b></div><div class="kpi"><span>4-year college</span><b>${kinds[1]}</b></div><div class="kpi"><span>Junior college</span><b>${kinds[2]}</b></div><div class="kpi"><span>Bonuses reported</span><b>${drMoney(bon)||'$0'}</b><small class="note">${nb} of ${list.length} picks</small></div><div class="kpi"><span>Average age on draft day</span><b>${ages.length?(ages.reduce((a,b)=>a+b,0)/ages.length).toFixed(1):'—'}</b></div></div>
   <details class="card" style="margin-bottom:12px"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">High school or college? Who ${DRS.mine?'your club':'clubs'} picked, by round</summary><div class="scroll"><table class="d"><thead><tr><th class="l">Rounds</th><th>Picks</th><th>High school</th><th>4-year college</th><th>Junior college</th></tr></thead><tbody>${grp.map(([l,n,c])=>`<tr><td>${esc(l)}</td><td>${n}</td>${c.map(v=>`<td>${v}${n?` <span class="note">(${Math.round(100*v/n)}%)</span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">High school picks are younger and riskier but have more time to grow; college picks are closer to the majors.</p></details>
   <p class="note">Click a column to sort, a name for the player card, or “Report” for MLB’s scouting write-up. Bonus is blank when no signing was reported (the player may have gone to college instead). Rounds after 10 have no slot; bonuses over $150K there count against the pool.</p>
-  <div class="scroll"><table class="d" id="drt"><thead><tr>${['Pick','Round','Club','Player','Pos','Type','School','Age','Slot value','Bonus','Bonus vs slot','MLB rank'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,5,6].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+  <div class="scroll"><table class="d" id="drt"><thead><tr>${['Pick','Round','Club','Player','Pos','From','School','Age','Slot','Bonus','vs slot','MLB rank'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,3,4,5,6].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
   ${list.map((p,i)=>{const k=drKind(p.school?.schoolClass),sl=+p.pickValue||0,b=+p.signingBonus||0,a=drAge(p.person?.birthDate,dd);
     const vs=sl&&b?Math.round(100*(b-sl)/sl):null;
     return `<tr${p.team?.id===teamId?' class="me"':''}><td>${p.displayPickNumber??p.pickNumber}</td><td class="l">${esc(drRound(p.pickRound))}</td><td class="l">${esc(abbr(p.team?.id)||p.team?.name||'')}</td>
-    <td>${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:esc(p.person?.fullName||'')}${p.blurb?` <button class="chip" data-blurb="${i}" aria-expanded="false">Report</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td>
-    <td class="l">${esc(k.label)}${k.cls?` <span class="note">${esc(k.cls)}</span>`:''}</td><td class="l">${esc(p.school?.name||'')}${p.school?.state?` <span class="note">${esc(p.school.state)}</span>`:''}</td>
+    <td class="l">${p.person?.id?`<button class="pl" data-pid="${p.person.id}">${esc(p.person.fullName)}</button>`:esc(p.person?.fullName||'')}${p.blurb?` <button class="chip" data-blurb="${i}" aria-expanded="false">Report</button>`:''}</td><td class="l">${esc(p.person?.primaryPosition?.abbreviation||'')}</td>
+    <td class="l">${esc(k.short)}${k.cls?` <span class="note">${esc(k.cls)}</span>`:''}</td><td class="l">${esc(p.school?.name||'')}</td>
     <td>${a?a.toFixed(1):''}</td><td>${sl?drMoney(sl):'<span class="note">—</span>'}</td><td>${b?drMoney(b):''}</td>
     <td class="${vs==null?'':vs>0?'up':vs<-10?'dn':''}">${vs==null?'':(vs>0?'+':'')+vs+'%'}</td><td>${p.rank??''}</td></tr>`}).join('')}</tbody></table></div>`
   :'<div class="empty">MLB hasn’t published this draft yet.</div>'}`;
