@@ -2348,18 +2348,19 @@ function playLine(p){
   const isP=p.primaryPosition?.type==='Pitcher'||(pi&&(!h||ip(pi.inningsPitched)>20&&(h.plateAppearances||0)<300));
   const line=isP&&pi?`${pi.gamesPlayed} G, ${pi.wins}-${pi.losses}, ${pi.era} ERA`:h?`${h.gamesPlayed} G, ${h.avg}/${h.obp}/${h.slg}, ${h.homeRuns} HR`:'';
   return `Played in MLB ${a===b?a:a+'–'+b}${line?' ('+line+')':''}`}
-function bioLine(p){if(!p)return '';return [p.currentAge&&`Age ${p.currentAge}`,p.birthCountry&&`born ${[p.birthCity,p.birthStateProvince||(p.birthCountry!=='USA'?p.birthCountry:'')].filter(Boolean).join(', ')}`].filter(Boolean).join(' · ')}
+function bioLine(p){if(!p)return '';const pl=[p.birthCity,p.birthStateProvince||(p.birthCountry!=='USA'?p.birthCountry:'')].filter(Boolean).join(', ')||p.birthCountry;return [p.currentAge&&`Age ${p.currentAge}`,pl&&`born ${pl}`].filter(Boolean).join(' · ')}
+const ordn=n=>{n=+n;if(!n)return '';const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
 async function viewStaff(){
   if(staffAll)return viewStaffAll();
   const tm=teams[teamId];const S=STF();const club=S.clubs[teamId]||{people:[]};
   loading('Loading '+(tm?.name||'')+' staff…');
   const cur=season;const live=cur===curSeason;
   const back=Array.from({length:16},(_,i)=>cur-i);
-  const [now,personnel,aff,...hist]=await Promise.all([coachList(teamId,live?'now':cur),get(`/teams/${teamId}/personnel`).then(r=>r.roster||[]).catch(()=>[]),get(`/teams/affiliates?teamIds=${teamId}&season=${cur}`).then(r=>r.teams||[]).catch(()=>[]),...back.map(y=>coachList(teamId,y))]);
+  let [now,personnel,aff,...hist]=await Promise.all([coachList(teamId,live?'now':cur),get(`/teams/${teamId}/personnel`).then(r=>r.roster||[]).catch(()=>[]),get(`/teams/affiliates?teamIds=${teamId}&season=${cur}`).then(r=>r.teams||[]).catch(()=>[]),...back.map(y=>coachList(teamId,y))]);
   const coaches=now.slice().sort((a,b)=>coachRank(a.jobId)-coachRank(b.jobId)||a.person.fullName.localeCompare(b.person.fullName));
   // tenure: contiguous seasons on this club's staff, newest first
   const byYear=back.map((y,i)=>[y,hist[i]]);
-  const tenure=id=>{const roles=[];for(const[y,l]of byYear){const e=l.find(x=>x.person.id===id);if(!e)break;roles.push([y,e.title||e.job])}return roles};
+  const tenure=id=>{const roles=[];let miss=0;for(const[y,l]of byYear){const e=l.find(x=>x.person.id===id);if(!e){if(!roles.length||++miss>1)break;continue}miss=0;roles.push([y,e.title||e.job])}return roles};// a one-year gap in MLB's listings doesn't end a tenure
   const roleStory=roles=>{if(roles.length<=1)return {since:roles[0]?.[0],txt:''};const segs=[];roles.slice().reverse().forEach(([y,t])=>{const s=segs.at(-1);if(s&&s.t===t)s.b=y;else segs.push({a:y,b:y,t})});
     return {since:roles.at(-1)[0],capped:roles.length===byYear.length,txt:segs.length>1?segs.slice(0,-1).map(s=>`${s.t} ${yrs(s.a,s.b)}`).join(', '):''}};
   const offs=live&&today.getMonth()>=9;// after the season: compare the live listing with the season that just ended
@@ -2383,18 +2384,20 @@ async function viewStaff(){
   const pct=(w,l)=>w+l?(w/(w+l)).toFixed(3).replace(/^0/,''):'';
   const mp=mgr&&ppl[mgr.person.id];
   const mgrLines=mgr?[mrec&&mrec.rows.length?`<b>${mrec.w}-${mrec.l}</b> (${pct(mrec.w,mrec.l)}) with club, ${mrec.rows.length} season${mrec.rows.length>1?'s':''} · ${mrec.po} postseason${mrec.po===1?'':'s'}`:'First season with the club',
-    mrec?`Manager since ${mrec.capped?mrec.first+' or earlier':mrec.first}`:'',esc(playLine(mp)),esc(bioLine(mp))]:[];
+    mrec?(mrec.first>curSeason?`Starts in ${mrec.first}`:`Manager since ${mrec.capped?mrec.first+' or earlier':mrec.first}`):'',esc(playLine(mp)),esc(bioLine(mp))]:[];
   const tops=[owner&&card('Owner',owner[0],owner[1],[owner[2]&&esc(owner[2])]),
     head&&card(gm||!isGM(head[1])?'Head of baseball operations':'Head of baseball ops & GM',head[0],head[1],[head[2]&&esc(head[2])]),
     gm&&card('General manager',gm[0],gm[1],[gm[2]&&esc(gm[2])]),
     mgr?card('Manager',mgr.person.fullName,mgr.jerseyNumber?'#'+mgr.jerseyNumber:'',mgrLines,mp?.mlbDebutDate?mgr.person.id:null):card('Manager','Vacant','No manager listed by MLB',[live?'The club is searching.':''])].filter(Boolean);
+  const topSet=new Set([owner,head,gm].filter(Boolean));
   const groups=FOGROUPS.map(g=>[g,P.filter(p=>foGroup(p[1])===g)]).filter(([g,l])=>l.length);
-  const foHtml=P.length?`<div class="fog">${groups.map(([g,l])=>`<section class="card"><h4>${esc(g)}</h4><ul>${l.map(p=>`<li><b>${esc(p[0])}</b><span>${esc(p[1])}</span>${p[2]?`<small>${esc(p[2])}</small>`:''}</li>`).join('')}</ul></section>`).join('')}</div>`:'<div class="empty">No front-office list saved for this club.</div>';
+  const foHtml=P.length?`<div class="fog">${groups.map(([g,l])=>`<section class="card"><h4>${esc(g)}</h4><ul>${l.map(p=>`<li><b>${esc(p[0])}</b><span>${esc(p[1])}</span>${p[2]&&!topSet.has(p)?`<small>${esc(p[2])}</small>`:''}</li>`).join('')}</ul></section>`).join('')}</div>`:'<div class="empty">No front-office list saved for this club.</div>';
   const src=club.src==='news'?`This club doesn’t publish a directory on MLB.com, so only the people named in club announcements and news are listed (<a href="${esc(club.url)}" target="_blank" rel="noopener">source</a>).`:`From the club’s <a href="${esc(club.url)}" target="_blank" rel="noopener">front-office directory</a>, baseball side only.`;
   const crow=c=>{const p=ppl[c.person.id];const r=roleStory(tenure(c.person.id));const pl=playLine(p);
     return `<tr><td class="l">${esc(c.title||c.job)}</td><td class="l">${p?.mlbDebutDate?`<button class="pl" data-pid="${c.person.id}">${esc(c.person.fullName)}</button>`:`<b>${esc(c.person.fullName)}</b>`}</td><td>${esc(c.jerseyNumber||'')}</td><td class="l"><span hidden>${r.since||cur+1}</span>${r.since?`${r.capped?r.since+' or earlier':r.since}`:`<span class="new">New${offs?' hire':' '+cur}</span>`}${r.txt?`<br><span class="note">earlier: ${esc(r.txt)}</span>`:''}</td><td class="l wrap">${esc(bioLine(p))}${pl?`<br><span class="note">${esc(pl)}</span>`:''}</td></tr>`};
   const ctab=list=>list.length?`<div class="scroll"><table class="d stt"><thead><tr>${['Role','Name','#','With club since','Background'].map((h,i)=>`<th data-i="${i}" scope="col" class="l">${h}</th>`).join('')}</tr></thead><tbody>${list.map(crow).join('')}</tbody></table></div>`:'';
   const field=coaches.filter(c=>!/BCAT|BPPI|CARP|MLFC|QUAL|DEVE|PERF/.test(c.jobId)),support=coaches.filter(c=>/BCAT|BPPI|CARP|MLFC|QUAL|DEVE|PERF/.test(c.jobId));
+  const cids=new Set(coaches.map(c=>c.person.id));personnel=personnel.filter(c=>!cids.has(c.person.id));
   const med=personnel.filter(c=>/medic|trainer|physician|therap|health|strength|condition|diet|nutrition|massage|mental|performance|chiro|sports science|rehab/i.test(c.title+' '+c.job));
   const oth=personnel.filter(c=>!med.includes(c));
   const prow=c=>`<tr><td class="l">${esc(c.title||c.job)}</td><td class="l"><b>${esc(c.person.fullName)}</b></td></tr>`;
@@ -2408,7 +2411,7 @@ async function viewStaff(){
   <h3>Major-league coaches</h3>
   ${added.length||gone.length?`<p class="note">${added.length?`<b>New since ${prevLbl}:</b> ${added.map(c=>esc(c.person.fullName)+' ('+esc(c.title||c.job)+')').join(', ')}. `:''}${gone.length?`<b>Gone since ${prevLbl}:</b> ${gone.map(c=>esc(c.person.fullName)+' ('+esc(c.title||c.job)+')').join(', ')}.`:''}</p>`:''}
   ${field.length?ctab(field):'<div class="empty">MLB lists no coaches for this club right now'+(live?' (usually means the staff is being rebuilt).':'.')+'</div>'}
-  ${mrec&&mrec.rows.length>1?`<h3>${esc(mgr.person.fullName)} by season</h3><div class="scroll"><table class="d stt"><thead><tr>${['Season','W','L','Pct','Division finish','Postseason'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${mrec.rows.map(r=>`<tr><td>${r.y}${r.multi?' <span class="note">*</span>':''}</td><td>${r.w}</td><td>${r.l}</td><td>${pct(r.w,r.l)}</td><td>${esc(r.rk||'')}</td><td>${r.po?'Yes':''}</td></tr>`).join('')}</tbody></table></div><p class="note">Club’s full-season record in each year this person was listed as manager.${mrec.rows.some(r=>r.multi)?' * the club changed managers that season, so the record includes games under someone else.':''}</p>`:''}
+  ${mrec&&mrec.rows.length>1?`<h3>${esc(mgr.person.fullName)} by season</h3><div class="scroll"><table class="d stt"><thead><tr>${['Season','W','L','Pct','Division finish','Postseason'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${mrec.rows.map(r=>`<tr><td>${r.y}${r.multi?' <span class="note">*</span>':''}</td><td>${r.w}</td><td>${r.l}</td><td>${pct(r.w,r.l)}</td><td>${esc(ordn(r.rk))}</td><td>${r.po?'Yes':''}</td></tr>`).join('')}</tbody></table></div><p class="note">Club’s full-season record in each year this person was listed as manager.${mrec.rows.some(r=>r.multi)?' * the club changed managers that season, so the record includes games under someone else.':''}</p>`:''}
   ${support.length?`<h3>Support staff</h3>${ctab(support)}`:''}
   ${med.length||oth.length?`<h3>Medical, performance and clubhouse</h3><div class="fog2">${med.length?`<div><h4>Medical & performance</h4>${ptab(med)}</div>`:''}${oth.length?`<div><h4>Clubhouse & operations</h4>${ptab(oth)}</div>`:''}</div>`:`<h3>Medical staff</h3><p class="note">MLB doesn’t list this club’s medical staff. ${P.some(p=>foGroup(p[1])==='Health & performance')?'See Health & performance in the front office above.':''}</p>`}
   <h3>Farm system managers</h3><div id="stfarm">${affs.length?'<div class="empty"><span class="spin"></span>Loading affiliates…</div>':'<p class="note">No affiliates listed.</p>'}</div>`;
