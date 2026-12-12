@@ -1344,6 +1344,9 @@ function tbMlbVal(p,r){
   const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,10);if(!sched.length)sched.push([PY(),p.sal,'vet']);
   let age=+p.age||28,y0=0,fut=0;
   sched.forEach(([y,sal,k],i)=>{if(i){w*=tbAgeK(age);age++}let v=w*TB_DPW*1.03**i-(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
+  /* only guaranteed money can make a player a real burden: a club can option, non-tender or release a struggling
+     pre-arbitration or arbitration player, so those are never worth much less than nothing */
+  if(p.ct?.k!=='con'&&p.src!=='est'||p.svc<6){y0=Math.max(y0,-.5);fut=Math.max(fut,-.5)}
   return{y0,fut,v:y0+fut,yrs:sched.length,end:sched.at(-1)[0]};
 }
 let TBX=null;
