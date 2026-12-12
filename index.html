@@ -127,7 +127,8 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .aibox{background:var(--panel);border:2px solid var(--accent);border-radius:12px;padding:12px 14px;margin:4px 0 12px}.aibox label{display:block;margin-bottom:8px}
 .airow{display:flex;gap:8px}.airow input{flex:1;min-width:0;min-height:48px;font-size:17px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px}
 .aiex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.chip{display:inline-block;font-size:13px;border-radius:99px;padding:3px 10px;min-height:0;background:var(--hover);color:var(--ink);border:1px solid var(--line);margin:2px 4px 2px 0}
-button.chip{cursor:pointer}.airead{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:6px}
+button.chip{cursor:pointer}.aikeyn{margin:8px 0 0}#aiout>.ag-q,#faiout>.ag-q{margin:4px 0 8px auto;width:fit-content}#aiout>.ag-a,#faiout>.ag-a{margin-bottom:12px}
+.airead{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:6px}
 .prot{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.prot label{display:flex;gap:6px;align-items:center;min-height:32px}
 .grades{display:grid;gap:8px;margin:8px 0 14px}
 .gr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center}
@@ -1095,6 +1096,7 @@ function aiMatch(q,r,{isFA,PD,SM}){
     if(q.sell&&clubStatus(SM,r.teamId)!=='Likely seller')return false}
   return true;
 }
+const AI_QEX=['Who is the best left fielder under 28 we could trade for?','Which free agent starter is the best value this winter?','We need bullpen help. Who are the best relievers on likely sellers?','Is Riley Greene worth our top prospect?','LF who hits above .250 with 20+ HRs and is under 28'];
 const AI_EX=['LF who hits above .250 with 20+ HRs and is under 28','Left-handed reliever with a sub-3 ERA and 25%+ strikeouts','Cheap shortstop with good defense, signed through 2028','Starting pitcher under 30 with an ERA under 3.50 from a likely seller','Speedy center fielder with an OBP over .330','Free agent starting pitcher with 2+ WAR'];
 /* stat columns for a search: the usual ones plus any stat the search names */
 function aiCols(q,isP,warKey='WAR'){
@@ -1158,9 +1160,9 @@ async function viewTrade(){
   const needs=teamNeeds(L);
   if(!TF.need)TF.need=needs[0].b;
   main.innerHTML=`<div class="head"><div><h2>Trade finder for the ${esc(tm.name)}</h2><div class="note">Pick a need, find players on other clubs who fit, then build an offer from your farm system · or <a href="#tags">search by strength</a> (e.g. a bench bat who hits lefties)</div></div></div>
-  <form class="aibox" id="aif"><label for="aiq"><b>Describe the player you want</b> <span class="note">in plain English: position, stats, age, handedness, salary, years of control</span></label>
-  <div class="airow"><input id="aiq" value="${esc(TF.ai||'')}" placeholder="e.g. LF who hits above .250 with 20+ HRs and is under 28" autocomplete="off"><button class="go" type="submit">Search</button>${TF.ai?'<button type="button" id="aiclr">Clear</button>':''}</div>
-  <div class="aiex"><span class="note">Try:</span> ${AI_EX.map(x=>`<button type="button" class="chip" data-aiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
+  <form class="aibox" id="aif"><label for="aiq"><b>${aiHasKey()?'Ask a question or describe the player you want':'Describe the player you want'}</b> <span class="note">in plain English${aiHasKey()?', answered by Claude':': position, stats, age, handedness, salary, years of control'}</span></label>
+  <div class="airow"><input id="aiq" value="${esc(TF.ai||'')}" placeholder="${aiHasKey()?'e.g. Who is the best LF under 28 we could trade for without giving up our top prospect?':'e.g. LF who hits above .250 with 20+ HRs and is under 28'}" autocomplete="off"><button class="go" type="submit">${aiHasKey()?'Ask':'Search'}</button>${TF.ai?'<button type="button" id="aiclr">Clear</button>':''}</div>
+  <div class="aiex"><span class="note">Try:</span> ${(aiHasKey()?AI_QEX:AI_EX).map(x=>`<button type="button" class="chip" data-aiex="${esc(x)}">${esc(x)}</button>`).join('')}</div>${aiKeyNote()}</form>
   <div id="aiout"></div>
   <h3>Where your club is thinnest</h3><p class="note">Each tile is your ${season} WAR at that spot and your rank out of 30. Red tiles are your three weakest. Click one to search it.</p>
   <div class="needs">${needs.map((n,i)=>`<button class="need${i<3?' weak':''}" data-need="${n.b}"><b>${n.b}</b>${ordinal(n.rank)} of 30 · ${fmt(n.w,1)} WAR<span class="bar"><i style="width:${clamp(n.max>0?100*n.w/n.max:0,2,100)}%"></i></span></button>`).join('')}</div>
@@ -1184,10 +1186,13 @@ async function viewTrade(){
   main.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.need;$('#tneed').value=TF.need;save();draw()});
   $('#tneed').onchange=e=>{TF.need=e.target.value;save();draw()};$('#thand').onchange=e=>{TF.hand=e.target.value;save();draw()};
   $('#tage').onchange=e=>{TF.age=e.target.value;save();draw()};$('#twar').onchange=e=>{TF.war=e.target.value;save();draw()};$('#tsell').onchange=e=>{TF.sell=e.target.checked;save();draw()};
-  const aiGo=v=>{TF.ai=v.trim();save();if($('#aiclr'))$('#aiclr').hidden=!TF.ai;aiSearch(TF.ai,$('#aiout'),PD,SM).catch(e=>$('#aiout').innerHTML=`<div class="empty">Search failed (${esc(e.message)}).</div>`)};
-  $('#aif').onsubmit=e=>{e.preventDefault();aiGo($('#aiq').value)};
-  main.querySelectorAll('[data-aiex]').forEach(b=>b.onclick=()=>{$('#aiq').value=b.dataset.aiex;aiGo(b.dataset.aiex)});
-  if($('#aiclr'))$('#aiclr').onclick=()=>{$('#aiq').value='';aiGo('')};
+  const quick=box=>aiSearch(TF.ai,box,PD,SM).catch(e=>box.innerHTML=`<div class="empty">Search failed (${esc(e.message)}).</div>`);
+  const aiGo=(v,ask)=>{TF.ai=v.trim();save();if($('#aiclr'))$('#aiclr').hidden=!TF.ai;
+    if(ask&&TF.ai&&aiHasKey())aiAskBox('trade',TF.ai,$('#aiout'),`The reader typed this into the Trade finder tab's search box. If it describes a kind of player, call find_players (where "trade", plus "free_agents" when signing could work) and recommend the best few by name with a one-line reason each, using the numbers it returns. GM Desk shows its own quick-search table of matches right under your answer (with Build offer buttons), so pick and explain rather than listing everyone. If it is a different question, just answer it. Keep it under 200 words.`,quick);
+    else{BOXC.trade=null;quick($('#aiout'))}};
+  $('#aif').onsubmit=e=>{e.preventDefault();aiGo($('#aiq').value,true)};
+  main.querySelectorAll('[data-aiex]').forEach(b=>b.onclick=()=>{$('#aiq').value=b.dataset.aiex;aiGo(b.dataset.aiex,true)});
+  if($('#aiclr'))$('#aiclr').onclick=()=>{BOXC.trade?.stream?.abort();BOXC.trade=null;$('#aiq').value='';aiGo('')};
   draw();if(TF.ai)aiGo(TF.ai);
 }
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -1595,9 +1600,9 @@ async function viewFA(){
   const tm=teams[teamId];
   main.innerHTML=`<div class="head"><div><h2>Free agency market</h2><div class="note">The best players who can sign with any club, this offseason and the next three · ranked by projected WAR · click a name for the scouting report</div></div></div>
   <p class="estnote"><b>What’s real and what’s estimated.</b> ${isNow?'This offseason’s':`The ${winter(0)}`} list is <b>MLB’s own free agent list</b>, including who has already signed and where. The later classes come from today’s 40-man rosters and each player’s <b>real contract</b>${ctUsable()?` (Spotrac, as of ${ctAsOf()}, the same file the <a href="#payroll">Payroll</a> tab uses)`:` (typed in on the <a href="#payroll">Payroll</a> tab)`}, or MLB’s own signing notes. The few players with neither are <b>estimated</b> from service time and marked <i>est.</i> Projected WAR, price and years are estimates too. See “How this is worked out” at the bottom.</p>
-  <form class="aibox" id="faif"><label for="faiq"><b>Search upcoming free agents</b> <span class="note">in plain English: position, stats, age when he hits the market, handedness, price, which offseason</span></label>
-  <div class="airow"><input id="faiq" value="${esc(FA.ai||'')}" placeholder="e.g. SS under 30 with 20+ HRs who becomes a free agent after 2027" autocomplete="off">${fsel('faioff',[['all','All four offseasons'],...[0,1,2,3].map(i=>[i,label(i)])],FA.aioff??'all')}<button class="go" type="submit">Search</button>${FA.ai?'<button type="button" id="faiclr">Clear</button>':''}</div>
-  <div class="aiex"><span class="note">Try:</span> ${FA_EX.map(x=>`<button type="button" class="chip" data-faiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
+  <form class="aibox" id="faif"><label for="faiq"><b>${aiHasKey()?'Ask about free agents or describe who you want':'Search upcoming free agents'}</b> <span class="note">in plain English${aiHasKey()?', answered by Claude':': position, stats, age when he hits the market, handedness, price, which offseason'}</span></label>
+  <div class="airow"><input id="faiq" value="${esc(FA.ai||'')}" placeholder="${aiHasKey()?'e.g. Which shortstops hit free agency after 2027, and who should we plan for?':'e.g. SS under 30 with 20+ HRs who becomes a free agent after 2027'}" autocomplete="off">${fsel('faioff',[['all','All four offseasons'],...[0,1,2,3].map(i=>[i,label(i)])],FA.aioff??'all')}<button class="go" type="submit">${aiHasKey()?'Ask':'Search'}</button>${FA.ai?'<button type="button" id="faiclr">Clear</button>':''}</div>
+  <div class="aiex"><span class="note">Try:</span> ${(aiHasKey()?FA_QEX:FA_EX).map(x=>`<button type="button" class="chip" data-faiex="${esc(x)}">${esc(x)}</button>`).join('')}</div>${aiKeyNote()}</form>
   <div id="faiout"></div>
   <div class="needs facs">${classes.map(tile).join('')}</div>
   <div class="filters"><label>Position ${fsel('fpos',[['all','All'],['h','All hitters'],['p','All pitchers'],...BUCKETS.filter(b=>b!=='DH').map(b=>[b,b]),['DH','DH / two-way']],FA.pos||'all')}</label>
@@ -1652,7 +1657,7 @@ async function viewFA(){
   $('#fneed').onchange=e=>{FA.need=e.target.checked;save();draw()};
   /* plain-English search over all four classes (the same reader as the Trade Finder's) */
   const faPay=r=>{PEND={team:teamId,season,fa:true,inP:{id:r.id,name:r.name,age:r.Age,team:teamId,b:BUCKETS.includes(r.b)?r.b:'X',war:+r[S+' WAR']||0,svc:svcYears(L.P[r.id]?.debut),st:{k:'fa',t:'Free agent signing (est.)',ctl:null},est:r.aav,sal:r.aav,faEnd:PY()+r.yrs-1,isP:['SP','RP'].includes(r.Pos)},estSal:r.aav,estYrs:r.yrs,back:'fa',out:[],outNames:[],fromClub:r.Club};location.hash='payroll'};
-  const aiRun=()=>{const box=$('#faiout'),text=(FA.ai||'').trim();if(!text){box.innerHTML='';return}
+  const aiRun=(box=$('#faiout'))=>{const text=(FA.ai||'').trim();if(!text){box.innerHTML='';return}
     const q=aiParse(text),pick=FA.aioff??'all';
     const offs=q.off!=null&&q.off>=0&&q.off<=3?[q.off]:pick==='all'?[0,1,2,3]:[+pick];
     const chips=aiChips(q).filter(c=>!/^(Trade targets|Free agents only|Rental|\d\+ more years|Signed or controlled|Only clubs likely)/.test(c));
@@ -1676,13 +1681,34 @@ async function viewFA(){
     const all=secs.flatMap(x=>x.rows);
     box.querySelectorAll('[data-faipay]').forEach(b=>b.onclick=()=>faPay(all.find(r=>r.id===+b.dataset.faipay)));
   };
-  const aiGo=v=>{FA.ai=v.trim();save();if($('#faiclr'))$('#faiclr').hidden=!FA.ai;aiRun()};
-  $('#faif').onsubmit=e=>{e.preventDefault();aiGo($('#faiq').value)};
-  $('#faioff').onchange=e=>{FA.aioff=e.target.value;save();aiRun()};
-  main.querySelectorAll('[data-faiex]').forEach(b=>b.onclick=()=>{$('#faiq').value=b.dataset.faiex;aiGo(b.dataset.faiex)});
-  if($('#faiclr'))$('#faiclr').onclick=()=>{$('#faiq').value='';aiGo('')};
+  const aiGo=(v,ask)=>{FA.ai=v.trim();save();if($('#faiclr'))$('#faiclr').hidden=!FA.ai;
+    if(ask&&FA.ai&&aiHasKey())aiAskBox('fa',FA.ai,$('#faiout'),`The reader typed this into the Free agency tab's search box${pick()!=='all'?` with the offseason menu set to the winter after ${S+(+pick())}`:''}. For questions about who will be available, call find_players with where "free_agents" (unsigned now) and/or "upcoming_free_agents" (contracts ending in the next three seasons), and recommend the best few by name with a one-line reason each, using the numbers it returns. Note that the MLB lockout may affect signings if relevant. GM Desk shows its own quick-search table of matches right under your answer, so pick and explain rather than listing everyone. If it is a different question, just answer it. Keep it under 200 words.`,aiRun);
+    else{BOXC.fa=null;aiRun()}};
+  const pick=()=>FA.aioff??'all';
+  $('#faif').onsubmit=e=>{e.preventDefault();aiGo($('#faiq').value,true)};
+  $('#faioff').onchange=e=>{FA.aioff=e.target.value;save();const t=$('#faiout .aitbl');if(t)aiRun(t);else aiRun()};
+  main.querySelectorAll('[data-faiex]').forEach(b=>b.onclick=()=>{$('#faiq').value=b.dataset.faiex;aiGo(b.dataset.faiex,true)});
+  if($('#faiclr'))$('#faiclr').onclick=()=>{BOXC.fa?.stream?.abort();BOXC.fa=null;$('#faiq').value='';aiGo('')};
   draw();aiRun();
 }
+/* the Trade Finder and Free agency boxes: with a Claude key they answer the question (using the Agent and its find_players tool),
+   then show GM Desk's quick-search tables underneath; without a key they run the free built-in search only */
+const BOXC={};
+const aiHasKey=()=>!!store.get(AG_KEY);
+const aiKeyNote=()=>aiHasKey()?`<p class="note aikeyn">Claude answers your question first (about a few cents each, on your Claude key), then the quick-search matches show below. Follow-up questions remember the conversation until you press Clear.</p>`
+  :`<p class="note aikeyn">This free search matches players by position, stats, age and contract. To ask real questions (for example “who is the best left fielder we could afford, and what would it cost?”), add your Claude key on the <a href="#agent">Agent</a> tab once; then this box answers them too.</p>`;
+function aiAskBox(key,text,box,hint,tables){
+  const conv=BOXC[key]??={msgs:[],stream:null,busy:false};
+  if(conv.busy){conv.stream?.abort();return}
+  box.innerHTML=`<div class="ag-q">${esc(text)}</div><div class="ag-a"></div><div class="aitbl"></div>`;
+  const a=box.querySelector('.ag-a'),entry={q:text,text:'',status:'',done:false};
+  let raf=0;const render=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!document.body.contains(a))return;
+    a.innerHTML=(entry.text?agMd(entry.text):'')+(entry.status?`<div class="ag-st"><span class="spin"></span>${esc(entry.status)} <button type="button" class="aistop" style="min-height:32px">Stop</button></div>`:'')+(entry.err?`<p class="ag-err">${esc(entry.err)}</p>`:'')+(entry.done&&entry.cost?`<div class="ag-foot">Cost of this answer: about ${entry.cost<.01?'under 1¢':Math.round(entry.cost*100)+'¢'} on your Claude account · ask a follow-up in the box above, or press Clear to start over</div>`:'');
+    const st=a.querySelector('.aistop');if(st)st.onclick=()=>conv.stream?.abort()})};
+  conv.busy=true;agAskAI(entry,render,conv,hint).finally(()=>{conv.busy=false;render()});
+  const q=aiParse(text);if(q.pos.size||q.f.length||q.age.length||q.hand)tables(box.querySelector('.aitbl')); // the quick-search table only when the question names a kind of player
+}
+const FA_QEX=['Which shortstops hit free agency after 2027, and who should we plan for?','Who is the best starting pitcher still unsigned this winter?','Which of our own players become free agents next winter, and who should we extend?','Catcher with good defense under 32'];
 const FA_EX=['SS under 30 with 20+ HRs','Starting pitcher with an ERA under 3.50 who becomes a free agent after 2027','Left-handed reliever with 25%+ strikeouts','Outfielder with an OPS over .800, next winter','Catcher with good defense under 32','Cheap power bat under $10M a year'];
 
 /* ---------- injuries ----------
@@ -4054,7 +4080,37 @@ async function agTool(name,input){
     const hits=/^\d+$/.test(q)?(C.p[q]?[[q,C.p[q]]]:[]):Object.entries(C.p).filter(([,v])=>norm(v.n).includes(norm(q))).slice(0,5);
     if(!hits.length)return{txt:`No contract on file for "${q}" (contracts.js covers players on 40-man rosters as of ${C.asOf}). Free agents who have not signed are not in it.`};
     return{txt:JSON.stringify({asOf:C.asOf,source:C.source,players:hits.map(([id,v])=>({mlbId:+id,team:teams[v.t]?.name||v.t,...v}))})}}
+  if(name==='find_players')return agFindPlayers(input);
   return{err:'unknown tool'}}
+/* the Trade Finder / Free agency search, as a tool: GM Desk's own season stats, contracts, projections and free agent lists */
+async function agFindPlayers(input){
+  const d=typeof input?.description==='string'?input.description.trim():'';if(!d)return{err:'give a description, e.g. "LF under 28 with 20+ HR"'};
+  const where=['trade','free_agents','upcoming_free_agents','all'].includes(input?.where)?input.where:'all',lim=clamp(Math.round(+input?.limit||12),1,30);
+  const L=await league();let PD=null,SM={},F=null;try{PD=payTotals(await payrollData())}catch(e){}try{SM=await standingsMap()}catch(e){}try{F=await faLists()}catch(e){}
+  await ctLoad();if(!L.hById){L.hById={};L.pById={};L.H.forEach(r=>L.hById[r.id]=r);L.Pi.forEach(r=>L.pById[r.id]=r)}
+  const q=aiParse(d),groups=q.grp==='both'?['h','p']:[q.grp];
+  const r1=v=>v==null||isNaN(v)?null:+(+v).toFixed(1),r3=v=>v==null||isNaN(v)?null:fmt(+v,3);
+  const row=(r,extra)=>{const o={mlbId:r.id,name:r.name,club:r.Club,pos:r.Pos,age:r.Age,[season+'_war']:r1(r.WAR),proj_war:r1(r['Proj WAR']??projWAR(r))};
+    if(r.kind==='p')Object.assign(o,{ip:r1(r.IP),era:r.ERA,fip:r1(r.FIP),whip:r.WHIP,k_pct:r1(r['K%']),bb_pct:r1(r['BB%']),saves:r.SV});
+    else Object.assign(o,{pa:r.PA,avg:r3(r.AVG),obp:r3(r.OBP),slg:r3(r.SLG),hr:r.HR,sb:r.SB,wrc_plus:r['wRC+'],def:r1(r.Def)});
+    return Object.assign(o,extra)};
+  const faYear=r=>{const c=ctUsable()?ctOf(r.id):null;if(!c)return null;const e=c.k==='con'?ctEnd(c)??(c.fa?c.fa-1:null):c.fa?c.fa-1:null;return e};
+  const out={searched_for:d,read_as:aiChips(q).filter(c=>!/^(Trade targets|Free agents only)/.test(c)),words_not_understood:q.left,stats_season:season,my_club:teams[teamId]?.name,
+    note:'Stats are '+season+' regular season (100+ PA hitters, 30+ IP starters, 15+ IP relievers). proj_war is GM Desk\'s full-season pace trimmed for age. Salaries in $M. Est. prices are GM Desk estimates.'};
+  const want=w=>where==='all'||where===w;
+  for(const g of groups){const pool=g==='p'?L.Pi:L.H,key=g==='p'?'pitchers':'hitters';
+    if(want('trade')){const rows=pool.filter(r=>r.teamId&&r.teamId!==teamId&&aiMatch(q,r,{PD,SM})).sort((a,b)=>tradeValue(b)-tradeValue(a));
+      (out.trade_targets??={})[key]={total:rows.length,top:rows.slice(0,lim).map(r=>row(r,{club_status:clubStatus(SM,r.teamId)||null,control:ctlText(r),salary_m:PD?r1(salOfRow(r,PD)):null,trade_value:r1(tradeValue(r))}))}}
+    if(want('free_agents')&&F){const seen=new Set(),rows=[],k=PD?.k??1;
+      for(const f of F.now){const id=f.player?.id;if(!id||seen.has(id)||NOTFA.test(f.notes||'')||f.newTeam?.id)continue;seen.add(id);const st=(g==='p'?L.pById:L.hById)[id];if(!st)continue;
+        const pw=projWAR(st),r={...st,teamId:f.originalTeam?.id??st.teamId,Club:abbr(f.originalTeam?.id??st.teamId),'Proj WAR':pw,aav:clamp(faRaw(Math.max(pw,0))*k,1,45)};if(aiMatch(q,r,{isFA:true,PD,SM}))rows.push(r)}
+      rows.sort((a,b)=>b['Proj WAR']-a['Proj WAR']);
+      (out.unsigned_free_agents_now??={})[key]={total:rows.length,top:rows.slice(0,lim).map(r=>row(r,{left_club:r.Club,est_price_m_per_year:r1(r.aav)}))}}
+    if(want('upcoming_free_agents')){const y0=PY(),rows=pool.filter(r=>{const y=faYear(r);if(y==null||y<y0||y>y0+2)return false;r._fa=y;return aiMatch(q,{...r,Age:+r.Age+(y-season)},{isFA:true,PD,SM})}).sort((a,b)=>projWAR(b)-projWAR(a));
+      (out.upcoming_free_agents??={})[key]={total:rows.length,top:rows.slice(0,lim).map(r=>row(r,{free_agent_after_season:r._fa,contract:ctLabel(ctOf(r.id))||null,salary_m:PD?r1(salOfRow(r,PD)):null}))}}
+  }
+  return{txt:agTrim(JSON.stringify(out))};
+}
 const AG_TOOLS=[
   {name:'mlb_api',eager_input_streaming:true,
    description:'GET any path on MLB’s official Stats API (https://statsapi.mlb.com/api/v1) and return the JSON. Use it for live and historical stats, rosters, standings, schedules and scores, transactions, injuries (IL moves are transactions), draft picks, prospects’ minor league stats, coaches and team info. Add &fields=... to trim big replies. Useful paths: /people/search?names=Juan%20Soto&sportIds=1,11,12,13,14,16&hydrate=currentTeam (find a player id); /people/{id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=[yearByYear]); /people/{id}/stats?stats=season,sabermetrics&group=hitting&season=2026 (WAR, wRC+, FIP via sabermetrics); /people/{id}/stats?stats=statSplits&sitCodes=vl,vr&group=hitting&season=2026; /teams/{teamId}/roster?rosterType=40Man&hydrate=person; /standings?leagueId=103,104&season=2026; /schedule?sportId=1&date=2026-07-04&hydrate=linescore; /transactions?teamId={teamId}&startDate=2026-11-01&endDate=2026-12-11; /stats?stats=season&group=hitting&season=2026&sportId=1&playerPool=qualified&sortStat=homeRuns&limit=10; /draft/2026?limit=40; /teams/{teamId}/coaches.',
@@ -4062,6 +4118,9 @@ const AG_TOOLS=[
   {name:'contract',eager_input_streaming:true,
    description:'Look up real MLB contracts from GM Desk’s contracts file (Spotrac, every player on a 40-man roster). Search by player name (or part of it) or MLB player id. Fields: n name; t team; k = con (signed contract) | arb (arbitration) | pre (pre-arbitration, about the league minimum); fa = year he reaches free agency; y = {season: [salary paid that season in $M, luxury-tax figure in $M, flag]} where flag "" signed, "h" paid under his previous deal, "p" player option, "o" season after an opt-out, "c" club option, "m" mutual option, "v" vesting option, "e" projected arbitration salary, "a" arbitration year amount not set, "r" pre-arbitration; c = {yrs, val total $M, aav, from, to, type, sb signing bonus}; sm summary; nt notes.',
    input_schema:{type:'object',properties:{player:{type:'string',description:'Player name, e.g. "Tarik Skubal", or MLB id.'}},required:['player'],additionalProperties:false}},
+  {name:'find_players',eager_input_streaming:true,
+   description:'Search every MLB player in GM Desk\'s own data (this season\'s stats, real contracts, projected WAR, trade value, MLB\'s free agent list) with a short plain-English description, and get the best matches. Use it for "who could we trade for / sign" questions. The description is read by a simple parser: give a position (C, 1B, 2B, 3B, SS, LF, CF, RF, DH, outfielder, infielder, SP/starter, RP/reliever), stat limits with numbers (AVG, OBP, SLG, OPS, ISO, wRC+, HR, RBI, SB, Def, WAR, ERA, FIP, WHIP, K%, BB%, K-BB%, GB%, saves, innings, strikeouts, e.g. "20+ HR", "ERA under 3.50", "K% over 25"), age ("under 28"), handedness (lefty, righty, switch hitter), salary ("under $10M"), control ("signed through 2028", "3+ years of control", "rental"), and words like power, speedy, good defense, contact, power arm, likely seller, AL/NL or a club name. One player type per call; call it several times for several types. read_as shows how it understood the description; check it. where: trade = players on other clubs; free_agents = unsigned on this winter\'s list; upcoming_free_agents = players whose contracts end in the next three seasons; all = every list.',
+   input_schema:{type:'object',properties:{description:{type:'string',description:'e.g. "LF under 28 with 20+ HR and an AVG over .250"'},where:{type:'string',enum:['trade','free_agents','upcoming_free_agents','all']},limit:{type:'integer',description:'How many of each list to return, 1-30 (default 12).'}},required:['description'],additionalProperties:false}},
   {type:'web_search_20260318',name:'web_search',max_uses:4},
 ];
 function agSystem(){
@@ -4069,7 +4128,7 @@ function agSystem(){
   const clubs=Object.values(teams).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`${t.name} = ${t.id}`).join('; ');
   const fixed=`You are the Agent inside GM Desk, a free web app for following Major League Baseball like a general manager. People type questions into the Agent tab. You answer three kinds of questions:
 1. How to use GM Desk: say which tab has it and how to use it, always with a link to that tab.
-2. Questions about players, teams, contracts, stats, prospects, injuries, trades and free agency: look the facts up with your tools instead of relying on memory. Use mlb_api for stats, rosters, standings and transactions, contract for salaries and contract years, and web_search for news, rumors, signings or anything recent the other two don't cover.
+2. Questions about players, teams, contracts, stats, prospects, injuries, trades and free agency: look the facts up with your tools instead of relying on memory. Use find_players to find trade targets and free agents who fit a description (it uses GM Desk's own numbers, so its lists match the Trade finder and Free agency tabs), mlb_api for stats, rosters, standings and transactions, contract for salaries and contract years, and web_search for news, rumors, signings or anything recent the other two don't cover.
 3. General baseball and front office questions (rules, the CBA, strategy, history, what a stat means): answer from knowledge, and use web_search when the answer could have changed recently.
 
 How to write:
@@ -4089,8 +4148,8 @@ MLB team ids: ${clubs}.`;
   return[{type:'text',text:fixed,cache_control:{type:'ephemeral'}},{type:'text',text:now}]}
 /* rough price in US$ for one question (Claude Opus 5.5: $4 in / $20 out per million tokens, cache writes $5, cache reads $0.20, web searches 1 cent) */
 const agCost=u=>((u.in||0)*4+(u.cw||0)*5+(u.cr||0)*.2+(u.out||0)*20)/1e6+(u.ws||0)*.01;
-async function agAskAI(entry,render){
-  const start=AG.msgs.length;AG.msgs.push({role:'user',content:entry.q});
+async function agAskAI(entry,render,conv=AG,hint=''){
+  const start=conv.msgs.length;conv.msgs.push({role:'user',content:entry.q});
   const u={in:0,cw:0,cr:0,out:0,ws:0};
   try{
     entry.status='Starting the Agent…';render();
@@ -4098,19 +4157,19 @@ async function agAskAI(entry,render){
     const client=new AG.mod.default({apiKey:store.get(AG_KEY),dangerouslyAllowBrowser:true});
     for(let turn=0;turn<12;turn++){
       entry.status='Thinking…';render();
-      const stream=AG.stream=client.beta.messages.stream({model:AG_MODEL,max_tokens:16000,output_config:{effort:'medium'},
-        betas:['server-side-fallback-2026-07-01'],fallbacks:'default',system:agSystem(),tools:AG_TOOLS,messages:AG.msgs});
+      const stream=conv.stream=client.beta.messages.stream({model:AG_MODEL,max_tokens:16000,output_config:{effort:'medium'},
+        betas:['server-side-fallback-2026-07-01'],fallbacks:'default',system:hint?[...agSystem(),{type:'text',text:hint}]:agSystem(),tools:AG_TOOLS,messages:conv.msgs});
       stream.on('streamEvent',ev=>{
         if(ev.type==='content_block_start'){const b=ev.content_block;
           if(b.type==='server_tool_use'){entry.status='Searching the web…';render()}
-          else if(b.type==='tool_use'){entry.status=b.name==='contract'?'Checking contracts…':'Looking it up in MLB data…';render()}
+          else if(b.type==='tool_use'){entry.status=b.name==='contract'?'Checking contracts…':b.name==='find_players'?'Searching every player in GM Desk…':'Looking it up in MLB data…';render()}
           else if(b.type==='thinking'){entry.status='Thinking…';render()}
           else if(b.type==='text'&&entry.text&&!/\n\s*$/.test(entry.text))entry.text+='\n\n'}});
       stream.on('text',d=>{entry.text+=d;entry.status='';render()});
-      const msg=await stream.finalMessage();AG.stream=null;
+      const msg=await stream.finalMessage();conv.stream=null;
       const us=msg.usage||{};u.in+=us.input_tokens||0;u.cw+=us.cache_creation_input_tokens||0;u.cr+=us.cache_read_input_tokens||0;u.out+=us.output_tokens||0;u.ws+=us.server_tool_use?.web_search_requests||0;
       entry.cost=agCost(u);
-      AG.msgs.push({role:'assistant',content:msg.content});
+      conv.msgs.push({role:'assistant',content:msg.content});
       if(msg.stop_reason==='refusal'){entry.text+=(entry.text?'\n\n':'')+'_The Agent declined to answer that one. Try asking it a different way._';break}
       if(msg.stop_reason==='pause_turn')continue;
       if(msg.stop_reason!=='tool_use')break;
@@ -4118,11 +4177,11 @@ async function agAskAI(entry,render){
       const results=await Promise.all(calls.map(async b=>{
         let r;try{r=await agTool(b.name,b.input)}catch(e){r={err:'failed: '+e.message}}
         return{type:'tool_result',tool_use_id:b.id,content:r.txt||r.err||'',...(r.err===true||(r.err&&!r.txt)?{is_error:true}:{})}}));
-      AG.msgs.push({role:'user',content:results});
+      conv.msgs.push({role:'user',content:results});
     }
     if(!entry.text.trim())entry.text='_No answer came back. Try asking again._';
   }catch(e){
-    AG.msgs.length=start;AG.stream=null;const M=AG.mod||{};
+    conv.msgs.length=start;conv.stream=null;const M=AG.mod||{};
     entry.err=M.APIUserAbortError&&e instanceof M.APIUserAbortError?'Stopped.'
       :M.AuthenticationError&&e instanceof M.AuthenticationError?'That API key didn’t work. Check it under “Agent key” below (it should start with sk-ant-), or make a new one.'
       :M.PermissionDeniedError&&e instanceof M.PermissionDeniedError?'Your Claude account doesn’t allow this request. Check the key’s workspace in the Claude Console.'
