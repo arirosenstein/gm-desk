@@ -331,6 +331,25 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
 .ts-h{display:flex;gap:8px;align-items:center}.ts-h b{font-size:17px}
 .ts-rk{display:inline-block;min-width:42px;text-align:center;border-radius:99px;padding:1px 8px;font-size:13px;font-weight:600;background:var(--hover);color:var(--ink);border:1px solid var(--line)}
 .ts-rk.g{background:var(--good-bg);color:var(--good);border-color:var(--good)}.ts-rk.b{background:var(--bad-bg);color:var(--hot);border-color:var(--hot)}
+.ts-yrs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px}.ts-yr{min-height:38px;padding:0 14px;border-radius:99px;font-size:15px}.ts-yr.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600}
+.ts-rk.g2{background:color-mix(in srgb,var(--good-bg) 70%,transparent);color:var(--good);border-color:color-mix(in srgb,var(--good) 40%,transparent)}.ts-rk.b2{background:color-mix(in srgb,var(--bad-bg) 70%,transparent);color:var(--hot);border-color:color-mix(in srgb,var(--hot) 40%,transparent)}
+.kpi.ts-kg{border-color:var(--good);background:var(--good-bg)}.kpi.ts-kg b{color:var(--good)}.kpi.ts-kg2{border-color:color-mix(in srgb,var(--good) 45%,var(--line));box-shadow:inset 0 4px 0 var(--good)}
+.kpi.ts-kb{border-color:var(--hot);background:var(--bad-bg)}.kpi.ts-kb b{color:var(--hot)}.kpi.ts-kb2{border-color:color-mix(in srgb,var(--hot) 45%,var(--line));box-shadow:inset 0 4px 0 var(--hot)}
+.ts-bl.ts-bl-g,.ts-bl.ts-bl-g2{border-left-color:var(--good)}.ts-bl.ts-bl-b,.ts-bl.ts-bl-b2{border-left-color:var(--hot)}
+.ts-glance{display:grid;gap:8px;margin:0 0 14px;padding:12px 14px}.ts-glance>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ts-glance h4{margin:0;width:6.5em;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.ts-chip{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 9px;font-size:14px;border:1px solid var(--line);background:var(--panel);margin:2px 4px 2px 0}.ts-chip b{font-size:13px}
+.ts-chip.t-g{background:color-mix(in srgb,var(--good) 30%,var(--panel));border-color:var(--good)}.ts-chip.t-g2{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
+.ts-chip.t-b{background:color-mix(in srgb,var(--hot) 28%,var(--panel));border-color:var(--hot)}.ts-chip.t-b2{background:var(--bad-bg);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
+.ts-key{margin:4px 0 0}.ts-key .ts-chip{font-size:12px;padding:1px 8px}
+.ts-list li.ts-g,.ts-list li.ts-b{border-top:0;margin:6px 0;padding:8px 10px;border-radius:8px}.ts-list li.ts-g{background:var(--good-bg);border-left:4px solid var(--good)}.ts-list li.ts-b{background:var(--bad-bg);border-left:4px solid var(--hot)}
+table.ts-rc td.ts-cg{background:color-mix(in srgb,var(--good) 26%,var(--panel))}table.ts-rc td.ts-cg2{background:var(--good-bg)}table.ts-rc td.ts-cb{background:color-mix(in srgb,var(--hot) 24%,var(--panel))}table.ts-rc td.ts-cb2{background:var(--bad-bg)}
+.ts-up{color:var(--good);font-weight:600}.ts-dn{color:var(--hot);font-weight:600}
+table.ts-tr th.on,table.ts-tr td.on{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}table.ts-tr th.on{background:var(--accent-bg)}table.ts-tr th button.pl{font-weight:700}
+.ts-years{list-style:none;margin:0;padding:0;display:grid;gap:8px}.ts-years li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}.ts-years li.on{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+.ts-yh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ts-yb{margin-top:4px;font-size:14px}.ts-dot{width:12px;height:12px;border-radius:50%;display:inline-block;background:var(--line)}.ts-dot.t-g{background:var(--good)}.ts-dot.t-g2{background:color-mix(in srgb,var(--good) 55%,var(--panel))}.ts-dot.t-b{background:var(--hot)}.ts-dot.t-b2{background:color-mix(in srgb,var(--hot) 55%,var(--panel))}
+.posh.pv-g{border-top-color:var(--good)}.posh.pv-b{border-top-color:var(--hot)}.posh.pv-b2{border-top-color:color-mix(in srgb,var(--hot) 45%,var(--line))}
+.pv-tag{font-size:13px;font-weight:600;border-radius:99px;padding:1px 10px;border:1px solid var(--line);background:var(--hover);color:var(--mute);align-self:center}.pv-tag.pv-g{background:var(--good-bg);color:var(--good);border-color:var(--good)}.pv-tag.pv-b{background:var(--bad-bg);color:var(--hot);border-color:var(--hot)}.pv-tag.pv-b2{background:var(--bad-bg);color:var(--hot);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
+td.pv-g{background:var(--good-bg)}td.pv-b{background:var(--bad-bg)}.ts-list a{color:inherit}
 .ts-needs{list-style:none;margin:0;padding:0}.ts-needs li{margin:0 0 8px}.ts-nd{min-height:40px;margin-right:6px}
 table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:var(--mute);background:var(--bg);text-transform:uppercase;font-size:12px;letter-spacing:.05em}
 /* Agent tab (#agent): AI answers about GM Desk, players and baseball */
@@ -2140,14 +2159,32 @@ async function viewPayroll(){
   const perWar=(s,w)=>w>=.5?s/w:null;
   const mlbTot=ids.reduce((a,id)=>a+T[id].total,0),mlbWar=ids.reduce((a,id)=>a+T[id].war,0);
   const tot=cmp(t=>t.total),me=T[teamId],line=luxTax(0,PY(),1).line;
-  const tile=(l,v,sub)=>`<div class="kpi"><span>${l}</span><b>${v}</b><small>${sub||'&nbsp;'}</small></div>`;
+  const tile=(l,v,sub,tone='')=>`<div class="kpi${tone?' ts-k'+tone:''}"><span>${l}</span><b>${v}</b><small>${sub||'&nbsp;'}</small></div>`;
   const myPW=perWar(me.total,me.war),lgPW=mlbTot/Math.max(mlbWar,1);
   const posRows=BUCKETS.map(b=>({b,s:cmp(t=>t.pos[b]?.sal||0),w:me.pos[b]?.war||0,mlbPW:perWar(ids.reduce((a,id)=>a+(T[id].pos[b]?.sal||0),0),ids.reduce((a,id)=>a+(T[id].pos[b]?.war||0),0))}));
-  const pwCell=(v,ref)=>v==null?'<td class="note">—</td>':`<td class="${ref&&v<ref*.85?'up':ref&&v>ref*1.15?'dn':''}">${$m(v)}</td>`;
-  const plTable=list=>{
+  const pwCell=(v,ref)=>v==null?'<td class="note">—</td>':`<td class="${ref&&v<ref*.85?'up pv-g':ref&&v>ref*1.15?'dn pv-b':''}">${$m(v)}</td>`;
+  /* value verdicts: where the money buys wins and where it doesn't (WAR priced at the MLB rate for that spot) */
+  const posV=x=>{const pw=perWar(x.s.club,x.w),ref=x.mlbPW||lgPW;
+    if(x.s.club<1&&x.w<.5)return {k:'b2',t:'Empty spot',why:`${fmt(x.w,1)} WAR from ${$m(x.s.club)}`};
+    if(x.w>=1&&pw!=null&&pw<ref*.8)return {k:'g',t:'Good value',why:`${$m(pw)} per WAR (MLB ${$m(ref)} at this spot)`};
+    if(x.s.club>=8&&(pw==null||pw>ref*1.25))return {k:'b',t:x.w<1?'Paying a lot for little':'Pricey for what it gives',why:pw==null?`${$m(x.s.club)} for ${fmt(x.w,1)} WAR`:`${$m(pw)} per WAR (MLB ${$m(ref)} at this spot)`};
+    if(x.w<.5)return {k:'b2',t:'Little production',why:`${fmt(x.w,1)} WAR from ${$m(x.s.club)}`};
+    return {k:'',t:'Fair price',why:pw!=null?`${$m(pw)} per WAR (MLB ${$m(ref)})`:''}};
+  posRows.forEach(x=>x.v=posV(x));
+  const surplus=p=>p.war*lgPW-p.sal;
+  const bargains=mine.filter(p=>p.war>=1&&surplus(p)>2).sort((a,b)=>surplus(b)-surplus(a)).slice(0,4);
+  const overpays=mine.filter(p=>p.sal>=5&&surplus(p)<-3).sort((a,b)=>surplus(a)-surplus(b)).slice(0,4);
+  const pvLi=(p,good)=>`<li class="ts-${good?'g':'b'}"><div class="ts-h"><b><button class="pl" data-pid="${p.id}">${esc(p.name)}</button></b> <span class="note">${esc(p.b==='X'?'':p.b)}</span></div><div class="note">${$m(p.sal)} for ${fmt(p.war,1)} WAR · ${good?'his wins are worth about '+$m(surplus(p))+' more than his pay':'about '+$m(-surplus(p))+' more than his wins are worth'}</div></li>`;
+  const posLi=x=>`<li class="ts-${x.v.k[0]==='g'?'g':'b'}"><div class="ts-h"><b><a href="#pay-${x.b}">${esc(POSNAME[x.b])}</a></b> <span class="pv-tag pv-${x.v.k}">${esc(x.v.t)}</span></div><div class="note">${esc(x.v.why)}</div></li>`;
+  const goodPos=posRows.filter(x=>x.v.k==='g'),badPos=posRows.filter(x=>x.v.k==='b'||x.v.k==='b2').sort((a,b)=>(a.v.k==='b'?0:1)-(b.v.k==='b'?0:1));
+  const valueGrid=`<div class="ts-grid" style="margin-bottom:16px">
+    <section class="card ts-s"><h3>Where the money works</h3>${goodPos.length||bargains.length?`<ul class="ts-list">${goodPos.map(posLi).join('')}${bargains.map(p=>pvLi(p,true)).join('')}</ul>`:'<p class="note">No position or player stands out as a bargain.</p>'}</section>
+    <section class="card ts-w"><h3>Where it doesn’t</h3>${badPos.length||overpays.length?`<ul class="ts-list">${badPos.map(posLi).join('')}${overpays.map(p=>pvLi(p,false)).join('')}</ul>`:'<p class="note">No position or contract stands out as overpaid.</p>'}</section></div>
+  <p class="note" style="margin-top:-8px">A win (WAR) is priced at the MLB rate, ${$m(lgPW)}, using ${season} WAR. Green spots buy wins cheaply, red spots cost a lot for what they give or give almost nothing.</p>`;
+  const plTable=(list,ref=lgPW)=>{
     if(!list.length)return '<p class="note">Nobody on the 40-man roster is listed here right now.</p>';
     list=[...list].sort((a,b)=>b.sal-a.sal);
-    return `<div class="scroll"><table class="d"><thead><tr>${['Player','Age','Contract','Paid through','WAR','Salary ($M)','Tax figure ($M)','$ per WAR'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${list.map(p=>{const opt=p.ct?ctOpts(p.ct).filter(o=>o.y>PY()):[];const endSrc=CEND[p.id]?'yours':p.ctEnd!=null?(p.ct.k==='con'?'signed':'control'):'est.';return `<tr${p.incoming?' class="me"':''}><td><button class="pl" data-pid="${p.id}">${esc(p.name)}</button>${p.incoming?'<span class="tag">incoming</span>':''}</td><td>${esc(p.age)}</td><td class="l">${esc(p.st?.t||'')}${p.ct?.c?.aav?` <span class="note">· AAV ${$m(p.ct.c.aav)}</span>`:''}${!p.ct&&p.st?` <span class="note">(${p.svc} yr${p.svc===1?'':'s'}, est.)</span>`:''}</td><td class="sal"><span hidden>${defEnd(p)}</span>${p.incoming?defEnd(p):`<input type="number" min="${PY()}" max="${PY()+15}" step="1" inputmode="numeric" data-end="${p.id}" value="${CEND[p.id]??''}" placeholder="${defEnd(p)}" aria-label="Last year of ${esc(p.name)}’s contract" style="width:5.5em">`}<span class="note"> ${endSrc}${opt.length?`<br>+ ${opt.map(o=>`${o.y} ${o.t}${o.v?' '+$m(o.v):''}`).join(', ')}`:''}</span></td><td>${fmt(p.war,1)}</td><td class="sal"><span hidden>${p.sal.toFixed(2)}</span>${p.incoming?$m(p.sal):`<input type="number" min="0" step="0.1" inputmode="decimal" data-sal="${p.id}" value="${p.ov!=null?p.ov:''}" placeholder="${(p.base??p.est).toFixed(2).replace(/0$/,'')}" aria-label="${esc(p.name)} salary in millions">`}<span class="note"> ${p.ov!=null?'yours':SRCN[p.src]||'est.'}</span></td><td>${p.ov!=null?fmt(p.ov,1):p.tax!=null?fmt(p.tax,1):'<span class="note">'+fmt(p.sal,1)+'</span>'}</td>${pwCell(perWar(p.sal,p.war))}</tr>`}).join('')}</tbody></table></div>`};
+    return `<div class="scroll"><table class="d"><thead><tr>${['Player','Age','Contract','Paid through','WAR','Salary ($M)','Tax figure ($M)','$ per WAR'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${list.map(p=>{const opt=p.ct?ctOpts(p.ct).filter(o=>o.y>PY()):[];const endSrc=CEND[p.id]?'yours':p.ctEnd!=null?(p.ct.k==='con'?'signed':'control'):'est.';return `<tr${p.incoming?' class="me"':''}><td><button class="pl" data-pid="${p.id}">${esc(p.name)}</button>${p.incoming?'<span class="tag">incoming</span>':''}</td><td>${esc(p.age)}</td><td class="l">${esc(p.st?.t||'')}${p.ct?.c?.aav?` <span class="note">· AAV ${$m(p.ct.c.aav)}</span>`:''}${!p.ct&&p.st?` <span class="note">(${p.svc} yr${p.svc===1?'':'s'}, est.)</span>`:''}</td><td class="sal"><span hidden>${defEnd(p)}</span>${p.incoming?defEnd(p):`<input type="number" min="${PY()}" max="${PY()+15}" step="1" inputmode="numeric" data-end="${p.id}" value="${CEND[p.id]??''}" placeholder="${defEnd(p)}" aria-label="Last year of ${esc(p.name)}’s contract" style="width:5.5em">`}<span class="note"> ${endSrc}${opt.length?`<br>+ ${opt.map(o=>`${o.y} ${o.t}${o.v?' '+$m(o.v):''}`).join(', ')}`:''}</span></td><td>${fmt(p.war,1)}</td><td class="sal"><span hidden>${p.sal.toFixed(2)}</span>${p.incoming?$m(p.sal):`<input type="number" min="0" step="0.1" inputmode="decimal" data-sal="${p.id}" value="${p.ov!=null?p.ov:''}" placeholder="${(p.base??p.est).toFixed(2).replace(/0$/,'')}" aria-label="${esc(p.name)} salary in millions">`}<span class="note"> ${p.ov!=null?'yours':SRCN[p.src]||'est.'}</span></td><td>${p.ov!=null?fmt(p.ov,1):p.tax!=null?fmt(p.tax,1):'<span class="note">'+fmt(p.sal,1)+'</span>'}</td>${pwCell(perWar(p.sal,p.war),ref)}</tr>`}).join('')}</tbody></table></div>`};
   const groups={};mine.forEach(p=>(groups[p.b]??=[]).push(p));
   const outP=pend?base.filter(p=>pend.out.includes(p.id)):[];
   const before=D.teams[teamId].sum.total;
@@ -2159,12 +2196,13 @@ async function viewPayroll(){
     <button id="pend" style="min-height:36px">Clear signing</button> <button id="pback" style="min-height:36px">Back to ${pend.back==='trade'?'Trade Finder':'Free agency'}</button></div>`})():''}
   ${pend&&!pend.fa?`<div class="estnote" style="border-color:var(--field2)"><b>Showing a proposed trade (Offer ${esc(pend.offer)}).</b> Adding ${esc(pend.inP.name)} from ${esc(pend.fromClub)} (${$m(pend.inP.sal)}) for ${esc(pend.outNames.join(', '))}. Payroll ${$m(before)} → <b>${$m(me.total)}</b> (${Math.abs(me.total-before)<.05?'no change':(me.total>=before?'+':'−')+$m(Math.abs(me.total-before))})${outP.length?` (${outP.map(p=>esc(p.name)).join(', ')} leave${outP.length===1?'s':''} the 40-man)`:''}. <button id="pend" style="min-height:36px;margin-left:8px">Clear trade</button> <button id="pback" style="min-height:36px">Back to Trade Finder</button></div>`:''}
   <div class="kpis k6">${tile(ctUsable()?'Payroll':'Est. payroll',$m(me.total),`${ordinal(tot.rank)} highest of 30`)+tile('MLB average',$m(tot.mlb),diff(me.total,tot.mlb))+tile(lgName+' average',$m(tot.lg),diff(me.total,tot.lg))+tile(esc(dvName)+' average',$m(tot.dv),diff(me.total,tot.dv))
-   +tile('Tax payroll vs line',$m(me.tax),me.tax>line?`<span class="dn">over the ${$m(line)} line by ${$m(me.tax-line)}</span>`:`${$m(line-me.tax)} under the ${$m(line)} line`)+tile('Cost per WAR',myPW?$m(myPW):'—',`MLB ${$m(lgPW)}${myPW?` · <span class="${myPW<lgPW?'up':'dn'}">${myPW<lgPW?'cheaper':'pricier'}</span>`:''}`)}</div>
+   +tile('Tax payroll vs line',$m(me.tax),me.tax>line?`<span class="dn">over the ${$m(line)} line by ${$m(me.tax-line)}</span>`:`${$m(line-me.tax)} under the ${$m(line)} line`,me.tax>line?'b':line-me.tax<10?'b2':'g2')+tile('Cost per WAR',myPW?$m(myPW):'—',`MLB ${$m(lgPW)}${myPW?` · <span class="${myPW<lgPW?'up':'dn'}">${myPW<lgPW?'cheaper':'pricier'}</span>`:''}`,!myPW?'':myPW<lgPW*.85?'g':myPW<lgPW?'g2':myPW>lgPW*1.15?'b':'b2')}</div>
+  ${valueGrid}
   <h3>Money committed by year</h3>
   <p class="note">What the club owes each season until its last contract runs out. Dark blue is signed contracts (real salaries for each year, including signing bonuses and money the club pays for players on other teams’ books where reported). Light blue on top is club, mutual and vesting options, which aren’t guaranteed and aren’t in the total. Yellow is projected arbitration salaries and pink is pre-arb players at about the minimum, until each can become a free agent. Green is anything you typed in, grey a model estimate. Hover a bar for the breakdown.</p>
   <section class="card ep" id="pfut"></section>
   <h3>Players by position</h3>
-  ${posRows.map(x=>`<div class="posh" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="note">Club <b>${$m(x.s.club)}</b> · ${fmt(x.w,1)} WAR</span><button data-shop="${x.b}" style="min-height:36px;margin-left:auto">Shop in Trade Finder</button></div>${plTable(groups[x.b]||[])}`).join('')}
+  ${posRows.map(x=>`<div class="posh pv-${x.v.k||'m'}" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="pv-tag pv-${x.v.k||'m'}" title="${esc(x.v.why)}">${esc(x.v.t)}</span><span class="note">Club <b>${$m(x.s.club)}</b> · ${fmt(x.w,1)} WAR</span><button data-shop="${x.b}" style="min-height:36px;margin-left:auto">Shop in Trade Finder</button></div>${plTable(groups[x.b]||[],x.mlbPW||lgPW)}`).join('')}
   ${groups.X?`<div class="posh"><h3>Other position players (${groups.X.length})</h3></div>${plTable(groups.X)}`:''}
   <h3>Who the money goes to, year by year ($M)</h3><p class="note">Grouped by position. Plain numbers are signed salaries, grey numbers are projections (arbitration or estimates), italics are option years and green cells are numbers you entered.</p><div id="pfuttab"></div>
   <h3>Override salaries (optional)</h3>
@@ -2209,7 +2247,7 @@ async function viewPayroll(){
     const show=()=>{const el=$('#pres');if(el){el.textContent=msg;el.closest('details').open=true}};if(ok)redraw().then(show);else show();
   };
   const rows=ids.map(id=>({id,n:teams[id].name,t:T[id]})).sort((a,b)=>b.t.total-a.t.total);
-  $('#plg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Club',ctUsable()?'Payroll $M':'Est. payroll $M','Rank','vs MLB avg $M','Tax payroll $M','40-man WAR','$M per WAR','vs tax line $M'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr${r.id===teamId?' class="me"':''}><td><button class="pl" data-team="${r.id}">${esc(r.n)}</button></td><td>${r.t.total.toFixed(1)}</td><td>${i+1}</td><td>${(r.t.total-tot.mlb>=0?'+':'')+(r.t.total-tot.mlb).toFixed(1)}</td><td>${r.t.tax.toFixed(1)}</td><td>${fmt(r.t.war,1)}</td><td>${r.t.war>=.5?(r.t.total/r.t.war).toFixed(1):''}</td><td class="${r.t.tax>line?'dn':''}">${(r.t.tax-line>=0?'+':'')+(r.t.tax-line).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('#plg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${['Club',ctUsable()?'Payroll $M':'Est. payroll $M','Rank','vs MLB avg $M','Tax payroll $M','40-man WAR','$M per WAR','vs tax line $M'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr${r.id===teamId?' class="me"':''}><td><button class="pl" data-team="${r.id}">${esc(r.n)}</button></td><td>${r.t.total.toFixed(1)}</td><td>${i+1}</td><td>${(r.t.total-tot.mlb>=0?'+':'')+(r.t.total-tot.mlb).toFixed(1)}</td><td>${r.t.tax.toFixed(1)}</td><td>${fmt(r.t.war,1)}</td><td class="${r.t.war>=.5?(r.t.total/r.t.war<lgPW*.85?'up pv-g':r.t.total/r.t.war>lgPW*1.15?'dn pv-b':''):''}">${r.t.war>=.5?(r.t.total/r.t.war).toFixed(1):''}</td><td class="${r.t.tax>line?'dn':''}">${(r.t.tax-line>=0?'+':'')+(r.t.tax-line).toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
   $('#plg').querySelectorAll('[data-team]').forEach(b=>b.onclick=e=>{e.stopPropagation();setTeam(+b.dataset.team);viewPayroll().then(()=>scrollTo(0,0)).catch(fail)});
 }
 
@@ -4824,29 +4862,29 @@ const TS_POSW={C:'a catcher','1B':'a first baseman','2B':'a second baseman','3B'
 const TS_LOWBEST=new Set(['con','ctl','hr','tL','tR','ace']);
 const TS_CAP=r=>r.kind==='h'?650:r.role==='SP'?750:300; /* playing-time weight: plate appearances or batters faced, capped */
 /* team stats for every club (one request per split; asking for two splits at once cuts the list short) */
-async function tsResults(){return tsGet('res'+season,async()=>{
+async function tsResults(y=season){return tsGet('res'+y,async()=>{
   const parts=[['h','hitting','season'],['p','pitching','season'],['hl','hitting','statSplits','vl'],['hr','hitting','statSplits','vr'],['sp','pitching','statSplits','sp'],['rp','pitching','statSplits','rp'],['pl','pitching','statSplits','vl'],['pr','pitching','statSplits','vr']];
-  const res=await Promise.all(parts.map(([,g,t,c])=>get(`/teams/stats?stats=${t}&group=${g}&season=${season}&sportIds=1&limit=100${c?'&sitCodes='+c:''}`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[])));
+  const res=await Promise.all(parts.map(([,g,t,c])=>get(`/teams/stats?stats=${t}&group=${g}&season=${y}&sportIds=1&limit=100${c?'&sitCodes='+c:''}`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[])));
   const T={};parts.forEach(([k],i)=>res[i].forEach(s=>{const id=s.team?.id;if(id)(T[id]??={})[k]=s.stat}));return T})}
-async function tsStand(){return tsGet('st'+season,async()=>{const s=await get(`/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`);const m={};(s.records||[]).forEach(r=>r.teamRecords.forEach(t=>m[t.team.id]={...t,divId:r.division?.id,n:r.teamRecords.length}));return m})}
+async function tsStand(y=season){return tsGet('st'+y,async()=>{const s=await get(`/standings?leagueId=103,104&season=${y}&standingsTypes=regularSeason`);const m={};(s.records||[]).forEach(r=>r.teamRecords.forEach(t=>m[t.team.id]={...t,divId:r.division?.id,n:r.teamRecords.length}));return m})}
 async function tsRosters(){return tsGet('ro'+season,async()=>{const ids=Object.keys(teams).map(Number),cur=season===curSeason;
   const all=await Promise.all(ids.map(id=>get(`/teams/${id}/roster?rosterType=40Man${cur?'':'&season='+season}`).then(r=>r.roster||[]).catch(()=>null)));
   const m={};ids.forEach((id,i)=>{if(all[i])m[id]=all[i]});return m})}
 /* farm ranking: the Trade finder's prospect value for every minor leaguer, top 15 per organization summed */
-async function tsFarm(){return tsGet('farm'+season,async()=>{
+async function tsFarm(y=season){return tsGet('farm'+y,async()=>{
   const lvs=[11,12,13,14,16];
-  const st=(g,sp)=>get(`/stats?stats=season&group=${g}&season=${season}&sportId=${sp}&playerPool=ALL&limit=10000`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[]);
-  const [aff,...L]=await Promise.all([get(`/teams?sportIds=${lvs.join(',')}&season=${season}`).then(r=>r.teams||[]).catch(()=>[]),
-    ...lvs.map(sp=>Promise.all([st('hitting',sp),st('pitching',sp),get(`/sports/${sp}/players?season=${season}`).then(r=>r.people||[]).catch(()=>[])]))]);
+  const st=(g,sp)=>get(`/stats?stats=season&group=${g}&season=${y}&sportId=${sp}&playerPool=ALL&limit=10000`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[]);
+  const [aff,...L]=await Promise.all([get(`/teams?sportIds=${lvs.join(',')}&season=${y}`).then(r=>r.teams||[]).catch(()=>[]),
+    ...lvs.map(sp=>Promise.all([st('hitting',sp),st('pitching',sp),get(`/sports/${sp}/players?season=${y}`).then(r=>r.people||[]).catch(()=>[])]))]);
   const parent={};aff.forEach(t=>parent[t.id]=t.parentOrgId);
   const best={};
   lvs.forEach((lv,i)=>{const [hs,ps,pp]=L[i],bio={};pp.forEach(p=>bio[p.id]=p);
     const add=(s,isP)=>{const id=s.player?.id,b=bio[id],org=parent[s.team?.id];if(!id||!b||!org||!teams[org])return;
       if((b.primaryPosition?.type==='Pitcher')!==isP)return;
-      if(b.mlbDebutDate&&+b.mlbDebutDate.slice(0,4)<season)return;
+      if(b.mlbDebutDate&&+b.mlbDebutDate.slice(0,4)<y)return;
       const n=isP?+s.stat.battersFaced||0:+s.stat.plateAppearances||0,c=best[id];
       if(c&&(c.lv<lv||c.lv===lv&&c.n>=n))return;
-      best[id]={id,name:b.fullName,pos:b.primaryPosition?.abbreviation,age:b.currentAge,lv,isP,st:s.stat,org,n}};
+      best[id]={id,name:b.fullName,pos:b.primaryPosition?.abbreviation,age:b.currentAge!=null?b.currentAge-(curSeason-y):null,lv,isP,st:s.stat,org,n}};
     hs.forEach(s=>add(s,false));ps.forEach(s=>add(s,true))});
   const by={};for(const p of Object.values(best)){if(!p.age||p.age>27)continue;p.value=prospectValue(p);(by[p.org]??=[]).push(p)}
   const score={};for(const id in teams){const l=(by[id]||[]).sort((a,b)=>b.value-a.value);score[id]=l.slice(0,15).reduce((a,p)=>a+p.value,0);by[id]=l}
@@ -4870,89 +4908,186 @@ function tsRosterVals(D,RO){
 function tsPosWAR(L,RO){const idx={};[...L.H,...L.Pi].forEach(r=>(idx[r.id]??=[]).push(r));const sums={};
   for(const [tid,ro] of Object.entries(RO)){const s=sums[tid]={};for(const x of ro)for(const r of idx[x.person.id]||[]){const b=bucketOf(r);if(BUCKETS.includes(b))s[b]=(s[b]||0)+(r.WAR||0)}}
   return BUCKETS.map(b=>{const v={};for(const tid in sums)v[tid]=sums[tid][b]||0;const R=tsRank(v,1);return {b,w:v[teamId]||0,rank:R.r[teamId],n:R.n}})}
-const tsPill=(rank,n=30)=>rank?`<span class="ts-rk${rank<=5?' g':rank>n-5?' b':''}" title="${ordinal(rank)} of ${n}">${ordinal(rank)}</span>`:'<span class="note">—</span>';
+const tsPill=(rank,n=30)=>rank?`<span class="ts-rk ${tsTone(rank,n)}" title="${ordinal(rank)} of ${n}">${ordinal(rank)}</span>`:'<span class="note">—</span>';
 function tsFinder(text){const q=tagParse(text);for(const k of Object.keys(TQ))delete TQ[k];
   Object.assign(TQ,{text,g:q.g,tags:[...q.tags],role:q.role||'any',pos:tagPosPick(q),hand:q.hand||'any',sal:q.sal??'',age:q.age??'',lvl:q.lvl||'1',club:q.club||'other',read:1});
   store.set('tq',JSON.stringify(TQ));location.hash='tags'}
 function tsTrade(b){TF.need=b;TF.ai='';store.set('tf',JSON.stringify(TF));location.hash='trade'}
+/* ---------- look back: past seasons (team results only), five-season trends and a line of commentary for each year ---------- */
+const TSRD={F:'Wild Card Series',D:'Division Series',L:'LCS',W:'World Series'};
+/* how far the club went in the postseason: one schedule request per season */
+async function tsPost(y,tid){return tsGet('po'+y+'-'+tid,async()=>{
+  if(y===curSeason&&today.getMonth()<9)return null;
+  const r=await get(`/schedule?sportId=1&season=${y}&gameType=F,D,L,W&teamId=${tid}`);
+  const g=(r.dates||[]).flatMap(d=>d.games||[]).filter(x=>x.status?.abstractGameState==='Final');
+  if(!g.length)return {n:0,t:'Missed the playoffs',s:'Missed playoffs'};
+  const last=g.at(-1),side=last.teams?.home?.team?.id===tid?'home':'away',won=!!last.teams?.[side]?.isWinner,rd=last.gameType;
+  const lg=teams[tid]?.league?.id===103?'AL':'NL',nm=rd==='D'?lg+'DS':rd==='L'?lg+'CS':TSRD[rd]||'playoffs';
+  if(rd==='W'&&won)return {n:5,t:'Won the World Series',s:'Won World Series',champ:1};
+  return {n:{F:1,D:2,L:3,W:4}[rd]||1,t:rd==='W'?'Lost the World Series':'Lost in the '+nm,s:rd==='W'?'Lost World Series':'Lost '+nm}})}
+/* one season for one club: record, finish, postseason and each area's rank among the 30 (team results) */
+function tsYear(h,tid){const me=h.S?.[tid];if(!me&&!h.T?.[tid])return {y:h.y,none:1};
+  const rk={};for(const a of TS_AREAS)if(a.res){const v={};for(const id in h.T)v[id]=a.res[0](h.T[id]);const R=tsRank(v,a.res[1]);if(R.r[tid])rk[a.k]={rank:R.r[tid],n:R.n,v:v[tid]}}
+  const rd={};for(const id in h.S)rd[id]=h.S[id].runDifferential;const R=tsRank(rd,1);
+  return {y:h.y,me,rk,rdRank:R.r[tid],P:h.P}}
+/* the base season and the six before it (the oldest only feeds "change from the year before") */
+async function tsHist(base,tid){const ys=[];for(let y=base-6;y<=base;y++)ys.push(y);
+  const H=await Promise.all(ys.map(async y=>{const [S,T,P]=await Promise.all([tsStand(y).catch(()=>({})),tsResults(y).catch(()=>({})),tsPost(y,tid).catch(()=>null)]);return tsYear({y,S,T,P},tid)}));
+  const m={};H.forEach(h=>m[h.y]=h);return m}
+/* colour for a rank: top 5, top 10, middle, bottom 10, bottom 5 */
+const tsTone=(rank,n=30)=>!rank?'':rank<=5?'g':rank<=10?'g2':rank>n-5?'b':rank>n-10?'b2':'';
+const tsPct2=me=>me?+me.winningPercentage:NaN;
+const tsRecTone=me=>{const p=tsPct2(me);return isNaN(p)?'':p>=.58?'g':p>=.53?'g2':p<=.42?'b':p<=.47?'b2':''};
+/* a sentence about one season */
+function tsYearLine(h){if(!h||h.none)return '';const me=h.me,ar=TS_AREAS.filter(a=>h.rk[a.k]).map(a=>({a,...h.rk[a.k]}));
+  const best=ar.filter(x=>x.rank<=8).sort((x,z)=>x.rank-z.rank).slice(0,3),worst=ar.filter(x=>x.rank>x.n-8).sort((x,z)=>z.rank-x.rank).slice(0,3);
+  const parts=[me?`${me.wins}-${me.losses}, ${ordinal(+me.divisionRank)} in the ${DIV[me.divId]||'division'}`:'',h.P?h.P.t:''].filter(Boolean).join('. ');
+  return {head:parts,best,worst}}
+let TSY=null;
 let TSRUN=0;
 async function viewSummary(){
-  const run=++TSRUN,tid=teamId,tm=teams[tid],live=()=>run===TSRUN&&location.hash.slice(1)==='summary'&&teamId===tid;
-  loading(`Loading the ${tm?.name||'team'} summary…`);
-  const [S,T,RO]=await Promise.all([tsStand().catch(()=>({})),tsResults(),tsRosters(),ctLoad()]);
+  const run=++TSRUN,tid=teamId,tm=teams[tid],base=season,y=TSY&&TSY.base===base&&TSY.team===tid?TSY.y:base,past=y<base;
+  const live=()=>run===TSRUN&&location.hash.slice(1)==='summary'&&teamId===tid;
+  loading(`Loading the ${tm?.name||'team'} ${past?y+' ':''}summary…`);
+  let st;
+  if(past){const [S,T,P]=await Promise.all([tsStand(y).catch(()=>({})),tsResults(y),tsPost(y,tid).catch(()=>null)]);
+    st={season:y,base,past:1,S,T,P,RO:{},D:null,L:null,F:null,H:null,err:{}}}
+  else{const [S,T,RO,P]=await Promise.all([tsStand().catch(()=>({})),tsResults(),tsRosters(),tsPost(base,tid).catch(()=>null),ctLoad()]);
+    st={season:base,base,S,T,RO,P,D:null,L:null,F:null,H:null,err:{}}}
   if(!live())return;
-  const st={season,S,T,RO,D:null,L:null,F:null,err:{}};
   const draw=()=>{if(live())tsDraw(st)};draw();
-  tsFarm().then(F=>{st.F=F;draw()}).catch(()=>{st.err.farm=1;draw()});
+  tsHist(base,tid).then(H=>{st.H=H;draw()}).catch(()=>{st.err.hist=1;draw()});
+  tsFarm(y).then(F=>{st.F=F;draw()}).catch(()=>{st.err.farm=1;draw()});
+  if(past)return;
   try{const [D,L]=await Promise.all([tagData(),league().catch(()=>null)]);st.D=D;st.L=L}catch(e){st.err.tags=1}
   draw();
 }
 function tsDraw(st){
-  const {S,T,RO,D,L,F}=st,tid=teamId,tm=teams[tid],me=S[tid],ro=RO[tid]||[];
+  const {S,T,RO,D,L,F,H,P,past,base}=st,y=st.season,tid=teamId,tm=teams[tid],me=S[tid],ro=RO[tid]||[];
+  const sy=window.scrollY;
   /* ---------- status tiles ---------- */
-  const tile=(l,v,sm,cls='')=>`<div class="kpi${cls}"><span>${l}</span><b>${v}</b><small>${sm||'&nbsp;'}</small></div>`;
-  const off=!me||today.getMonth()>=9||today.getMonth()<3||season<curSeason;
+  const tile=(l,v,sm,tone='')=>`<div class="kpi${tone?' ts-k'+tone:''}"><span>${l}</span><b>${v}</b><small>${sm||'&nbsp;'}</small></div>`;
+  const off=!me||today.getMonth()>=9||today.getMonth()<3||y<curSeason;
   const rd={};for(const id in S)rd[id]=S[id].runDifferential;const rdR=tsRank(rd,1);
   let pyth='';if(me){const rs=+me.runsScored,ra=+me.runsAllowed,g=me.wins+me.losses;if(rs&&ra&&g){const x=Math.round(g*rs**1.83/(rs**1.83+ra**1.83));const d=me.wins-x;pyth=`Runs say ${x}-${g-x}${Math.abs(d)>=3?` (${d>0?'won '+d+' more':'won '+(-d)+' fewer'} than expected)`:''}`}}
-  const pct=me?+me.winningPercentage:NaN,status=isNaN(pct)?'':pct>=.53?'Contender':pct<=.47?'Likely seller':'Bubble team';
-  const PYr=PY(),taxY=TAXLINE[PYr]?PYr:Math.max(...Object.keys(TAXLINE).map(Number)),tax=TAXLINE[taxY];
-  const pays={};for(const id in teams)pays[id]=ctTeamPay(+id);const pay=pays[tid],payR=tsRank(pays,1);
-  const il=ro.filter(x=>/^D\d/.test(x.status?.code||''));
-  const tiles=[
-    tile(`${season} record`,me?`${me.wins}-${me.losses}`:'—',me?`${ordinal(+me.divisionRank)} in the ${esc(DIV[me.divId]||'division')}${me.gamesBack&&me.gamesBack!=='-'?', '+esc(me.gamesBack)+' GB':''}${me.clinchIndicator?' · made the playoffs':''}`:''),
-    tile('Run differential',me?(me.runDifferential>0?'+':'')+me.runDifferential:'—',me?`${ordinal(rdR.r[tid])} of 30${pyth?' · '+esc(pyth):''}`:''),
-    tile(`${PYr} payroll (tax)`,pay?$m(pay):'—',pay?`${ordinal(payR.r[tid])} of 30 · ${pay>tax?`<strong style="color:var(--hot)">${$m(pay-tax)} over</strong>`:`${$m(tax-pay)} under`} the $${tax}M tax line${taxY!==PYr?` (${taxY} line; ${PYr} not set yet)`:''}`:'Contracts file not loaded'),
-    tile('Farm system',F?ordinal(F.rank[tid])+' of 30':st.err.farm?'—':'<span class="spin"></span>',F?`Best: ${(F.by[tid]||[]).slice(0,2).map(p=>esc(p.name)+' ('+LVN[p.lv]+')').join(', ')||'—'}`:st.err.farm?'Couldn’t load minor-league stats':'Ranking all 30 farms…'),
-    tile('Injured list',il.length,il.length?il.slice(0,3).map(x=>esc(x.person.fullName)).join(', ')+(il.length>3?` +${il.length-3}`:''):(today.getMonth()>=9||today.getMonth()<2)?'Clubs clear the IL after the season':'Nobody on the IL'),
-    tile('40-man roster',ro.length,`${40-ro.length>0?40-ro.length+' open spot'+(40-ro.length===1?'':'s'):'Full'}`)].join('');
+  const pct=tsPct2(me),status=isNaN(pct)?'':pct>=.53?'Contender':pct<=.47?(past?'Losing team':'Likely seller'):(past?'Middle-of-the-pack team':'Bubble team');
+  const prev=H?.[y-1],prevMe=prev?.me,dW=me&&prevMe?me.wins-prevMe.wins:null;
+  const farmTile=tile('Farm system',F?ordinal(F.rank[tid])+' of 30':st.err.farm?'—':'<span class="spin"></span>',F?`Best: ${(F.by[tid]||[]).slice(0,2).map(p=>esc(p.name)+' ('+LVN[p.lv]+')').join(', ')||'—'}`:st.err.farm?'Couldn’t load minor-league stats':'Ranking all 30 farms…',F?tsTone(F.rank[tid]):'');
+  const recTile=tile(`${y} record`,me?`${me.wins}-${me.losses}`:'—',me?`${ordinal(+me.divisionRank)} in the ${esc(DIV[me.divId]||'division')}${me.gamesBack&&me.gamesBack!=='-'?', '+esc(me.gamesBack)+' GB':''}${P&&P.n?' · '+esc(P.t[0].toLowerCase()+P.t.slice(1)):me.clinchIndicator?' · made the playoffs':''}`:'',tsRecTone(me));
+  const rdTile=tile('Run differential',me?(me.runDifferential>0?'+':'')+me.runDifferential:'—',me?`${ordinal(rdR.r[tid])} of 30${pyth?' · '+esc(pyth):''}`:'',me?tsTone(rdR.r[tid]):'');
+  let tiles;
+  if(past){
+    tiles=[recTile,rdTile,
+      tile('Postseason',P?esc(P.n?(P.champ?'Champions':P.s.replace(/^Lost /,'Lost ')):'Missed'):'—',P?esc(P.t):'',P?(P.champ?'g':P.n>=3?'g':P.n?'g2':'b2'):''),
+      farmTile,
+      tile(`vs ${y-1}`,dW==null?(H?'—':'<span class="spin"></span>'):(dW>0?'+':dW<0?'−':'')+Math.abs(dW)+' wins',prevMe?`${y-1}: ${prevMe.wins}-${prevMe.losses}`:'',dW==null?'':dW>=5?'g':dW>0?'g2':dW<=-5?'b':dW<0?'b2':'')].join('');
+  }else{
+    const PYr=PY(),taxY=TAXLINE[PYr]?PYr:Math.max(...Object.keys(TAXLINE).map(Number)),tax=TAXLINE[taxY];
+    const pays={};for(const id in teams)pays[id]=ctTeamPay(+id);const pay=pays[tid],payR=tsRank(pays,1);
+    const il=ro.filter(x=>/^D\d/.test(x.status?.code||''));
+    tiles=[recTile,rdTile,
+      tile(`${PYr} payroll (tax)`,pay?$m(pay):'—',pay?`${ordinal(payR.r[tid])} of 30 · ${pay>tax?`<strong style="color:var(--hot)">${$m(pay-tax)} over</strong>`:`${$m(tax-pay)} under`} the $${tax}M tax line${taxY!==PYr?` (${taxY} line; ${PYr} not set yet)`:''}`:'Contracts file not loaded',pay?(pay>tax?'b2':''):''),
+      farmTile,
+      tile('Injured list',il.length,il.length?il.slice(0,3).map(x=>esc(x.person.fullName)).join(', ')+(il.length>3?` +${il.length-3}`:''):(today.getMonth()>=9||today.getMonth()<2)?'Clubs clear the IL after the season':'Nobody on the IL',il.length>=8?'b':il.length>=5?'b2':''),
+      tile('40-man roster',ro.length,`${40-ro.length>0?40-ro.length+' open spot'+(40-ro.length===1?'':'s'):'Full'}`)].join('');
+  }
   /* ---------- every area, ranked ---------- */
   const RV=D?tsRosterVals(D,RO):null;
   const rows=TS_AREAS.map(a=>{const o={a};
     if(a.res){const v={};for(const id in T)v[id]=a.res[0](T[id]);const R=tsRank(v,a.res[1]);o.res={v:v[tid],rank:R.r[tid],n:R.n,avg:R.avg}}
     if(RV){const R=tsRank(RV.vals[a.k],TS_LOWBEST.has(a.r[0])?-1:1);o.ro={v:RV.vals[a.k][tid],rank:R.r[tid],n:R.n,avg:R.avg}}
     o.main=o.ro?.rank?o.ro:o.res;return o});
-  const S5=rows.filter(o=>o.main?.rank&&o.main.rank<=5).sort((x,y)=>x.main.rank-y.main.rank);
-  const W5=rows.filter(o=>o.main?.rank&&o.main.rank>o.main.n-5).sort((x,y)=>y.main.rank-x.main.rank);
+  const S5=rows.filter(o=>o.main?.rank&&o.main.rank<=5).sort((x,z)=>x.main.rank-z.main.rank);
+  const W5=rows.filter(o=>o.main?.rank&&o.main.rank>o.main.n-5).sort((x,z)=>z.main.rank-x.main.rank);
   /* always show at least three things to work on: below-average areas fill in when nothing is bottom-5 */
-  if(W5.length<3)W5.push(...rows.filter(o=>o.main?.rank&&o.main.rank<=o.main.n-5&&o.main.rank>o.main.n/2).sort((x,y)=>y.main.rank-x.main.rank).slice(0,3-W5.length).map(o=>({...o,soft:1})));
+  if(W5.length<3)W5.push(...rows.filter(o=>o.main?.rank&&o.main.rank<=o.main.n-5&&o.main.rank>o.main.n/2).sort((x,z)=>z.main.rank-x.main.rank).slice(0,3-W5.length).map(o=>({...o,soft:1})));
+  /* and at least three things it does well: above-average areas fill in when nothing is top-5 */
+  if(S5.length<3)S5.push(...rows.filter(o=>o.main?.rank&&o.main.rank>5&&o.main.rank<=o.main.n/2).sort((x,z)=>x.main.rank-z.main.rank).slice(0,3-S5.length).map(o=>({...o,soft:1})));
   const SMAX=6;
-  const who=(o)=>{if(!RV)return '';const pools=RV.who[tid];const k=o.a.r[0],list=(pools[o.a.r[1]]||[]).filter(r=>r.tags.some(t=>t.k===k)).sort((x,y)=>(y.pt||0)-(x.pt||0)).slice(0,3);
+  const who=(o)=>{if(!RV)return '';const pools=RV.who[tid];const k=o.a.r[0],list=(pools[o.a.r[1]]||[]).filter(r=>r.tags.some(t=>t.k===k)).sort((x,z)=>(z.pt||0)-(x.pt||0)).slice(0,3);
     return list.length?`<div class="note">Led by ${list.map(r=>`<button class="pl" data-pid="${r.id}">${esc(r.name)}</button>`).join(', ')}</div>`:''};
   const fmtV=(o,src)=>src==='ro'?o.a.r[2](o.ro.v):o.a.res[2](o.res.v);
   const line=(o,good)=>{const src=o.main===o.ro?'ro':'res',m=o.main,lbl=good?o.a.good:o.a.bad;
-    const other=src==='ro'&&o.res?.rank?` · ${season}: ${esc(o.a.res[2](o.res.v))}, ${ordinal(o.res.rank)}`:'';
-    return `<li><div class="ts-h">${tsPill(m.rank,m.n)} <b>${esc(good&&m.rank<=2&&o.a.k==='pen'?'Elite bullpen':o.soft?o.a.label+': below average':lbl)}</b></div><div class="note">${esc(o.a.label)}: ${esc(fmtV(o,src))} (${ordinal(m.rank)} of ${m.n}${src==='ro'?', roster now':', '+season})${other}</div>${good?who(o):''}</li>`};
-  const pos=L?tsPosWAR(L,RO):null;
+    const other=src==='ro'&&o.res?.rank?` · ${y}: ${esc(o.a.res[2](o.res.v))}, ${ordinal(o.res.rank)}`:'';
+    return `<li class="ts-${good?'g':'b'}"><div class="ts-h">${tsPill(m.rank,m.n)} <b>${esc(good&&m.rank<=2&&o.a.k==='pen'?'Elite bullpen':o.soft?o.a.label+(good?': above average':': below average'):lbl)}</b></div><div class="note">${esc(o.a.label)}: ${esc(fmtV(o,src))} (${ordinal(m.rank)} of ${m.n}${src==='ro'?', roster now':', '+y})${other}</div>${good?who(o):''}</li>`};
+  const pos=L&&!past?tsPosWAR(L,RO):null;
   const thinPos=pos?pos.filter(p=>p.rank&&p.rank>=p.n-5).sort((a,b)=>b.rank-a.rank):[];
   /* bottom line */
-  const nm=a=>a.slice(0,2).map(o=>o.a.good.toLowerCase());
-  const bl=[status&&`${off&&me?`Last season (${me.wins}-${me.losses}) it was a `:'A '}${status.toLowerCase()}`,
-    S5.length?`best at: ${S5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:'',
+  const bl=[status&&`${past&&me?`In ${y} (${me.wins}-${me.losses}) it was a `:off&&me?`Last season (${me.wins}-${me.losses}) it was a `:'A '}${status.toLowerCase()}${P&&P.n?' that '+P.t.replace(/^Lost/,'lost').replace(/^Won/,'won'):''}`,
+    S5.length?`${S5.some(o=>!o.soft)?'best':'strongest'} at: ${S5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:'',
     W5.length?`weakest at: ${W5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:''].filter(Boolean);
   const needs=[...W5.slice(0,SMAX-Math.min(2,thinPos.length)).map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
-    ...thinPos.slice(0,W5.length>=SMAX?2:3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${TS_POSW[p.b]||'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${season}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
-  const card=(o)=>{const c=(x,src)=>x?.rank?`${esc(src==='ro'?o.a.r[2](x.v):o.a.res[2](x.v))} ${tsPill(x.rank,x.n)}`:'<span class="note">—</span>';
-    return `<tr><td class="l">${esc(o.a.label)}</td><td>${RV?c(o.ro,'ro'):'<span class="note">…</span>'}</td><td>${c(o.res,'res')}</td></tr>`};
+    ...thinPos.slice(0,W5.length>=SMAX?2:3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${TS_POSW[p.b]||'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${y}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
+  /* report card: each rank cell is shaded from deep green (1st) to deep red (30th) */
+  const prevRk=k=>prev&&!prev.none?prev.rk[k]:null;
+  const card=(o)=>{const c=(x,src)=>x?.rank?`<td class="ts-c${tsTone(x.rank,x.n)}">${esc(src==='ro'?o.a.r[2](x.v):o.a.res[2](x.v))} ${tsPill(x.rank,x.n)}</td>`:'<td><span class="note">—</span></td>';
+    if(past){const pr=prevRk(o.a.k);return `<tr><td class="l">${esc(o.a.label)}</td>${c(o.res,'res')}<td>${o.res?.rank&&pr?tsMove(pr.rank-o.res.rank,`${ordinal(pr.rank)} in ${y-1}`):H?'<span class="note">—</span>':'<span class="spin"></span>'}</td></tr>`}
+    return `<tr><td class="l">${esc(o.a.label)}</td>${RV?c(o.ro,'ro'):'<td><span class="note">…</span></td>'}${c(o.res,'res')}</tr>`};
   const groups=[...new Set(TS_AREAS.map(a=>a.g))];
-  const pending=!D&&!st.err.tags;
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} team summary</h2><div class="note">Where the club stands and what it does well or badly, each ranked against all 30 clubs</div></div></div>
+  /* at a glance: every area as a coloured chip */
+  const glance=groups.map(g=>`<div><h4>${esc(g)}</h4>${rows.filter(o=>o.a.g===g&&o.main?.rank).map(o=>`<span class="ts-chip t-${tsTone(o.main.rank,o.main.n)||'m'}" title="${esc(o.a.label)}: ${ordinal(o.main.rank)} of ${o.main.n}">${esc(o.a.label)}<b>${ordinal(o.main.rank)}</b></span>`).join('')}</div>`).join('');
+  const pending=!past&&!D&&!st.err.tags;
+  const yrs=[];for(let i=0;i<=5;i++)yrs.push(base-i);
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} team summary${past?` · ${y}`:''}</h2><div class="note">${past?`How the ${y} club did and what it did well or badly, each ranked against all 30 clubs that season`:'Where the club stands and what it does well or badly, each ranked against all 30 clubs'}</div></div></div>
+  <div class="ts-yrs" role="group" aria-label="Pick a season to look back on"><span class="note">Look back:</span>${yrs.map(Y=>`<button class="ts-yr${Y===y?' on':''}" data-tsy="${Y}" aria-pressed="${Y===y}">${Y}${Y===base?(base===curSeason&&!off?' (now)':' (latest)'):''}</button>`).join('')}<a href="#ts-trend" class="note" style="margin-left:6px">Five-season trend ↓</a></div>
+  ${past?`<p class="estnote" style="margin-top:0">Looking back at <b>${y}</b>. Strengths and weaknesses are what the ${y} club actually did as a team, ranked against that season’s 30 clubs. Needs and the roster-now view only apply to today’s roster, so they’re on <button class="pl" data-tsy="${base}">${base}</button>.${y===2020?' 2020 was a 60-game season, so counting stats (home runs, steals) are much lower than other years.':''}</p>`:''}
   <div class="kpis k6">${tiles}</div>
-  ${bl.length?`<p class="ts-bl"><b>Bottom line:</b> ${esc(bl.join('; '))}.</p>`:''}
+  ${bl.length?`<p class="ts-bl ts-bl-${tsRecTone(me)||'m'}"><b>Bottom line:</b> ${esc(bl.join('; '))}.</p>`:''}
   ${pending?`<div class="empty"><span class="spin"></span>Working out strengths and weaknesses from every player’s last three seasons (takes a few seconds the first time)…</div>`:''}
-  ${st.err.tags?`<div class="estnote">The player stats behind roster strengths didn’t load, so the verdicts below use ${season} team results only.</div>`:''}
-  ${pending?'':`<div class="ts-grid">
-    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
+  ${st.err.tags?`<div class="estnote">The player stats behind roster strengths didn’t load, so the verdicts below use ${y} team results only.</div>`:''}
+  ${pending?'':`<section class="card ts-glance" aria-label="Every area at a glance">${glance}<p class="note ts-key"><span class="ts-chip t-g">Top 5</span><span class="ts-chip t-g2">6th–10th</span><span class="ts-chip t-m">Middle</span><span class="ts-chip t-b2">21st–25th</span><span class="ts-chip t-b">Bottom 5</span></p></section>
+  <div class="ts-grid">
+    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`${S5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the top 5 of the league. These are the best spots, all above the league middle.</p>'}<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
     <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.slice(0,SMAX).map(o=>line(o,false)).join('')}</ul>${W5.length>SMAX?`<p class="note">+${W5.length-SMAX} more bottom-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing below the league middle.</p>'}</section>
   </div>
-  <h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No clear holes.</p>'}`}
+  ${past?'':`<h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No clear holes.</p>'}`}`}
   ${tid===115?'<p class="note"><b>Coors Field:</b> the Rockies’ raw numbers (runs, OPS, ERA) are pushed up by their mile-high park. wRC+ is park-adjusted; the rest are not, so read Colorado’s ranks with that in mind.</p>':''}
-  <h3>Report card</h3><p class="note">Rank out of 30 (green = top 5, red = bottom 5). <b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${season} results</b> = what the team actually did.</p>
-  <div class="scroll"><table class="d ts-rc"><thead><tr><th class="l">Area</th><th>Roster now</th><th>${season} results</th></tr></thead><tbody>
+  <h3>Report card</h3><p class="note">Rank out of 30, shaded from green (best) to red (worst). ${past?`<b>${y} results</b> = what the team actually did that season. <b>Change</b> = places gained or lost since ${y-1}.`:`<b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${y} results</b> = what the team actually did.`}</p>
+  <div class="scroll"><table class="d ts-rc"><thead><tr><th class="l">Area</th>${past?`<th>${y} results</th><th>Change from ${y-1}</th>`:`<th>Roster now</th><th>${y} results</th>`}</tr></thead><tbody>
   ${groups.map(g=>`<tr class="ts-g"><td class="l" colspan="3">${esc(g)}</td></tr>`+rows.filter(o=>o.a.g===g).map(card).join('')).join('')}</tbody></table></div>
-  <p class="note">Strengths and weaknesses use the roster-now rank when there is one. Playoff odds aren’t in MLB’s free data. Farm rank adds up the Trade finder’s prospect values (level, age for level, stats) for each organization’s best 15 prospects; it is a stats-based estimate, not a scouting ranking. Payroll is the luxury-tax figure from the contracts file${ctAsOf()?' (as of '+esc(ctAsOf())+')':''}.</p>`;
+  ${tsTrend(st)}
+  <p class="note">${past?'':'Strengths and weaknesses use the roster-now rank when there is one. '}Playoff odds aren’t in MLB’s free data. Farm rank adds up the Trade finder’s prospect values (level, age for level, stats) for each organization’s best 15 prospects; it is a stats-based estimate, not a scouting ranking.${past?'':` Payroll is the luxury-tax figure from the contracts file${ctAsOf()?' (as of '+esc(ctAsOf())+')':''}.`}</p>`;
   main.querySelectorAll('[data-tsf]').forEach(b=>b.onclick=()=>tsFinder(b.dataset.tsf));
   main.querySelectorAll('[data-tst]').forEach(b=>b.onclick=()=>tsTrade(b.dataset.tst));
+  main.querySelectorAll('[data-tsy]').forEach(b=>b.onclick=()=>{TSY={y:+b.dataset.tsy,base,team:tid};viewSummary().then(()=>scrollTo(0,0)).catch(fail)});
+  if(sy)scrollTo(0,sy);
 }
+/* places gained (+) or lost (−) */
+const tsMove=(d,t='')=>d==null?'<span class="note">—</span>':`<span class="${d>=3?'ts-up':d<=-3?'ts-dn':'note'}"${t?` title="${esc(t)}"`:''}>${d>0?'▲ '+d:d<0?'▼ '+(-d):'no change'}</span>`;
+/* five seasons side by side: record, finish, postseason and every area's rank, plus what got better or worse */
+function tsTrend(st){const {H,base}=st,y=st.season;
+  if(!H)return `<h3 id="ts-trend">Five-season trend</h3>${st.err.hist?'<p class="note">Couldn’t load the past seasons.</p>':'<div class="empty"><span class="spin"></span>Loading the last five seasons…</div>'}`;
+  const ys=[];for(let Y=base-5;Y<=base;Y++)if(H[Y]&&!H[Y].none)ys.push(Y);
+  if(ys.length<2)return '';
+  const first=ys[0],last=ys.at(-1),on=Y=>Y===y?' class="on"':'';
+  const cell=(Y,x,tone,t='')=>`<td class="ts-c${tone}${Y===y?' on':''}"${t?` title="${esc(t)}"`:''}>${x}</td>`;
+  const rankRow=(label,get)=>{const r=ys.map(Y=>get(H[Y]));const a=r.find(x=>x?.rank),b=r.at(-1);
+    return `<tr><td class="l">${label}</td>${ys.map((Y,i)=>r[i]?.rank?cell(Y,ordinal(r[i].rank),tsTone(r[i].rank,r[i].n),`${ordinal(r[i].rank)} of ${r[i].n} in ${Y}`):cell(Y,'<span class="note">—</span>','')).join('')}<td>${a&&b?.rank?tsMove(a.rank-b.rank):'<span class="note">—</span>'}</td></tr>`};
+  const recRow=`<tr><td class="l"><b>Record</b></td>${ys.map(Y=>{const m=H[Y].me;return m?cell(Y,`${m.wins}-${m.losses}`,tsRecTone(m)):cell(Y,'—','')}).join('')}<td>${H[first].me&&H[last].me?(()=>{const d=H[last].me.wins-H[first].me.wins;return `<span class="${d>=5?'ts-up':d<=-5?'ts-dn':'note'}">${d>0?'+':d<0?'−':''}${Math.abs(d)} wins</span>`})():''}</td></tr>`;
+  const finRow=`<tr><td class="l">Division finish</td>${ys.map(Y=>{const m=H[Y].me;const r=m?+m.divisionRank:0;return m?cell(Y,ordinal(r),r===1?'g':r===2?'g2':r>=5?'b2':''):cell(Y,'—','')}).join('')}<td></td></tr>`;
+  const poRow=`<tr><td class="l">Postseason</td>${ys.map(Y=>{const p=H[Y].P;return p?cell(Y,esc(p.n?p.s:'Missed'),p.champ?'g':p.n>=3?'g2':p.n?'g2':''):cell(Y,'<span class="note">—</span>','')}).join('')}<td></td></tr>`;
+  const groups=[...new Set(TS_AREAS.map(a=>a.g))];
+  const areaRows=groups.map(g=>`<tr class="ts-g"><td class="l" colspan="${ys.length+2}">${esc(g)}</td></tr>`+TS_AREAS.filter(a=>a.g===g&&a.res).map(a=>rankRow(esc(a.label),h=>h.rk[a.k])).join('')).join('');
+  /* biggest climbs and drops, first season to the latest */
+  const ch=TS_AREAS.filter(a=>a.res&&H[first].rk[a.k]&&H[last].rk[a.k]).map(a=>({a,from:H[first].rk[a.k].rank,to:H[last].rk[a.k].rank})).map(x=>({...x,d:x.from-x.to}));
+  const up=ch.filter(x=>x.d>=5).sort((p,q)=>q.d-p.d).slice(0,4),dn=ch.filter(x=>x.d<=-5).sort((p,q)=>p.d-q.d).slice(0,4);
+  const li=x=>`<li><b>${esc(x.a.label)}</b> <span class="note">${ordinal(x.from)} in ${first} → ${ordinal(x.to)} in ${last}</span> ${tsMove(x.d)}</li>`;
+  const wf=H[first].me,wl=H[last].me;
+  const story=wf&&wl?`From ${first} to ${last} the club went from ${wf.wins}-${wf.losses} to ${wl.wins}-${wl.losses}${ys.filter(Y=>H[Y].P?.n).length?`, reaching the playoffs in ${ys.filter(Y=>H[Y].P?.n).length} of ${ys.length} seasons${ys.some(Y=>H[Y].P?.champ)?` and winning the World Series in ${ys.filter(Y=>H[Y].P?.champ).join(' and ')}`:''}`:', without a playoff trip'}.`:'';
+  const yl=ys.slice().reverse().map(Y=>{const L=tsYearLine(H[Y]);if(!L)return '';
+    return `<li class="${Y===y?'on':''}"><div class="ts-yh"><button class="pl" data-tsy="${Y}"><b>${Y}</b></button> <span class="ts-dot t-${tsRecTone(H[Y].me)||'m'}"></span> ${esc(L.head)}</div>
+      <div class="ts-yb">${L.best.length?`<span class="ts-up">Strong:</span> ${L.best.map(x=>`<span class="ts-chip t-${tsTone(x.rank,x.n)}">${esc(x.a.label)}<b>${ordinal(x.rank)}</b></span>`).join('')}`:''}
+      ${L.worst.length?`<span class="ts-dn">Weak:</span> ${L.worst.map(x=>`<span class="ts-chip t-${tsTone(x.rank,x.n)}">${esc(x.a.label)}<b>${ordinal(x.rank)}</b></span>`).join('')}`:''}</div></li>`}).join('');
+  return `<h3 id="ts-trend">Five-season trend, ${first}–${last}</h3>
+  ${story?`<p class="ts-bl">${esc(story)}</p>`:''}
+  <div class="ts-grid">
+    <section class="card ts-s"><h3>Getting better</h3>${up.length?`<ul class="ts-list">${up.map(li).join('')}</ul>`:'<p class="note">No area climbed 5 or more places.</p>'}</section>
+    <section class="card ts-w"><h3>Getting worse</h3>${dn.length?`<ul class="ts-list">${dn.map(li).join('')}</ul>`:'<p class="note">No area fell 5 or more places.</p>'}</section>
+  </div>
+  <h3 style="margin-top:16px">Season by season</h3><ul class="ts-years">${yl}</ul>
+  <h3 style="margin-top:16px">Ranks by season</h3><p class="note">What each club actually did as a team, ranked against the 30 clubs that season (green = top 10, red = bottom 10). The last column is places gained or lost from ${first} to ${last}. Click a year to see that season’s full summary.</p>
+  <div class="scroll"><table class="d ts-rc ts-tr"><thead><tr><th class="l">Area</th>${ys.map(Y=>`<th${on(Y)}><button class="pl" data-tsy="${Y}">${Y}</button></th>`).join('')}<th>${first}→${last}</th></tr></thead><tbody>
+  ${recRow}${finRow}${poRow}${rankRow('Run differential',h=>h.rdRank?{rank:h.rdRank,n:30}:null)}${areaRows}</tbody></table></div>`}
 
 /* ---------- Agent tab (#agent) ----------
    An AI search box. With a Claude API key (pasted once, kept only in this browser's storage) it answers anything:
