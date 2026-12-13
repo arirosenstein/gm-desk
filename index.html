@@ -409,7 +409,6 @@ nav>a.agentnav{margin-left:auto}
     <div class="ng"><button class="nb" type="button">Players</button><div class="nm">
       <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
       <a href="#mystats">Your stats<span>Upload your own stats to use everywhere</span></a>
-      <a href="#scout">Scouting<span>Reports and 20-80 grades</span></a>
       <a href="#tags">Player finder<span>Search by strengths</span></a>
       <a href="#top100">Top 100 prospects<span>The best prospects in baseball</span></a>
       <a href="#top100i">Top 100 international<span>Best prospects born abroad</span></a>
@@ -709,7 +708,7 @@ function prospectRank(p){const s=p.st||{};
   const agePen=p.age>=27?.55:p.age>=26?.7:p.age>=25?.85:1;
   const rel=p.isP&&(s.gamesPlayed||0)>=8&&(s.gamesStarted||0)<(s.gamesPlayed||0)/2?.7:1;
   return p.value*agePen*rel}
-/* estimated 20-80 grades for a prospect, from the Scouting tab's method; null when he hasn't played enough to grade */
+/* estimated 20-80 grades for a prospect, from the player card's scouting-report method; null when he hasn't played enough to grade */
 function farmGrade(p){
   const s=p.st||{};if(p._g!==undefined)return p._g;
   const sp=p.isP&&(s.gamesStarted||0)>=(s.gamesPlayed||1)/2,role=roleOf(p.fv,p.isP?(sp?ROLE_S:ROLE_R):ROLE_H);
@@ -775,7 +774,7 @@ async function farmPros(body){
   const OS=orgSummary(pool),me=OS.find(o=>o.id===teamId);
   const graded=mine.map(p=>({p,g:farmGrade(p)}));
   const hits=graded.filter(x=>!x.p.isP).length,arms=graded.length-hits;
-  body.innerHTML=`<div class="estnote"><b>These grades are estimates, not scouts’ grades.</b> GM Desk works them out from each player’s ${season} minor league stats, his age and how high a level he reached, the same way as on the Scouting tab. They can’t see things only scouts see, like how hard a pitcher throws or how a swing looks, so treat them as a starting point. MLB’s own prospect rankings (MLB Pipeline) aren’t in the free data feed: <a href="${pipeUrl(teamId)}" target="_blank" rel="noopener">see the ${esc(tm?.teamName||'')} Top 30 on MLB.com</a>.</div>
+  body.innerHTML=`<div class="estnote"><b>These grades are estimates, not scouts’ grades.</b> GM Desk works them out from each player’s ${season} minor league stats, his age and how high a level he reached, the same way as the scouting report on every player card. They can’t see things only scouts see, like how hard a pitcher throws or how a swing looks, so treat them as a starting point. MLB’s own prospect rankings (MLB Pipeline) aren’t in the free data feed: <a href="${pipeUrl(teamId)}" target="_blank" rel="noopener">see the ${esc(tm?.teamName||'')} Top 30 on MLB.com</a>.</div>
   <div class="kpis">
     <div class="kpi mine"><span>Farm system rank (estimate)</span><b>${me?ordinal(me.rank):'—'}</b><small>of 30 · farm score ${me?fmt(me.score,1):'—'}</small></div>
     <div class="kpi"><span>Prospects graded 55 or better</span><b>${me?.g55??'—'}</b><small>future everyday players or mid-rotation arms</small></div>
@@ -2607,19 +2606,9 @@ async function viewMoves(){
   draw();
 }
 
-/* ---------- scouting ---------- */
+/* ---------- scouting grades (shown on every player card) ---------- */
+/* index of players with saved notes, kept up to date by the player card's notes box */
 const noteIndex=()=>{try{return JSON.parse(store.get('notes')||'{}')}catch(e){return{}}};
-async function viewScout(){
-  const idx=noteIndex(),saved=Object.entries(idx).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
-  main.innerHTML=`<div class="head"><div><h2>Scouting reports</h2><div class="note">Search any player, major or minor league, for a graded report and your own notes. You can also click any name anywhere in GM Desk.</div></div></div>
-  <div class="filters"><label style="flex:1">Player name<input id="sq" placeholder="Type at least 3 letters, e.g. Skenes" style="width:100%"></label><button class="go" id="sgo">Search</button></div><div id="sres" class="res"></div>
-  <h3>Players you’ve written notes on</h3>${saved.length?`<div class="res">${saved.map(([id,v])=>`<button data-pid="${esc(id)}"><b>${esc(v.name)}</b> <span class="note">· notes saved ${esc(new Date(v.ts).toLocaleDateString())}</span></button>`).join('')}</div>`:'<p class="note">None yet. Open any player’s report and write in the “Your notes” box; it saves on this computer as you type.</p>'}`;
-  const go=async()=>{const q=$('#sq').value.trim();if(q.length<3)return;$('#sres').innerHTML='<div class="note"><span class="spin"></span>Searching…</div>';
-    const r=await get(`/people/search?names=${encodeURIComponent(q)}&sportIds=1,11,12,13,14,16&hydrate=currentTeam`);
-    const ppl=(r.people||[]).slice(0,25);
-    $('#sres').innerHTML=ppl.length?ppl.map(p=>`<button data-pid="${esc(p.id)}"><b>${esc(p.fullName)}</b> <span class="note">· ${esc(p.primaryPosition?.abbreviation||'')} · ${esc(p.currentAge?'age '+p.currentAge:'')} · ${esc(p.currentTeam?.name||'no current club')}</span></button>`).join(''):'<p class="note">No players found.</p>'};
-  $('#sgo').onclick=()=>go().catch(fail);$('#sq').onkeydown=e=>{if(e.key==='Enter')go().catch(fail)};
-}
 /* grades on the 20-80 scouting scale, estimated from stats against a baseline */
 const BASE={mlb:{AVG:[.245,.028],K:[22.5,5.5],BB:[8.5,2.8],ISO:[.160,.055],SB:[10,10],OPS:[.715,.09],pK:[22.5,5],pBB:[8.3,2.3],HR9:[1.15,.4],ERA:[4.1,1]},
   milb:{AVG:[.250,.03],K:[23,5],BB:[10,3],ISO:[.150,.06],SB:[15,12],OPS:[.720,.09],pK:[24,5],pBB:[10,3],HR9:[.9,.35],ERA:[4.3,1.1]}};
@@ -5108,8 +5097,7 @@ const AG_TABS=[
   ['staff','Staff','Team','Who runs each club: owner, baseball ops head, GM, manager, front office by area, every coach, medical staff and farm managers. "Compare all 30 clubs" lists every club’s leaders.','staff gm general manager manager coaches front office owner president scouting director'],
   ['leaders','Advanced stats','Players','Every hitter and pitcher ranked with percentile shading: WAR, wRC+, FIP, expected stats and more. Click a column to sort; the (i) icons explain each stat.','advanced stats leaders war wrc+ fip xwoba sabermetrics leaderboard best hitters pitchers ranking statcast'],
   ['mystats','Your stats','Players','Upload your own stat (a CSV from FanGraphs, Baseball Savant, Baseball Reference or your own spreadsheet) and GM Desk adds it as a column in Advanced stats, lets you search by it in the Trade finder and Free agency, and shows it on every player card. Saved only in your browser.','upload my own stats csv import custom stat stuff+ model spreadsheet fangraphs savant add a stat my stats'],
-  ['scout','Scouting','Players','Search any player (majors or minors) for a report with estimated 20-80 grades, and keep your own notes. Every player profile also shows stats by year (big-league seasons shaded), a next-season projection row (estimate), pitchers’ win-loss records and each pitcher’s pitch mix (usage %, speed, change from last year).','scouting report grades 20-80 notes search player tools projection projections next year forecast pitch mix arsenal pitches velocity win loss record'],
-  ['tags','Player finder','Players','Search every player by strengths (e.g. "bench bat who hits lefties", "ground-ball reliever"), role, position (plain words like "second baseman" or "lefty reliever" work), handedness, club and salary, or look a player up by name; can add him to the trade builder.','player finder search strengths tags hits lefties platoon bench bat reliever fielder speed power find a player'],
+  ['tags','Player finder','Players','Search every player by strengths (e.g. "bench bat who hits lefties", "ground-ball reliever"), role, position (plain words like "second baseman" or "lefty reliever" work), handedness, club and salary, or look a player up by name; can add him to the trade builder. Click any player for his card: estimated 20-80 grades, your own notes, stats by year (big-league seasons shaded), a next-season projection row (estimate), pitchers’ win-loss records and each pitcher’s pitch mix (usage %, speed, change from last year).','player finder search strengths tags hits lefties platoon bench bat reliever fielder speed power find a player scouting report grades 20-80 notes tools projection projections next year forecast pitch mix arsenal pitches velocity win loss record'],
   ['top100','Top 100 prospects','Players','The best 100 prospects in baseball by GM Desk’s prospect score, with estimated grades, role, strengths and concerns.','top 100 prospects best prospects rankings pipeline'],
   ['top100i','Top 100 international','Players','The best prospects born outside the U.S., Canada and Puerto Rico.','international prospects foreign latin dominican venezuela japan'],
   ['inj','Injuries','Players','Every injured list stint since 2024 for your 40-man or this winter’s free agents, who is on the IL now, the latest IL moves, and each player’s estimated chance of an IL stint next season.','injuries injury injured list il hurt health medical risk'],
@@ -5316,7 +5304,7 @@ async function viewAgent(){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
