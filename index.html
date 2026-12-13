@@ -217,6 +217,10 @@ td.sal input{width:6.5em;min-height:36px;background:var(--bg);color:var(--ink);b
 .etip{position:absolute;top:10px;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;pointer-events:none;width:160px}
 .ebest-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
 table.d tr.me td{background:var(--accent-bg);font-weight:600}
+table.d tr.mlb td{background:var(--accent-bg)}table.d tr.mlb td:first-child{box-shadow:inset 4px 0 0 var(--accent);font-weight:600}table.d tr.mlb td:nth-child(2){color:var(--accent);font-weight:700}
+table.d tr.proj td{font-style:italic;font-weight:600;border-top:2px dashed var(--mute);background:var(--bg)}table.d tr.proj td:nth-child(2){color:var(--mute)}
+.slegend{margin:-4px 0 6px}.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);vertical-align:-1px;margin:0 5px 0 12px;background:var(--panel)}.slegend .sw:first-child{margin-left:0}.sw.mlb{background:var(--accent-bg);box-shadow:inset 3px 0 0 var(--accent)}.sw.proj{border:1px dashed var(--mute);background:var(--bg)}
+.pbar{display:inline-block;width:160px;max-width:30vw;height:10px;border-radius:5px;background:var(--line);overflow:hidden;vertical-align:middle}.pbar i{display:block;height:100%;background:var(--accent);border-radius:5px}
 @media(max-width:600px){.eb{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.2em}}
 table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:14px}table.fin tr.tot td{font-weight:600;border-top:2px solid var(--line)}table.fin tr.grand td{font-size:18px;background:var(--hover)}
 .tkcol{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}@media(max-width:900px){.tkcol{grid-template-columns:1fr}}
@@ -422,7 +426,7 @@ const fail=e=>main.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e
 
 /* ---------- sortable stat tables ---------- */
 const HIT=[['G','gamesPlayed'],['PA','plateAppearances'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops'],['HR','homeRuns'],['RBI','rbi'],['SB','stolenBases'],['BB%',s=>s.plateAppearances?(100*s.baseOnBalls/s.plateAppearances).toFixed(1):''],['K%',s=>s.plateAppearances?(100*s.strikeOuts/s.plateAppearances).toFixed(1):'']];
-const PIT=[['G','gamesPlayed'],['GS','gamesStarted'],['IP','inningsPitched'],['ERA','era'],['WHIP','whip'],['K','strikeOuts'],['BB','baseOnBalls'],['K/9','strikeoutsPer9Inn'],['BB/9','walksPer9Inn'],['SV','saves']];
+const PIT=[['G','gamesPlayed'],['GS','gamesStarted'],['W-L',s=>s.wins!=null?s.wins+'-'+(s.losses??0):''],['IP','inningsPitched'],['ERA','era'],['WHIP','whip'],['K','strikeOuts'],['BB','baseOnBalls'],['K/9','strikeoutsPer9Inn'],['BB/9','walksPer9Inn'],['SV','saves']];
 const LOWBEST=new Set(['ERA','WHIP','BB/9','K%']);
 const val=(s,f)=>s?(typeof f==='function'?f(s):s[f]??''):'';
 function statTable(players,cols,opt={}){
@@ -431,7 +435,7 @@ function statTable(players,cols,opt={}){
   const rows=players.map(p=>{const s=p.stat;return{p,cells:[p.name,p.pos,p.bt,p.age,...cols.map(c=>val(s,c[1]))]}});
   const leaders=cols.map((c,i)=>{const nums=rows.map(r=>parseFloat(r.cells[i+4])).filter(n=>!isNaN(n));if(nums.length<3||['G','GS','PA','IP'].includes(c[0])||Math.max(...nums)===Math.min(...nums))return null;return LOWBEST.has(c[0])?Math.min(...nums):Math.max(...nums)});
   const id='t'+Math.random().toString(36).slice(2,8);
-  return `<div class="scroll"><table class="d" id="${id}"><thead><tr>${head.map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.cells.map((c,i)=>{
+  return `<div class="scroll"><table class="d" id="${id}"><thead><tr>${head.map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.p.cls?` class="${r.p.cls}"`:''}>${r.cells.map((c,i)=>{
     if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
     const lead=i>=4&&leaders[i-4]!==null&&parseFloat(c)===leaders[i-4]&&opt.lead!==false;
     return `<td class="${i<3?'l':''}${lead?' lead':''}">${esc(c)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -2230,6 +2234,96 @@ function contractSummary(id,p){
   const svc=svcYears(p.mlbDebutDate),left=Math.max(0,5-svc);
   return `<div class="ctsum"><div class="note">Contract (estimate, not on file as of ${ctAsOf()||'the last update'})</div><div class="big">${svc<3?'Pre-arbitration':svc<6?'Arbitration-eligible':'Veteran contract'}</div><div class="row">${svc<6?`<span>Becomes a free agent: <b>after about ${season+left}</b> (from his debut year)</span>`:'<span>Recent move or unlisted deal: check Spotrac for the terms</span>'}</div></div>`;
 }
+/* ---------- player profile: pitch mix and next-season projections ----------
+   Pitch mix: MLB Stats API /people/{id}/stats?stats=pitchArsenal (pitch-tracking data: usage %, average speed, count).
+   Projections: a Marcel-style system (the simple, well-tested public method). Last 3 seasons weighted 5/4/3, minor-league lines
+   translated down to big-league level and given less weight, every rate pulled toward league average in proportion to how little
+   data there is, then an age adjustment. All shown stats come from the same projected events, so AVG/OBP/SLG, ERA/WHIP/K/9 agree. */
+const PJ_LW={1:1,11:.7,12:.55,13:.4,14:.3,16:.2};   /* how much a season at each level counts */
+/* hitters: what a minor-league line is worth in the majors [hits, extra-base hits, HR, walks, strikeouts, steals] */
+const PJ_HT={1:[1,1,1,1,1,1],11:[.9,.85,.78,.88,1.15,.8],12:[.86,.8,.7,.84,1.22,.75],13:[.82,.74,.62,.8,1.3,.7],14:[.78,.68,.55,.76,1.38,.65],16:[.74,.62,.5,.72,1.45,.6]};
+/* pitchers: [strikeouts, walks, HR allowed, hits allowed] */
+const PJ_PT={1:[1,1,1,1],11:[.9,1.08,1.1,1.04],12:[.85,1.12,1.2,1.07],13:[.8,1.16,1.3,1.1],14:[.75,1.2,1.4,1.12],16:[.7,1.25,1.5,1.15]};
+/* recent MLB league rates per plate appearance / batter faced, and how many PA/BF of league average each rate is blended with */
+const PJ_LGH={s1:.141,s2:.043,s3:.0035,hr:.030,bb:.085,hbp:.011,so:.221,sf:.008,sb:.0195},PJ_RH={s1:800,s2:600,s3:600,hr:300,bb:200,hbp:400,so:150,sf:600,sb:300,rbi:400};
+const PJ_LGP={so:.222,bb:.083,hbp:.011,hr:.029,h:.190},PJ_RP={so:200,bb:300,hbp:500,hr:800,h:1200},PJ_ERA=4.10;
+const pjYear=()=>curSeason+1;
+function pjAge(p,y){if(!p.birthDate)return p.currentAge?p.currentAge+(y-curSeason):27;const b=new Date(p.birthDate+'T12:00:00'),d=new Date(y,6,1);let a=d.getFullYear()-b.getFullYear();if(d<new Date(d.getFullYear(),b.getMonth(),b.getDate()))a--;return a}
+/* one entry per season and level, traded players' club lines added together */
+function pjSeasons(p,g){const st=(p.stats||[]).find(s=>s.group.displayName===g),m={};
+  for(const s of st?.splits||[]){const lv=s.sport?.id;if(!s.team||PJ_LW[lv]==null)continue;const k=s.season+':'+lv,o=m[k]??={y:+s.season,lv,s:{}};
+    for(const [f,v] of Object.entries(s.stat)){if(f==='inningsPitched')o.s.outs=(o.s.outs||0)+Math.round(ip(v)*3);else if(typeof v==='number')o.s[f]=(o.s[f]||0)+v}}
+  return Object.values(m)}
+const pjW=(y,Y)=>({[Y-1]:1,[Y-2]:.8,[Y-3]:.6})[y]||0;
+const pjF3=x=>(x>=1?x.toFixed(3):x.toFixed(3).replace(/^0/,'')),r0=Math.round;
+function projectHitter(p){
+  const Y=pjYear(),age=pjAge(p,Y),rows=pjSeasons(p,'hitting').filter(r=>pjW(r.y,Y)&&r.s.plateAppearances);if(!rows.length)return null;
+  const num={},den={pa:0,g:0,gpa:0};let rbiN=0,mlb1=0,mlb2=0,aaa1=0;
+  for(const {y,lv,s} of rows){const w=pjW(y,Y)*PJ_LW[lv],[th,tx,thr,tbb,tso,tsb]=PJ_HT[lv],pa=s.plateAppearances;
+    const c={s1:(s.hits-s.doubles-s.triples-s.homeRuns)*th,s2:s.doubles*tx,s3:s.triples*tx,hr:s.homeRuns*thr,bb:s.baseOnBalls*tbb,hbp:(s.hitByPitch||0),so:s.strikeOuts*tso,sf:(s.sacFlies||0),sb:(s.stolenBases||0)*tsb};
+    for(const k in c)num[k]=(num[k]||0)+w*c[k];den.pa+=w*pa;rbiN+=w*(s.rbi||0)*(lv===1?1:.85);
+    if(lv===1){den.g+=pjW(y,Y)*s.gamesPlayed;den.gpa+=pjW(y,Y)*pa;if(y===Y-1)mlb1+=pa;if(y===Y-2)mlb2+=pa}else if(lv===11&&y===Y-1)aaa1+=pa}
+  if(den.pa<20)return null;
+  const up=age<29?1+.006*(29-age):1-.003*(age-29),sbA=age<=26?1:Math.max(.3,1-.06*(age-26));
+  const R={};for(const k in PJ_LGH)R[k]=(num[k]+PJ_RH[k]*PJ_LGH[k])/(den.pa+PJ_RH[k]);
+  for(const k of ['s1','s2','s3','hr','bb'])R[k]*=up;R.so/=up;R.sb*=sbA;
+  let PA=.5*mlb1+.1*mlb2+.15*aaa1+200;if(age>=36)PA*=1-.08*(age-35);PA=r0(Math.min(700,Math.max(120,PA)));
+  const xr=.03+1.5*R.hr+.2*(R.s1+R.s2+R.s3),rbi=(rbiN+PJ_RH.rbi*xr)/(den.pa+PJ_RH.rbi);
+  const n=k=>r0(R[k]*PA),s1=n('s1'),d=n('s2'),t=n('s3'),hr=n('hr'),bb=n('bb'),hbp=n('hbp'),so=n('so'),sf=n('sf'),h=s1+d+t+hr,ab=PA-bb-hbp-sf-r0(.003*PA);
+  const avg=h/ab,obp=(h+bb+hbp)/(ab+bb+hbp+sf),slg=(s1+2*d+3*t+4*hr)/ab,ppg=den.g?Math.min(4.4,Math.max(2.5,den.gpa/den.g)):4;
+  return{age,stat:{gamesPlayed:Math.min(162,r0(PA/ppg)),plateAppearances:PA,atBats:ab,hits:h,doubles:d,triples:t,homeRuns:hr,rbi:r0(rbi*PA),stolenBases:r0(R.sb*PA),baseOnBalls:bb,strikeOuts:so,
+    avg:pjF3(avg),obp:pjF3(obp),slg:pjF3(slg),ops:pjF3(obp+slg)}};
+}
+function projectPitcher(p){
+  const Y=pjYear(),age=pjAge(p,Y),rows=pjSeasons(p,'pitching').filter(r=>pjW(r.y,Y)&&r.s.battersFaced);if(!rows.length)return null;
+  const num={},T={bf:0,g:0,gs:0,outs:0,sv:0,gsOuts:0,rpG:0,rpOuts:0,er:0,eOuts:0};let ip1=0,ip2=0,aaa1=0;
+  for(const {y,lv,s} of rows){const yw=pjW(y,Y),w=yw*PJ_LW[lv],[tk,tb,thr,th]=PJ_PT[lv],bf=s.battersFaced;
+    const c={so:s.strikeOuts*tk,bb:s.baseOnBalls*tb,hbp:(s.hitBatsmen||0)*tb,hr:s.homeRuns*thr,h:(s.hits-s.homeRuns)*th};
+    for(const k in c)num[k]=(num[k]||0)+w*c[k];T.bf+=w*bf;T.g+=yw*s.gamesPlayed;T.gs+=yw*(s.gamesStarted||0);
+    if(lv===1){T.sv+=yw*(s.saves||0);T.er+=yw*(s.earnedRuns||0);T.eOuts+=yw*s.outs;if(y===Y-1)ip1+=s.outs/3;if(y===Y-2)ip2+=s.outs/3}else if(lv===11&&y===Y-1)aaa1+=s.outs/3;
+    const gs=s.gamesStarted||0,rp=s.gamesPlayed-gs;if(gs&&gs>=rp){T.gsOuts+=yw*s.outs;T.gsN=(T.gsN||0)+yw*gs}else if(rp){T.rpOuts+=yw*s.outs;T.rpG+=yw*rp}}
+  if(T.bf<60)return null;
+  const sp=T.gs>=.5*T.g;
+  const mk=age<27?1+.004*(27-age):1-.008*(age-27),mb=age>30?1+.005*(age-30):1;
+  const R={};for(const k in PJ_LGP)R[k]=(num[k]+PJ_RP[k]*PJ_LGP[k])/(T.bf+PJ_RP[k]);
+  R.so*=mk;R.h/=Math.sqrt(mk);R.hr/=Math.sqrt(mk);R.bb*=mb;
+  let IP=.5*ip1+.1*ip2+.15*aaa1+(sp?60:25);if(age>=35)IP*=1-.07*(age-34);IP=r0(Math.min(sp?200:80,Math.max(sp?60:20,IP)));
+  const reach=R.h+R.hr+R.bb+R.hbp,BF=3*IP/(1-reach),n=k=>r0(R[k]*BF),K=n('so'),BB=n('bb'),HBP=n('hbp'),HR=n('hr'),H=n('h')+HR;
+  const fip=(13*HR+3*(BB+HBP)-2*K)/IP+3.16,lgFip=(13*PJ_LGP.hr+3*(PJ_LGP.bb+PJ_LGP.hbp)-2*PJ_LGP.so)/((1-PJ_LGP.h-PJ_LGP.hr-PJ_LGP.bb-PJ_LGP.hbp)/3)+3.16;
+  /* ERA: strikeout/walk/homer level (FIP, centred on league ERA) plus the effect of the projected hits allowed, lightly blended with his own regressed big-league ERA */
+  let era=PJ_ERA+(fip-lgFip)+.7*9*(BF/IP)*(R.h-PJ_LGP.h);
+  if(T.eOuts){const ownIP=T.eOuts/3,own=(27*T.er/T.eOuts*ownIP+PJ_ERA*150)/(ownIP+150);era=.8*era+.2*own}
+  era=Math.max(1.5,era);
+  const ipg=sp?(T.gsN?Math.min(6.3,Math.max(4.2,T.gsOuts/3/T.gsN)):5.3):(T.rpG?Math.min(1.4,Math.max(.8,T.rpOuts/3/T.rpG)):1);
+  const GS=sp?r0(IP/ipg):0,G=sp?GS+r0(Math.max(0,(T.g-T.gs)/Math.max(1,T.g)*GS)):r0(IP/ipg);
+  const ra=era/.92,pyth=4.45**1.83/(4.45**1.83+ra**1.83),wp=.5+.75*(pyth-.5),dec=sp?GS*.64+(G-GS)*.12:G*.12,W=r0(dec*wp),L=r0(dec)-W;
+  const SV=sp?0:r0(Math.min(.6,T.sv/(T.g+30))*.85*G);
+  return{age,sp,stat:{gamesPlayed:G,gamesStarted:GS,wins:W,losses:Math.max(0,L),inningsPitched:IP+'.0',era:era.toFixed(2),whip:((H+BB)/IP).toFixed(2),strikeOuts:K,baseOnBalls:BB,
+    strikeoutsPer9Inn:(9*K/IP).toFixed(2),walksPer9Inn:(9*BB/IP).toFixed(2),saves:SV,hits:H,homeRuns:HR,battersFaced:r0(BF)}};
+}
+/* pitch mix from pitch tracking: newest big-league season (Triple-A tracking as a fallback), with speed change from the year before */
+const PITCH_FAM={FF:'Fastball',SI:'Fastball',FT:'Fastball',FC:'Fastball',SL:'Breaking ball',ST:'Breaking ball',SV:'Breaking ball',CU:'Breaking ball',KC:'Breaking ball',CS:'Breaking ball',SC:'Offspeed',CH:'Offspeed',FS:'Offspeed',FO:'Offspeed',KN:'Knuckleball',EP:'Eephus'};
+async function pitchArsenal(id,yrs){
+  const one=async(y,sp)=>{try{const r=await get(`/people/${id}/stats?stats=pitchArsenal&group=pitching&season=${y}${sp?'&sportId='+sp:''}`);
+    return(r.stats?.[0]?.splits||[]).map(s=>s.stat).filter(s=>s?.type&&(s.count||s.percentage))}catch(e){return[]}};
+  for(const [y,sp] of yrs){const cur=await one(y,sp);if(cur.length){const prev=await one(y-1,sp);return{y,sp,cur,prev}}}
+  return null;
+}
+function pitchMixBlock(A,name){
+  if(!A)return `<h3>Pitch mix</h3><p class="note">No pitch-tracking data on file for ${esc(name)}. MLB tracks every big-league pitch (and Triple-A since 2023); lower levels aren’t tracked.</p>`;
+  const pc=s=>{const v=+s.percentage;return v>1?v:v*100};
+  const prev={};for(const s of A.prev)prev[s.type.code]=s;
+  const list=A.cur.map(s=>({code:s.type.code,name:s.type.description,pct:pc(s),mph:+s.averageSpeed||null,n:s.count||0,pm:prev[s.type.code]?+prev[s.type.code].averageSpeed||null:null,pp:prev[s.type.code]?pc(prev[s.type.code]):null})).filter(x=>x.pct>=.5).sort((a,b)=>b.pct-a.pct);
+  const total=A.cur[0]?.totalPitches||list.reduce((t,x)=>t+x.n,0),top=Math.max(...list.map(x=>x.pct));
+  const fam={};list.forEach(x=>{const f=PITCH_FAM[x.code]||'Other';fam[f]=(fam[f]||0)+x.pct});
+  const fb=list.find(x=>['FF','SI','FT'].includes(x.code));
+  const sum=`${list.length} pitches. ${Object.entries(fam).sort((a,b)=>b[1]-a[1]).map(([f,v])=>`${{Offspeed:'Offspeed pitches',Knuckleball:'Knuckleballs',Other:'Other'}[f]||f+'s'} ${v.toFixed(0)}%`).join(', ')}.${fb?.mph?` Main fastball averages ${fb.mph.toFixed(1)} mph${fb.pm?` (${fb.mph-fb.pm>=0?'up':'down'} ${Math.abs(fb.mph-fb.pm).toFixed(1)} from ${A.y-1})`:''}.`:''}`;
+  const dv=(a,b,u)=>a==null||b==null?'—':`<span style="color:${Math.abs(a-b)<(u?1:3)?'var(--mute)':!u?'var(--ink)':a>b?'var(--good)':'var(--hot)'}${!u&&Math.abs(a-b)>=3?';font-weight:700':''}">${a>=b?'+':'−'}${Math.abs(a-b).toFixed(1)}</span>`;
+  return `<h3>Pitch mix <span class="note">(${A.y}${A.sp===11?', Triple-A':''})</span></h3><p>${esc(sum)}</p>
+  <div class="scroll"><table class="d pmix"><thead><tr><th>Pitch</th><th class="l">How often</th><th>Usage</th><th>Avg speed</th><th>Speed vs ${A.y-1}</th><th>Usage vs ${A.y-1}</th><th>Thrown</th></tr></thead><tbody>
+  ${list.map(x=>`<tr><td>${esc(x.name)} <span class="note">${esc(x.code)}</span></td><td class="l"><span class="pbar"><i style="width:${(x.pct/top*100).toFixed(0)}%"></i></span></td><td><b>${x.pct.toFixed(1)}%</b></td><td>${x.mph?x.mph.toFixed(1)+' mph':'—'}</td><td>${dv(x.mph,x.pm,1)}</td><td>${dv(x.pct,x.pp,0)}</td><td>${x.n.toLocaleString()}</td></tr>`).join('')}
+  </tbody></table></div><p class="note">From MLB pitch tracking: ${total?total.toLocaleString()+' pitches in '+A.y:A.y}. Usage = share of all his pitches; speed changes of 1 mph or more are coloured (green faster, red slower) and usage changes of 3 points or more are in bold.</p>`;
+}
 async function openPlayer(id){
   const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';if(!d.open)d.showModal();
   try{
@@ -2255,11 +2349,21 @@ async function openPlayer(id){
     const idx=noteIndex();
     const notes=`<h3>Your notes</h3><textarea id="rnote" placeholder="What you’ve seen, makeup, contract thoughts, trade interest…">${esc(store.get('note:'+id)||'')}</textarea><p class="note">Saved on this computer as you type.</p>`;
     const block=(g,cols)=>{const st=(p.stats||[]).find(s=>s.group.displayName===g);if(!st?.splits?.length)return '';
-      const rows=st.splits.filter(s=>s.team).map(s=>({id:p.id,name:s.season+' '+(s.team?.name||'Total'),pos:lvl(s.sport?.id),bt:'',age:s.stat.age??'',stat:s.stat}));
-      return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')};
+      const rows=st.splits.filter(s=>s.team).map(s=>({id:p.id,name:s.season+' '+(s.team?.name||'Total'),pos:lvl(s.sport?.id),bt:'',age:s.stat.age??'',stat:s.stat,cls:s.sport?.id===1?'mlb':''}));
+      /* next-season projection row (estimate) for the player's own side of the ball, both sides for two-way players */
+      const pr=p.active!==false&&(g===grp||p.primaryPosition?.abbreviation==='TWP')?(g==='pitching'?projectPitcher(p):projectHitter(p)):null;
+      if(pr)rows.push({id:p.id,name:pjYear()+' projection',pos:'Est.',bt:'',age:pr.age,stat:pr.stat,cls:'proj'});
+      const leg=`<p class="note slegend">${rows.some(r=>r.cls==='mlb')?'<span class="sw mlb"></span>Major leagues':''}${rows.some(r=>!r.cls)?'<span class="sw"></span>Minor leagues':''}${pr?`<span class="sw proj"></span>${pjYear()} projection (estimate)`:''}</p>`;
+      const pnote=pr?`<p class="note"><b>About the ${pjYear()} projection:</b> an estimate, not a forecast from MLB. It blends his last three seasons (newest counts most; minor-league numbers are scaled down to big-league level and count less), pulls each rate toward league average when there’s little data, and adjusts for age (${pr.age} next season). Every number comes from the same projected plate appearances${g==='pitching'?' and batters faced, so ERA, WHIP, K/9 and the win-loss record agree with each other':', so AVG, OBP and SLG agree with each other'}. Playing time assumes a normal season and his recent workload; it is the least certain part.</p>`:'';
+      return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>${leg}`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')+pnote};
     const ctb=contractBlock(+id);
-    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    const twp=p.primaryPosition?.abbreviation==='TWP',pitSplits=((p.stats||[]).find(s=>s.group.displayName==='pitching')?.splits||[]).filter(s=>s.team);
+    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+(isPit||twp?'<div id="pmix"></div>':'')+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
     tagFillProfile(+id);
+    if(isPit||twp){const yM=pitSplits.filter(s=>s.sport?.id===1).map(s=>+s.season),yA=pitSplits.filter(s=>s.sport?.id===11&&+s.season>=2023).map(s=>+s.season),yrs=[];
+      if(yM.length)yrs.push([Math.max(...yM),null]);if(yA.length)yrs.push([Math.max(...yA),11]);
+      const box=$('#pmix');box.innerHTML='<h3>Pitch mix</h3><div class="empty"><span class="spin"></span></div>';
+      (yrs.length?pitchArsenal(+id,yrs):Promise.resolve(null)).then(A=>{const b=$('#pmix');if(b)b.innerHTML=pitchMixBlock(A,p.fullName)}).catch(()=>{const b=$('#pmix');if(b)b.innerHTML=''})}
     injLoad([+id]).then(()=>{const b=$('#pinj');if(b&&INJ[id])b.innerHTML=injBlock(INJ[id])}).catch(()=>{});
     $('#rnote').oninput=e=>{store.set('note:'+id,e.target.value);const ix=noteIndex();if(e.target.value.trim())ix[id]={name:p.fullName,ts:Date.now()};else delete ix[id];store.set('notes',JSON.stringify(ix))};
     const c=$('#rcopy');if(c)c.onclick=async()=>{const t=p.fullName+'\n'+$('#rtext').textContent+'\n'+[...document.querySelectorAll('.gr')].map(g=>g.children[0].textContent+': '+g.children[2].textContent).join('\n')+(store.get('note:'+id)?'\nNotes: '+store.get('note:'+id):'');try{await navigator.clipboard.writeText(t);c.textContent='Copied'}catch(e){c.textContent='Copy not allowed here'}};
@@ -4287,7 +4391,7 @@ const AG_TABS=[
   ['draft','Draft Room','Team','The amateur draft (every pick since 2010 with slot value and bonus), estimated draft order with lottery odds, Rule 5 Draft (who is eligible), international signings and bonus pools, and the 2027 draft board.','draft picks lottery rule 5 international signing bonus pool slot amateur'],
   ['staff','Staff','Team','Who runs each club: owner, baseball ops head, GM, manager, front office by area, every coach, medical staff and farm managers. "Compare all 30 clubs" lists every club’s leaders.','staff gm general manager manager coaches front office owner president scouting director'],
   ['leaders','Advanced stats','Players','Every hitter and pitcher ranked with percentile shading: WAR, wRC+, FIP, expected stats and more. Click a column to sort; the (i) icons explain each stat.','advanced stats leaders war wrc+ fip xwoba sabermetrics leaderboard best hitters pitchers ranking statcast'],
-  ['scout','Scouting','Players','Search any player (majors or minors) for a report with estimated 20-80 grades, and keep your own notes.','scouting report grades 20-80 notes search player tools'],
+  ['scout','Scouting','Players','Search any player (majors or minors) for a report with estimated 20-80 grades, and keep your own notes. Every player profile also shows stats by year (big-league seasons shaded), a next-season projection row (estimate), pitchers’ win-loss records and each pitcher’s pitch mix (usage %, speed, change from last year).','scouting report grades 20-80 notes search player tools projection projections next year forecast pitch mix arsenal pitches velocity win loss record'],
   ['tags','Player finder','Players','Search every player by strengths (e.g. "bench bat who hits lefties", "ground-ball reliever"), role, position (plain words like "second baseman" or "lefty reliever" work), handedness, club and salary, or look a player up by name; can add him to the trade builder.','player finder search strengths tags hits lefties platoon bench bat reliever fielder speed power find a player'],
   ['top100','Top 100 prospects','Players','The best 100 prospects in baseball by GM Desk’s prospect score, with estimated grades, role, strengths and concerns.','top 100 prospects best prospects rankings pipeline'],
   ['top100i','Top 100 international','Players','The best prospects born outside the U.S., Canada and Puerto Rico.','international prospects foreign latin dominican venezuela japan'],
