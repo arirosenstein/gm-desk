@@ -337,6 +337,7 @@ nav>a.agentnav{margin-left:auto}
     </div></div>
     <div class="ng"><button class="nb" type="button">Players</button><div class="nm">
       <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
+      <a href="#mystats">Your stats<span>Upload your own stats to use everywhere</span></a>
       <a href="#scout">Scouting<span>Reports and 20-80 grades</span></a>
       <a href="#tags">Player finder<span>Search by strengths</span></a>
       <a href="#top100">Top 100 prospects<span>The best prospects in baseball</span></a>
@@ -850,7 +851,8 @@ async function league(msg){
     if(t&&ip(t.inningsPitched)>0&&(p.pos==='P'||p.pos==='TWP')){const bf=t.battersFaced||1,go=t.groundOuts||0,ao=t.airOuts||0;
       Pi.push({...b,kind:'p',Pos:t.gamesStarted>=t.gamesPlayed/2?'SP':'RP',G:t.gamesPlayed,IP:ip(t.inningsPitched),GS:t.gamesStarted,ERA:num(t.era),FIP:p.pb?.fip,xFIP:p.pb?.xfip,xwOBA:num(p.px?.woba),'K%':100*t.strikeOuts/bf,'BB%':100*t.baseOnBalls/bf,'K-BB%':100*(t.strikeOuts-t.baseOnBalls)/bf,'HR/9':num(t.homeRunsPer9),'GB%':go+ao?100*go/(go+ao):NaN,WHIP:num(t.whip),SV:t.saves,SO:t.strikeOuts,W:t.wins,HLD:t.holds,WAR:p.pb?.war})}
   }
-  return LG[season]={P,H,Pi};
+  const L=LG[season]={P,H,Pi};usApply(L,season);
+  return L;
 }
 const HC=[['PA',0,0],['HR',0,1],['SB',0,1],['AVG',3,1],['OBP',3,1],['SLG',3,1],['ISO',3,1],['BABIP',3,0],['BB%',1,1],['K%',1,-1],['wOBA',3,1],['xwOBA',3,1],['wRC+',0,1],['Def',1,1],['WAR',1,1]];
 const PC=[['IP',1,0],['GS',0,0],['ERA',2,-1],['FIP',2,-1],['xFIP',2,-1],['xwOBA',3,-1],['K%',1,1],['BB%',1,-1],['K-BB%',1,1],['HR/9',2,-1],['GB%',1,0],['WHIP',2,-1],['SV',0,0],['WAR',1,1]];
@@ -915,16 +917,167 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(b
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sipop')){const b=document.querySelector('.si[aria-expanded=true]');glossClose();b?.focus()}});
 window.addEventListener('scroll',glossPlace,true);window.addEventListener('resize',glossPlace);
 
+/* ---------- your own stats (uploaded by the user) ----------
+   Upload a CSV (FanGraphs, Baseball Savant, Baseball Reference, or your own sheet) with a player column and stat columns.
+   Players are matched to MLB ids (by an MLBAMID / player_id column when there is one, otherwise by name and club).
+   Each stat becomes a real column everywhere the platform reads player stats: Advanced stats tables (shaded and sortable),
+   the plain-English searches (Trade finder, Free agency), and the player card. Saved only in this browser (key "ustats"). */
+const US=(()=>{try{const x=JSON.parse(store.get('ustats')||'{}');return{sets:Array.isArray(x.sets)?x.sets:[]}}catch(e){return{sets:[]}}})();
+const usSave=()=>{try{localStorage.setItem('ustats',JSON.stringify(US));return true}catch(e){return false}};
+const US_RESERVED=new Set(['id','name','teamId','Club','Pos','Age','bats','thr','debut','kind','Proj WAR','Value','aav','yrs','fa','off',
+  'PA','HR','SB','RBI','R','Hits','AVG','OBP','SLG','OPS','ISO','BABIP','BB%','K%','wOBA','xwOBA','wRC+','Def','Spd','WAR','G','IP','GS','ERA','FIP','xFIP','K-BB%','HR/9','GB%','WHIP','SV','SO','W','HLD']);
+/* stats that apply this season: "any season" sets first, so a set for this exact season wins */
+const usSetsFor=yr=>US.sets.filter(s=>!s.season||s.season===yr).sort((a,b)=>(a.season?1:0)-(b.season?1:0));
+const usColsFor=(g,yr)=>{const o=[],seen=new Set();for(const s of usSetsFor(yr))if(s.g===g)for(const c of s.cols)if(!seen.has(c.k)){seen.add(c.k);o.push([c.k,c.dec,c.dir])}return o};
+let US_GLOSS=[];
+/* put the uploaded stats into the search words, the (i) glossary and every loaded season */
+function usRebuild(){
+  US_GLOSS.forEach(k=>delete GLOSS[k]);US_GLOSS=[];
+  for(const s of US.sets)for(const c of s.cols){if(GLOSS[c.k]&&!US_GLOSS.includes(c.k))continue;if(!US_GLOSS.includes(c.k))US_GLOSS.push(c.k);
+    GLOSS[c.k]={n:`${c.label} · your upload`,d:c.desc||`A stat you uploaded from ${s.file}.`,g:(c.dir>0?'Higher is better.':c.dir<0?'Lower is better.':'Neither higher nor lower is marked as better.')+` From ${s.file}${s.season?' ('+s.season+')':''}, added on the Your stats tab.`}}
+  if(typeof aiRebuild==='function')aiRebuild();
+  for(const [yr,L] of Object.entries(LG))usApply(L,+yr);
+}
+function usApply(L,yr){
+  const all=[...L.H,...L.Pi];
+  if(L._us)for(const r of all)for(const k of L._us)delete r[k];
+  const by={h:{},p:{}},keys=new Set();L.H.forEach(r=>by.h[r.id]=r);L.Pi.forEach(r=>by.p[r.id]=r);
+  for(const s of usSetsFor(yr))for(const [pid,vals] of Object.entries(s.v)){const r=by[s.g][pid];if(!r)continue;
+    s.cols.forEach((c,i)=>{if(vals[i]!=null){r[c.k]=vals[i];keys.add(c.k)}})}
+  L._us=[...keys];
+}
+/* CSV / TSV / semicolon text -> rows of cells (quotes handled) */
+function usCsv(text){
+  text=String(text||'').replace(/^﻿/,'');const first=text.split(/\r?\n/).find(l=>l.trim())||'';
+  const dl=[',','\t',';','|'].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch;continue}
+    if(ch==='"'&&cell==='')q=true;else if(ch===dl){row.push(cell);cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(c=>c.trim()))rows.push(row);row=[]}else cell+=ch}
+  row.push(cell);if(row.some(c=>c.trim()))rows.push(row);
+  return rows.map(r=>r.map(c=>c.trim()));
+}
+const usNum=x=>{x=String(x??'').trim().replace(/[%$,]/g,'');if(!x||/^(-|—|na|n\/a|null|none)$/i.test(x))return null;const v=+x;return isFinite(v)?v:NaN};
+const usHk=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,'');
+const US_IDH=['mlbamid','xmlbamid','keymlbam','mlbam','mlbid','mlbamplayerid','playerid','personid','batterid','pitcherid','batter','pitcher','id'];
+const US_TEAMFIX={SDP:'SD',KCR:'KC',TBR:'TB',WSN:'WSH',WAS:'WSH',SFG:'SF',CHW:'CWS',OAK:'ATH',ARI:'AZ',ANA:'LAA',FLA:'MIA',MON:'WSH'};
+const usTeam=t=>{t=String(t||'').toUpperCase().trim();return US_TEAMFIX[t]||t};
+const usName=s=>{s=String(s||'').replace(/[*#+†]/g,'').trim();if(/,/.test(s)){const [a,b]=s.split(',');s=b.trim()+' '+a.trim()}return normName(s).replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim()};
+/* read an upload: find the id / name / club columns, the stat columns, and match each row to an MLB player */
+function usRead(text,L){
+  const rows=usCsv(text);if(rows.length<2)return{err:'I couldn’t find a header row and at least one player row. The first line should name the columns (for example Name, Team, Stuff+).'};
+  const head=rows[0],body=rows.slice(1),hk=head.map(usHk);
+  /* id column: the first candidate whose values are mostly real MLB ids */
+  let idc=-1;for(const c of US_IDH){const i=hk.indexOf(c);if(i<0)continue;const vals=body.map(r=>+r[i]).filter(Boolean);if(vals.length&&vals.filter(v=>L.P[v]).length>=vals.length*.5){idc=i;break}}
+  const nameI=['lastnamefirstname','name','player','playername','fullname','namefirstlast','batname','pitchername'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1;
+  const fnI=['firstname','namefirst','first'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1,lnI=['lastname','namelast','last'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1;
+  const tmI=['team','tm','club','teamname','teamabbrev','org'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1;
+  if(idc<0&&nameI<0&&(fnI<0||lnI<0))return{err:'I couldn’t find a player column. Name one column “Name” (or “Player”), or include an MLBAMID / player_id column with MLB player ids.'};
+  const nameOf=r=>nameI>=0?r[nameI]:[r[fnI],r[lnI]].join(' ');
+  /* name index over every player MLB lists this season */
+  if(!L._nIx){L._nIx={};for(const p of Object.values(L.P)){const k=usName(p.name);(L._nIx[k]=L._nIx[k]||[]).push(p)}}
+  const hs={},ps={};L.H.forEach(r=>hs[r.id]=r);L.Pi.forEach(r=>ps[r.id]=r);
+  const matched=[],miss=[];
+  for(const r of body){let p=null;
+    if(idc>=0)p=L.P[+r[idc]]||null;
+    if(!p){const c=L._nIx[usName(nameOf(r))]||[];
+      if(c.length===1)p=c[0];else if(c.length>1){const t=tmI>=0?usTeam(r[tmI]):'';p=c.find(x=>t&&usTeam(abbr(x.team))===t)||c.slice().sort((a,b)=>((hs[b.id]?.PA||0)+(ps[b.id]?.IP||0)*4)-((hs[a.id]?.PA||0)+(ps[a.id]?.IP||0)*4))[0]}}
+    if(p)matched.push([p.id,r]);else miss.push(nameOf(r)||(idc>=0?'id '+r[idc]:'(blank)'))}
+  /* stat columns: mostly numbers, not the id / name / club / year columns */
+  const skip=new Set([idc,nameI,fnI,lnI,tmI].filter(i=>i>=0));
+  const cols=[];head.forEach((h,i)=>{if(skip.has(i)||!h)return;const k=hk[i];if(/^(season|year|yearid|age|playerid|mlbamid|xmlbamid|id|.*id)$/.test(k))return;
+    const v=body.map(r=>usNum(r[i])).filter(x=>x!==null);if(!v.length||v.filter(x=>!isNaN(x)).length<v.length*.8)return;
+    const nums=v.filter(x=>!isNaN(x)),dec=Math.min(3,Math.max(0,...body.slice(0,200).map(r=>{const m=String(r[i]).replace(/[%,]/g,'').match(/\.(\d+)/);return m?m[1].length:0})));
+    cols.push({i,h,dec,pct:body.some(r=>/%/.test(r[i])),min:Math.min(...nums),max:Math.max(...nums),sample:nums.slice(0,3)})});
+  if(!cols.length)return{err:'I found the players but no columns of numbers to use. Each stat needs its own column with a number for each player.'};
+  const nP=matched.filter(([id])=>ps[id]&&!hs[id]).length,nH=matched.filter(([id])=>hs[id]&&!ps[id]).length;
+  return{head,cols,matched,miss,total:body.length,how:idc>=0?`by the ${head[idc]} column (MLB player ids)`:`by name${tmI>=0?' and club':''}`,g:nP>nH?'p':'h'};
+}
+/* a sensible first guess at "is lower better?" for a stat name */
+const usLowBetter=(h,g)=>{const k=h.toLowerCase();if(/era|fip|whip|siera|\bra9?\b/.test(k))return true;
+  if(g==='p')return /^(bb|hr|barrel|hard|x?woba|xba|xslg|avg|obp|slg|ops|babip|ev|exit|contact|z-?contact|o-?contact|la\b|launch)/.test(k);
+  return /^(k%|k-rate|so%|swstr|whiff|chase|o-?swing|soft|pop|iffb|gb%)/.test(k)};
+/* label -> a unique key that doesn't clash with a built-in stat */
+const usKey=label=>{const k=label.trim()||'Stat';return US_RESERVED.has(k)?k+' (yours)':k};
+function usPct(s,i,v,dir){const all=Object.values(s.v).map(x=>x[i]).filter(x=>x!=null).sort((a,b)=>a-b);if(all.length<5)return null;let lo=0;while(lo<all.length&&all[lo]<v)lo++;const p=lo/(all.length-1);return dir<0?1-p:p}
+/* "Your stats" box on the player card */
+function usBlock(id){
+  const rows=[];for(const s of US.sets){const v=s.v[id];if(!v)continue;s.cols.forEach((c,i)=>{if(v[i]==null)return;const p=c.dir?usPct(s,i,v[i],c.dir):null;rows.push({c,s,v:v[i],p})})}
+  if(!rows.length)return '';
+  return `<h3>Your stats</h3><div class="scroll"><table class="d"><thead><tr><th class="l">Stat</th><th>Value</th><th class="l">Among the players in your file</th><th class="l">From</th></tr></thead><tbody>${rows.map(r=>{const p=r.p;
+    const bar=p==null?'<span class="note">not ranked</span>':`<span class="bar" style="display:inline-block;width:120px;height:10px;border-radius:99px;background:var(--hover);vertical-align:middle;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(p*100)}%;background:${p>=.5?'rgba(200,70,60,.85)':'rgba(55,105,185,.85)'}"></i></span> ${p>=.5?'top '+Math.max(1,Math.round((1-p)*100))+'%':'bottom '+Math.max(1,Math.round(p*100))+'%'}`;
+    return `<tr><td class="l">${esc(r.c.label)}${si(r.c.k,r.s.g)}</td><td>${esc(fmt(r.v,r.c.dec))}${r.c.pct?'%':''}</td><td class="l">${bar}</td><td class="l note">${esc(r.s.file)}${r.s.season?' · '+r.s.season:''}</td></tr>`}).join('')}</tbody></table></div><p class="note">Stats you uploaded on the <a href="#mystats">Your stats</a> tab. Red = better than most of the players in your file, blue = worse.</p>`;
+}
+/* a template to fill in: your club's players with their MLB ids */
+async function usTemplate(){const L=await league(loading);const rows=[...L.H,...L.Pi].filter(r=>r.teamId===teamId);const seen=new Set();
+  const csv='MLBAMID,Name,Team,Group,My stat\n'+rows.filter(r=>!seen.has(r.id+r.kind)&&seen.add(r.id+r.kind)).map(r=>[r.id,'"'+r.name.replace(/"/g,'""')+'"',r.Club,r.kind==='p'?'pitcher':'hitter',''].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`${abbr(teamId)||'club'}-stats-template.csv`;document.body.appendChild(a);a.click();a.remove();viewMyStats().catch(fail)}
+async function viewMyStats(done){
+  const L=await league(loading);
+  const list=US.sets.map((s,n)=>`<div class="card" style="padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+    <div><b>${esc(s.file)}</b> <span class="note">· ${s.g==='p'?'pitchers':'hitters'} · ${s.season?s.season+' season':'every season'} · ${Object.keys(s.v).length} players matched${s.miss?.length?`, ${s.miss.length} not found`:''} · added ${esc(new Date(s.at).toLocaleDateString())}</span>
+      <div style="margin-top:4px">${s.cols.map(c=>`<span class="chip">${esc(c.label)} <span class="note">${c.dir>0?'↑ better':c.dir<0?'↓ better':''}</span></span>`).join('')}</div>
+      ${s.miss?.length?`<details><summary class="note" style="cursor:pointer">Who wasn’t matched</summary><p class="note">${esc(s.miss.slice(0,80).join(', '))}${s.miss.length>80?' …':''}</p></details>`:''}</div>
+    <div style="display:flex;gap:8px"><a class="chip" href="#leaders" data-usgo="${n}">See in Advanced stats</a><button data-usdel="${n}">Remove</button></div></div>`).join('');
+  main.innerHTML=`<div class="head"><div><h2>Your stats</h2><div class="note">Upload any stat you track (Stuff+, a bat-speed number, your own grades or model) and GM Desk uses it like its own stats</div></div></div>
+  <div class="card" style="padding:12px 16px">
+    <h3 style="margin-top:4px">1. Upload a file</h3>
+    <p class="note">A CSV or tab-separated file from FanGraphs, Baseball Savant, Baseball Reference or your own spreadsheet (in Excel or Google Sheets: File → Download → CSV). The first row names the columns. You need a player column (<b>Name</b> or <b>Player</b>, or Savant’s <b>last_name, first_name</b>), or an <b>MLBAMID</b> / <b>player_id</b> column with MLB ids, which matches best. A <b>Team</b> column helps tell apart players with the same name. Every other column of numbers can become a stat.</p>
+    <p><input type="file" id="usfile" accept=".csv,.tsv,.txt,text/csv,text/plain"> <button id="ustpl">Download a template with your club’s players</button></p>
+    <details><summary class="note" style="cursor:pointer;min-height:36px">Or paste the table instead</summary><textarea id="uspaste" placeholder="Name,Team,Stuff+&#10;Paul Skenes,PIT,128&#10;Tarik Skubal,DET,121"></textarea><p><button class="go" id="usread">Read it</button></p></details>
+    <div id="usprev"></div>
+  </div>
+  ${done?`<p class="airead">${esc(done)} <a href="#leaders">See them in Advanced stats</a>.</p>`:''}<h3>Uploaded (${US.sets.length})</h3>${list||'<p class="note">Nothing uploaded yet.</p>'}
+  <h3>Where your stats show up</h3>
+  <ul class="note" style="line-height:1.6"><li><a href="#leaders">Advanced stats</a>: extra columns at the start of the table, shaded red (better) to blue (worse) like the others, with a “Sort by” option.</li>
+  <li><a href="#trade">Trade finder</a> and <a href="#fa">Free agency</a> searches: type the stat’s name like any other (for example “starter with Stuff+ over 110”), and the column is added to the results.</li>
+  <li>Every player card: a “Your stats” box with the value and where he ranks among the players in your file.</li>
+  <li>The ⓘ next to the stat explains it using the description you give it.</li></ul>
+  <p class="note">Uploads are saved only in this browser on this computer, so they aren’t shared with anyone. ${season} stats are matched against MLB’s ${season} player list.</p>`;
+  let R=null,file='';
+  const prev=()=>{const box=$('#usprev');if(R.err){box.innerHTML=`<p class="tag" style="display:inline-block;margin:8px 0">${esc(R.err)}</p>`;return}
+    const pre=new Set(R.cols.filter(c=>!US_RESERVED.has(c.h)).slice(0,12).map(c=>c.i));
+    box.innerHTML=`<h3>2. Check what I found in ${esc(file)}</h3>
+    <p>${R.total} rows. <b>${R.matched.length} matched to MLB players</b> ${esc(R.how)}${R.miss.length?`, <span class="note">${R.miss.length} not found (${esc(R.miss.slice(0,8).join(', '))}${R.miss.length>8?' …':''}). Minor leaguers and players not on MLB’s ${season} list can’t be matched yet.</span>`:'.'}</p>
+    <div class="filters"><label>These players are ${fsel('usg',[['h','Hitters'],['p','Pitchers']],R.g)}</label><label>Stats are for ${fsel('ussea',[[season,`The ${season} season`],[0,'Every season (use for any year)']],season)}</label><label>Name for this upload<input id="usname" value="${esc(file)}"></label></div>
+    <div class="scroll"><table class="d"><thead><tr><th>Use</th><th class="l">Column</th><th class="l">Call it</th><th class="l">Which is better</th><th class="l">Examples</th><th class="l">What it means (optional, shows in the ⓘ)</th></tr></thead><tbody>
+    ${R.cols.map(c=>`<tr data-usc="${c.i}"><td><input type="checkbox" class="ususe" style="min-height:0;width:20px;height:20px"${pre.has(c.i)?' checked':''} aria-label="Use ${esc(c.h)}"></td><td class="l">${esc(c.h)}</td><td class="l"><input class="uslab" value="${esc(c.h)}" style="width:9em"></td>
+      <td class="l"><select class="usdir"><option value="1">Higher is better</option><option value="-1"${usLowBetter(c.h,R.g)?' selected':''}>Lower is better</option><option value="0">Neither</option></select></td>
+      <td class="l note">${c.sample.map(x=>esc(fmt(x,c.dec))).join(', ')} <span>(range ${esc(fmt(c.min,c.dec))} to ${esc(fmt(c.max,c.dec))})</span></td><td class="l"><input class="usdesc" placeholder="e.g. Pitch quality model, 100 = average" style="width:18em"></td></tr>`).join('')}</tbody></table></div>
+    <p><button class="go" id="ussave">Add these stats to GM Desk</button> <span class="note" id="usmsg"></span></p>`;
+    $('#ussave').onclick=()=>{
+      const g=$('#usg').value,yr=+$('#ussea').value,name=$('#usname').value.trim()||file;
+      const picked=[...box.querySelectorAll('tr[data-usc]')].filter(tr=>tr.querySelector('.ususe').checked).map(tr=>{const c=R.cols.find(x=>x.i===+tr.dataset.usc);const label=tr.querySelector('.uslab').value.trim()||c.h;
+        return{i:c.i,label,k:usKey(label),dir:+tr.querySelector('.usdir').value,dec:c.dec,pct:c.pct,desc:tr.querySelector('.usdesc').value.trim()}});
+      if(!picked.length){$('#usmsg').textContent='Tick at least one column to use.';return}
+      const ks=picked.map(c=>c.k);if(new Set(ks).size<ks.length){$('#usmsg').textContent='Two stats have the same name. Give each one its own name.';return}
+      const v={};for(const [id,r] of R.matched){const vals=picked.map(c=>{const x=usNum(r[c.i]);return x==null||isNaN(x)?null:x});if(vals.some(x=>x!=null))v[id]=vals}
+      const set={id:Date.now(),file:name,at:Date.now(),season:yr,g,cols:picked.map(({i,...c})=>c),v,miss:R.miss.slice(0,300)};
+      /* re-uploading the same file for the same group and season replaces it */
+      const old=US.sets.findIndex(s=>s.file===name&&s.g===g&&s.season===yr);if(old>=0)US.sets.splice(old,1,set);else US.sets.push(set);
+      if(!usSave()){US.sets.splice(US.sets.indexOf(set),1);$('#usmsg').textContent='This browser ran out of room to save it. Remove an older upload, or upload fewer columns.';return}
+      usRebuild();viewMyStats(`Added ${picked.length} stat${picked.length>1?'s':''} for ${Object.keys(v).length} ${g==='p'?'pitchers':'hitters'}.`).catch(fail)};
+    box.querySelector('#usg').onchange=e=>box.querySelectorAll('tr[data-usc]').forEach(tr=>{const c=R.cols.find(x=>x.i===+tr.dataset.usc);tr.querySelector('.usdir').value=usLowBetter(c.h,e.target.value)?'-1':'1'})};
+  $('#usfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>8e6){$('#usprev').innerHTML='<p class="tag">That file is over 8 MB. Remove columns you don’t need and try again.</p>';return}
+    if(/\.xlsx?$/i.test(f.name)){$('#usprev').innerHTML='<p class="tag" style="display:inline-block">That’s an Excel file. In Excel choose File → Save As → CSV, then upload the CSV.</p>';return}
+    file=f.name.replace(/\.(csv|tsv|txt)$/i,'');R=usRead(await f.text(),L);prev()};
+  $('#usread').onclick=()=>{file='Pasted stats';R=usRead($('#uspaste').value,L);prev()};
+  $('#ustpl').onclick=()=>usTemplate().catch(fail);
+  main.querySelectorAll('[data-usdel]').forEach(b=>b.onclick=()=>{US.sets.splice(+b.dataset.usdel,1);usSave();usRebuild();viewMyStats().catch(fail)});
+  main.querySelectorAll('[data-usgo]').forEach(a=>a.onclick=()=>{const s=US.sets[+a.dataset.usgo];LF.g=s.g;LF.pos='all';LF.sort=s.cols[0].k;store.set('lf',JSON.stringify(LF))});
+}
+
 /* ---------- advanced stats ---------- */
 const LF=JSON.parse(store.get('lf')||'{}');
 async function viewLeaders(){
   const L=await league(loading);
   const g=LF.g||'h',min=LF.min??'q',pos=LF.pos||'all',club=LF.club||'all',q=LF.q||'';
-  const isH=g==='h';
+  const isH=g==='h',mine=usColsFor(g,season),cols=[...mine,...(isH?HC:PC)];
+  if(!cols.some(c=>c[0]===LF.sort))LF.sort='WAR';
   const minOpts=isH?[['q','Qualified (502+ PA)'],['300','300+ PA'],['100','100+ PA'],['1','Everyone']]:[['q','Qualified (162+ IP)'],['50','50+ IP'],['20','20+ IP'],['1','Everyone']];
   const posOpts=isH?['all','C','1B','2B','3B','SS','LF','CF','RF','DH']:['all','SP','RP'];
-  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div></div></div>
-  <div class="filters"><label>Group ${fsel('lg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Playing time ${fsel('lmin',minOpts,min)}</label><label>Position ${fsel('lpos',posOpts.map(p=>[p,p==='all'?'All':p]),pos)}</label><label>Club ${fsel('lclub',[['all','All clubs'],['mine','My club only'],['al','American League'],['nl','National League']],club)}</label><label>Name<input id="lq" value="${esc(q)}" placeholder="Search a player"></label></div><div id="lout"></div>`;
+  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div><div class="note">${mine.length?`Your own stats are the first ${mine.length>1?mine.length+' columns':'column'} (${mine.map(c=>esc(c[0])).join(', ')}). `:''}<a href="#mystats">${mine.length?'Manage your stats':'Upload your own stats'}</a> to add a column of your own.</div></div></div>
+  <div class="filters"><label>Group ${fsel('lg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Playing time ${fsel('lmin',minOpts,min)}</label><label>Position ${fsel('lpos',posOpts.map(p=>[p,p==='all'?'All':p]),pos)}</label><label>Club ${fsel('lclub',[['all','All clubs'],['mine','My club only'],['al','American League'],['nl','National League']],club)}</label><label>Sort by ${fsel('lsort',cols.filter(c=>c[2]||c[0]==='WAR').map(c=>[c[0],c[0]+(mine.some(m=>m[0]===c[0])?' (yours)':'')]),LF.sort)}</label><label>Name<input id="lq" value="${esc(q)}" placeholder="Search a player"></label></div><div id="lout"></div>`;
   const draw=()=>{
     const qq=LF.q?.toLowerCase()||'',m=LF.min??'q',ps=LF.pos||'all',cl=LF.club||'all';
     let rows=(isH?L.H:L.Pi).filter(r=>{
@@ -933,12 +1086,14 @@ async function viewLeaders(){
       if(cl==='mine'&&r.teamId!==teamId)return false;
       if((cl==='al'||cl==='nl')&&teams[r.teamId]?.league?.id!==(cl==='al'?103:104))return false;
       return !qq||r.name.toLowerCase().includes(qq)});
-    rows=rows.sort((a,b)=>(b.WAR??-9)-(a.WAR??-9));
-    $('#lout').innerHTML=`<p class="note">${rows.length} players${rows.length>300?' · showing the top 300 by WAR, narrow the filters to see more':''}</p>`+advTable(rows.slice(0,300),isH?HC:PC);
+    const sk=LF.sort||'WAR',sd=cols.find(c=>c[0]===sk)?.[2]<0?1:-1,sv=r=>{const v=num(r[sk]);return isNaN(v)?null:v};
+    rows=rows.sort((a,b)=>{const x=sv(a),y=sv(b);return x==null?(y==null?(b.WAR??-9)-(a.WAR??-9):1):y==null?-1:(x-y)*sd||(b.WAR??-9)-(a.WAR??-9)});
+    const by=sk==='WAR'?'WAR':sk;
+    $('#lout').innerHTML=`<p class="note">${rows.length} players${rows.length>300?` · showing the top 300 by ${esc(by)}, narrow the filters to see more`:''}${sk!=='WAR'&&mine.some(m=>m[0]===sk)?` · ${rows.filter(r=>sv(r)!=null).length} have a ${esc(sk)} value in your upload`:''}</p>`+advTable(rows.slice(0,300),cols);
   };
   const save=()=>store.set('lf',JSON.stringify(LF));
   $('#lg').onchange=e=>{LF.g=e.target.value;LF.pos='all';save();viewLeaders().catch(fail)};
-  $('#lmin').onchange=e=>{LF.min=e.target.value;save();draw()};$('#lpos').onchange=e=>{LF.pos=e.target.value;save();draw()};$('#lclub').onchange=e=>{LF.club=e.target.value;save();draw()};
+  $('#lmin').onchange=e=>{LF.min=e.target.value;save();draw()};$('#lsort').onchange=e=>{LF.sort=e.target.value;save();draw()};$('#lpos').onchange=e=>{LF.pos=e.target.value;save();draw()};$('#lclub').onchange=e=>{LF.club=e.target.value;save();draw()};
   $('#lq').oninput=e=>{LF.q=e.target.value;draw()};
   draw();
 }
@@ -988,10 +1143,19 @@ const AIS=[ // key, words people use, h = hitters / p = pitchers / b = both, dec
   ['GB%',['ground ball rate','groundball rate','ground ball %','gb%'],'p',1,1],
   ['SV',['saves','save','sv'],'p',0,1],['HLD',['holds','hld'],'p',0,1],['IP',['innings pitched','innings','ip'],'p',1,1],
   ['SO',['strikeouts','strike outs','punchouts','ks'],'p',0,1],['W',['wins'],'p',0,1]];
-const AISTAT={};AIS.forEach(s=>s[1].forEach(w=>AISTAT[w]=s));
 const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
 const ALT=a=>a.slice().sort((x,y)=>y.length-x.length).map(reEsc).join('|');
-const AI_STAT=`(?<![a-z0-9])(${ALT(Object.keys(AISTAT))})(?![a-z0-9])`;
+/* the search words, rebuilt whenever you upload or remove your own stats (Your stats tab) */
+const AIS_BASE=AIS.length;let AISTAT={},AI_STAT='';
+function aiRebuild(){
+  AIS.length=AIS_BASE;const mine={};
+  for(const s of US.sets)for(const c of s.cols){const e=mine[c.k];if(e){if(e[2]!==s.g)e[2]='b';continue}
+    const w=c.k.toLowerCase(),al=[w,w.replace(/\+$/,' plus'),w.replace(/[^a-z0-9%+ ]/g,' ').replace(/\s+/g,' ').trim()].filter((x,i,a)=>x&&a.indexOf(x)===i);
+    AIS.push(mine[c.k]=[c.k,al,s.g,c.dec,c.dir])}
+  AISTAT={};AIS.forEach(s=>s[1].forEach(w=>{if(!AISTAT[w])AISTAT[w]=s}));
+  AI_STAT=`(?<![a-z0-9])(${ALT(Object.keys(AISTAT))})(?![a-z0-9])`;
+}
+usRebuild();
 const AI_CMP={ge:['at least','minimum of','a minimum of','min of','no less than','no fewer than','greater than or equal to','>=','≥'],
   gt:['more than','greater than','higher than','better than','over','above','north of','exceeding','exceeds','>'],
   le:['at most','maximum of','a maximum of','max of','no more than','<=','≤'],
@@ -2358,7 +2522,7 @@ async function openPlayer(id){
       return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>${leg}`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')+pnote};
     const ctb=contractBlock(+id);
     const twp=p.primaryPosition?.abbreviation==='TWP',pitSplits=((p.stats||[]).find(s=>s.group.displayName==='pitching')?.splits||[]).filter(s=>s.team);
-    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+(isPit||twp?'<div id="pmix"></div>':'')+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div>'+usBlock(+id)+'<div id="pinj"></div>'+rep+(isPit||twp?'<div id="pmix"></div>':'')+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
     tagFillProfile(+id);
     if(isPit||twp){const yM=pitSplits.filter(s=>s.sport?.id===1).map(s=>+s.season),yA=pitSplits.filter(s=>s.sport?.id===11&&+s.season>=2023).map(s=>+s.season),yrs=[];
       if(yM.length)yrs.push([Math.max(...yM),null]);if(yA.length)yrs.push([Math.max(...yA),11]);
@@ -4391,6 +4555,7 @@ const AG_TABS=[
   ['draft','Draft Room','Team','The amateur draft (every pick since 2010 with slot value and bonus), estimated draft order with lottery odds, Rule 5 Draft (who is eligible), international signings and bonus pools, and the 2027 draft board.','draft picks lottery rule 5 international signing bonus pool slot amateur'],
   ['staff','Staff','Team','Who runs each club: owner, baseball ops head, GM, manager, front office by area, every coach, medical staff and farm managers. "Compare all 30 clubs" lists every club’s leaders.','staff gm general manager manager coaches front office owner president scouting director'],
   ['leaders','Advanced stats','Players','Every hitter and pitcher ranked with percentile shading: WAR, wRC+, FIP, expected stats and more. Click a column to sort; the (i) icons explain each stat.','advanced stats leaders war wrc+ fip xwoba sabermetrics leaderboard best hitters pitchers ranking statcast'],
+  ['mystats','Your stats','Players','Upload your own stat (a CSV from FanGraphs, Baseball Savant, Baseball Reference or your own spreadsheet) and GM Desk adds it as a column in Advanced stats, lets you search by it in the Trade finder and Free agency, and shows it on every player card. Saved only in your browser.','upload my own stats csv import custom stat stuff+ model spreadsheet fangraphs savant add a stat my stats'],
   ['scout','Scouting','Players','Search any player (majors or minors) for a report with estimated 20-80 grades, and keep your own notes. Every player profile also shows stats by year (big-league seasons shaded), a next-season projection row (estimate), pitchers’ win-loss records and each pitcher’s pitch mix (usage %, speed, change from last year).','scouting report grades 20-80 notes search player tools projection projections next year forecast pitch mix arsenal pitches velocity win loss record'],
   ['tags','Player finder','Players','Search every player by strengths (e.g. "bench bat who hits lefties", "ground-ball reliever"), role, position (plain words like "second baseman" or "lefty reliever" work), handedness, club and salary, or look a player up by name; can add him to the trade builder.','player finder search strengths tags hits lefties platoon bench bat reliever fielder speed power find a player'],
   ['top100','Top 100 prospects','Players','The best 100 prospects in baseball by GM Desk’s prospect score, with estimated grades, role, strengths and concerns.','top 100 prospects best prospects rankings pipeline'],
@@ -4599,7 +4764,7 @@ async function viewAgent(){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
