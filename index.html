@@ -73,6 +73,7 @@ h2{font-size:32px}h3{font-size:22px;margin:24px 0 8px}
 .g .live{color:var(--hilite);font-weight:600}
 .g .t{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:17px;padding:4px 0}
 .g .t b{font:700 20px "Barlow Condensed",sans-serif}.g .t .sc{font:700 28px "Barlow Condensed",sans-serif;color:var(--chalk);min-width:1.4em;text-align:right}
+.g.mine{box-shadow:0 0 0 3px var(--hilite)}h3.sc-mine{color:var(--accent)}
 .g .t.lose{opacity:.7}.g .t .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ls{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
 .ls td,.ls th{padding:2px 3px;text-align:center;border-top:1px solid var(--field-line);color:#d5dae1}.ls th{color:var(--chalk2);font-weight:500}
@@ -111,12 +112,12 @@ button.go{background:var(--field);color:var(--chalk);border-color:var(--field);f
 .need b{font:700 22px "Barlow Condensed",sans-serif;display:block}.need .bar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.need .bar i{display:block;height:100%;background:var(--accent)}
 .need.weak{border-color:var(--hot)}
 .fasig{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:10px 0}.fasig label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}.fasig input{width:7em;background:var(--bg);color:var(--ink);border:1px solid var(--line);text-align:right}
-.needs.facs{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.need.fac{min-height:44px}.need.fac[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}.need.fac[aria-pressed=true] .note{color:var(--chalk2)}
+.needs.facs{grid-template-columns:repeat(auto-fill,minmax(min(100%,180px),1fr))}.need.fac{min-height:44px}.need.fac[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}.need.fac[aria-pressed=true] .note{color:var(--chalk2)}
 .cmp .up{color:var(--good);font-weight:600}.cmp .dn{color:var(--hot);font-weight:600}
-.dc-wrap{overflow-x:auto;margin:8px 0 6px}.dc{position:relative;width:100%;min-width:760px;max-width:1000px;aspect-ratio:1000/760;margin:auto}
+.dc-wrap{overflow-x:auto;margin:8px 0 6px}.dc{position:relative;width:100%;min-width:760px;max-width:1000px;aspect-ratio:1000/840;margin:auto}
 .dc svg{position:absolute;inset:0;width:100%;height:100%}
 .dcc{position:absolute;transform:translate(-50%,-50%);width:16.5%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 7px 5px;font-size:12.5px;line-height:1.3;box-shadow:0 2px 6px #0003}
-.dcc.wide{width:17%}.dcc h4{margin:0 0 2px;font:700 15px/1.1 "Barlow Condensed",sans-serif;color:var(--mute);display:flex;justify-content:space-between;gap:4px}
+.dcc.wide{width:17%;transform:translate(-50%,0)}.dcc h4{margin:0 0 2px;font:700 15px/1.1 "Barlow Condensed",sans-serif;color:var(--mute);display:flex;justify-content:space-between;gap:4px}
 .dcc .st{font-weight:700;font-size:13.5px}.dcc .bk{color:var(--mute)}.dcc .w{font-variant-numeric:tabular-nums;color:var(--mute);font-weight:400}.dcc .st .w{color:var(--ink)}
 .dcc>div{display:flex;gap:4px;align-items:baseline;white-space:nowrap}.dcc .pl{flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:inherit;text-decoration:none}.dcc .pl:hover{text-decoration:underline}.dcc .il{color:var(--hot);font-size:11px;font-weight:600}.dcc .none{color:var(--mute);font-style:italic}
 .posh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:28px 0 8px;border-top:2px solid var(--line);padding-top:14px}.posh h3{margin:0}
@@ -138,6 +139,9 @@ button.chip{cursor:pointer}.airead{background:var(--panel);border:1px solid var(
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 .mv{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px}
 .mv .ty{font-size:12px;color:var(--mute)}
+.xl{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle;white-space:nowrap}.xl a{font-size:10.5px;font-weight:600;line-height:1;padding:2px 4px;border:1px solid var(--line);border-radius:4px;color:var(--mute);text-decoration:none}.xl a:hover{color:var(--ink);border-color:var(--mute)}
+.xlb{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.xlb a{font-size:13px;font-weight:600;padding:3px 10px;border:1px solid var(--field-line);background:var(--field2);border-radius:999px;color:var(--chalk);text-decoration:none}.xlb a:hover{border-color:var(--chalk2)}
+.src{font-size:12px;margin-left:6px;white-space:nowrap}
 .res{display:flex;flex-direction:column;gap:6px;margin-top:8px}.res button{text-align:left;min-height:44px}
 /* player name suggestions under a search box (acAttach) */
 .ac{position:absolute;left:0;right:0;top:100%;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(0 0 0/.22);margin-top:4px;max-height:380px;overflow:auto;padding:4px}
@@ -157,7 +161,9 @@ button.x{min-height:36px;min-width:36px;padding:0;font-size:20px;line-height:1;b
 .tb-send{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:10px 0;background:var(--bg);min-height:56px}
 .tb-send .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .tb-chip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 0;border-top:1px solid var(--line)}.tb-chip:first-of-type{border-top:0}.tb-chip .v{margin-left:auto}
-.tb-chip select{min-height:32px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:14px}
+.tb-get{font-size:14px;margin:-4px 0 8px;padding:0 2px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.tb-get .lbl,.tb-dest .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.tb-dest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.tb-dest button{min-height:34px;padding:2px 12px;font-size:14px;border-radius:99px}.tb-dest button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
+.tb-chip .tb-to{color:var(--ink)}.tb-chip select{min-height:32px;font-weight:600;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:14px}
 .tb-tabs{margin:0 0 8px}.tb-tabs button{min-height:36px}
 input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .tb-lhead,.tb-row .main{display:grid;grid-template-columns:minmax(0,1fr) 2.6em 2.2em 6.2em 4.4em 4.6em;gap:6px;align-items:center}
@@ -179,6 +185,16 @@ input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .tb-how{margin-top:14px}
 .tb-strip{padding:12px 14px;margin-top:10px;display:grid;gap:8px}.tb-strip .btns{display:flex;flex-wrap:wrap;gap:8px}.tb-strip .btns button{min-height:40px}
 @media (max-width:640px){.tb-lhead,.tb-row .main{grid-template-columns:minmax(0,1fr) 2.4em 2em 5.6em 4.4em}.tb-lhead span:nth-child(5),.tb-row .main span:nth-child(5){display:none}}
+/* Trade builder: when a club's column is narrow (three or four clubs side by side, or a phone), the player's full name
+   gets its own line above the numbers instead of being cut off */
+.tb-col{container-type:inline-size}
+@container (max-width:560px){
+ .tb-lhead,.tb-row .main{grid-template-columns:2.3em 2em 5.4em minmax(3.8em,1fr) 4.2em;gap:1px 4px}
+ .tb-lhead span:first-child{display:none}
+ .tb-lhead span:nth-child(5),.tb-row .main span:nth-child(5){display:block}
+ .tb-row .nm{grid-column:1/-1;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+ .tb-row .main{padding:6px 10px}
+}
 @media(max-width:600px){table{font-size:13px}.top{padding-top:12px}.gr{grid-template-columns:7.5em minmax(0,1fr) 2.4em}}
 .tg{display:inline-block;font-size:13px;border-radius:99px;padding:3px 10px;min-height:0;margin:2px 4px 2px 0;background:var(--panel);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
 .tg.strong{background:var(--accent-bg);border-color:var(--accent);color:var(--ink)}.tg.elite{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}.tg.solid{border-style:dashed}
@@ -187,9 +203,25 @@ input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .tgt td.tgw{white-space:normal;min-width:14em;max-width:34em}.tgt td.tgw div{margin:2px 0}
 @media(max-width:600px){.tgl li{grid-template-columns:1fr;gap:2px}}
 .ctsum{border:1px solid var(--line);border-left:4px solid var(--field2,#1f4f8f);border-radius:10px;padding:10px 14px;margin:0 0 16px}.ctsum .big{font:700 22px/1.2 "Barlow Condensed",sans-serif}.ctsum .row{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:6px;font-size:15px}.ctsum .row b{font-weight:700}
+.fneeds td.nc{text-align:center;min-width:92px}.nc b{display:block;font-size:13px}.nc small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;margin:auto}
+.nc.ok{background:var(--good-bg)}.nc.ok b{color:var(--good)}.nc.weak,.nc.thin,.nc.age{background:var(--warn-bg)}.nc.weak b,.nc.thin b,.nc.age b{color:var(--warn)}
+.nc.open{background:var(--bad-bg)}.nc.open b{color:var(--hot)}.nc.farm{background:var(--accent-bg);box-shadow:inset 0 0 0 2px var(--accent)}.nc.farm b{color:var(--accent)}.nc small.fh{color:var(--accent);font-weight:600}
+.nlegend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nlegend .nc{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px}
+.nlegend .ok{color:var(--good)}.nlegend .weak,.nlegend .thin,.nlegend .age{color:var(--warn)}.nlegend .open{color:var(--hot)}.nlegend .farm{color:var(--accent)}
+.vb{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:1px 10px;margin-bottom:2px}.vb.good{background:var(--good-bg);color:var(--good)}.vb.warn{background:var(--warn-bg);color:var(--warn)}.vb.hot{background:var(--bad-bg);color:var(--hot)}
+.fneeds .fh_{font-size:13px;color:var(--mute);font-weight:600}.fneeds .fh_.c{text-align:center}.fneeds td.wrapr{white-space:normal;max-width:260px}.fneeds tr.top_ td{border-bottom:0;padding-bottom:2px}.fneeds tr.sub_ td{padding-top:2px;white-space:normal;font-size:14px}.fneeds tr.sub_:hover,.fneeds tr.top_:hover{background:none}.fneeds .why_{margin-bottom:2px}
+.fneeds tr.v-no td:first-child{box-shadow:inset 4px 0 var(--hot)}.fneeds tr.v-help td:first-child{box-shadow:inset 4px 0 var(--good)}.fneeds tr.v-later td:first-child{box-shadow:inset 4px 0 var(--warn)}.fneeds tr.v-set td:first-child{box-shadow:inset 4px 0 var(--line)}
+.kpi b.up{color:var(--good)}.kpi b.dn{color:var(--hot)}.fneeds .up{color:var(--good);font-weight:600}.fneeds .dn{color:var(--hot);font-weight:600}
+.needsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:14px 0}.nbox{background:var(--panel);border:1px solid var(--line);border-top:4px solid;border-radius:12px;padding:10px 14px}.nbox.good{border-top-color:var(--good)}.nbox.hot{border-top-color:var(--hot)}.nbox ul{margin:6px 0;padding-left:18px}.nbox li{margin:4px 0}
+.smon{margin:0 0 14px}.smon h4{margin:0 0 6px;font:700 20px "Barlow Condensed",sans-serif}.smon h4 .note{font:400 14px Barlow,sans-serif}
+.sgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.sh{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
+.sd{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:58px;padding:2px 4px;font-size:12px;line-height:1.25}.sd.e{background:transparent;border-color:transparent}.sd.today{outline:2px solid var(--accent)}
+.sd .dn_{display:block;color:var(--mute);font-size:11px}.sg{border-radius:4px;padding:1px 3px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}.sg.h{background:var(--accent-bg)}
+.sg b{display:block;font-weight:700}.sg i{display:block;font-style:normal;color:var(--mute)}.sg em{display:block;font-style:normal;font-size:11px;color:var(--accent);font-weight:600}.sg.w b{color:var(--good)}.sg.l b{color:var(--hot)}.sg.off{color:var(--mute);text-decoration:line-through}
+@media(max-width:640px){.sd{min-height:44px;font-size:10px}}
 .estnote{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
-.kpis.k6{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}
+.kpis.k6{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}.kpis.kdesk{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin-bottom:12px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column}
 .kpi span{font-size:13px;color:var(--mute)}.kpi b{font:700 32px/1.1 "Barlow Condensed",sans-serif}.kpi small{font-size:14px}
 .up{color:var(--good);font-weight:600}
@@ -225,6 +257,18 @@ table.d tr.proj td{font-style:italic;font-weight:600;border-top:2px dashed var(-
 table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:14px}table.fin tr.tot td{font-weight:600;border-top:2px solid var(--line)}table.fin tr.grand td{font-size:18px;background:var(--hover)}
 .tkcol{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;align-items:start}@media(max-width:900px){.tkcol{grid-template-columns:1fr}}
 .tkmh{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}.tkmh .levels{margin:16px 0 0}
+/* TV & media viewership map */
+.mm-wrap{display:grid;grid-template-columns:minmax(0,3fr) minmax(240px,1.15fr);gap:16px;align-items:start}@media(max-width:900px){.mm-wrap{grid-template-columns:1fr}}
+.mm-map svg{width:100%;height:auto;display:block}.mm-map .fleg{margin:6px 0 0}
+.mm-st{stroke:var(--panel);stroke-width:1;cursor:pointer;transition:fill .2s}.mm-st:hover{stroke:var(--ink);stroke-width:1.5}.mm-st:focus{outline:none}.mm-st:focus-visible,.mm-st.on{stroke:var(--ink);stroke-width:2.5}
+.mm-n{font:700 15px "Barlow Condensed",sans-serif;fill:var(--ink);stroke:var(--panel);stroke-width:3px;paint-order:stroke;text-anchor:middle;pointer-events:none}
+.mm-home{fill:var(--ink);stroke:var(--panel);stroke-width:3;pointer-events:none}
+.mm-club{stroke:var(--panel);stroke-width:1.5;opacity:.88;cursor:pointer}.mm-club:hover,.mm-club:focus-visible{opacity:1;stroke:var(--ink);stroke-width:2.5;outline:none}.mm-club.me{stroke:var(--ink);stroke-width:3;opacity:1}
+.mm-side h4{margin:0 0 4px;font:700 20px "Barlow Condensed",sans-serif}
+.mm-big{display:flex;gap:10px;align-items:baseline;margin:6px 0}.mm-big b{flex:none;font:700 34px "Barlow Condensed",sans-serif;color:var(--accent)}.mm-big span{margin-left:2px;font-size:14px;color:var(--mute);line-height:1.3}
+button.mm-row{width:100%;border:0;background:none;padding:4px 6px;min-height:36px;grid-template-columns:minmax(0,8em) minmax(0,1fr) 4em;border-radius:6px;text-align:left;font-size:15px}button.mm-row:hover{background:var(--hover)}
+.mm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.mm-chips button{min-height:36px;padding:0 10px;font-size:14px}.mm-chips button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
+.mm-x{min-height:36px;font-size:14px}.mm-can{margin:4px 0 0}
 .tkmap{position:relative;margin-top:8px}.tkmap svg{width:100%;height:auto;max-height:72vh;display:block}
 .tk-grass{fill:#4a7d5c}.tk-grass2{fill:#558a68}.tk-track{fill:none;stroke:#b98a5e;stroke-width:14}.tk-dirt{fill:#c4955f}.tk-line{stroke:#fff;stroke-width:2.5}.tk-base{fill:#fff}
 .tk-sec{stroke:var(--panel);stroke-width:2;cursor:pointer}.tk-sec:hover{opacity:.85}.tk-sec:focus{outline:none}.tk-sec:focus-visible,.tk-sec.on{stroke:var(--warn);stroke-width:6}
@@ -236,8 +280,8 @@ table.fin td{white-space:normal}table.fin tr.sec td{border-bottom:0;padding-top:
 .inj .why{display:block;font-size:12px;line-height:1.35;white-space:nowrap}.inj .why b{font-weight:600}.rbar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;min-width:70px;overflow:hidden}.rbar i{display:block;height:100%}
 .tkst{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 6px}.tkst div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}.tkst span{font-size:13px;color:var(--mute)}.tkst b{font:700 26px/1.1 "Barlow Condensed",sans-serif}.tkst small{font-size:13px}
 /* GM terminal and front office calendar */
-.term{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;align-items:start}
-.term .card{padding:4px 16px 14px}.term .card.wide{grid-column:1/-1}.term h3{margin:14px 0 8px}.term h4.sub{font:700 18px "Barlow Condensed",sans-serif;margin:14px 0 4px}
+.term{display:flex;flex-direction:column;gap:12px}.tseg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}.tcol{display:flex;flex-direction:column;gap:12px;min-width:0}@media(max-width:860px){.tseg{grid-template-columns:minmax(0,1fr)}}
+.term .card{padding:2px 16px 10px}.term .card{margin:0}.term h3{margin:10px 0 6px}.term .card>p.note:last-child{margin-bottom:0}.term h4.sub{font:700 18px "Barlow Condensed",sans-serif;margin:14px 0 4px}
 .term .games{grid-template-columns:1fr}.term details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 table.inj td.wrap{white-space:normal;min-width:18em;text-align:left}
 .alert{border-left:4px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}.alert b{display:block}
@@ -255,6 +299,14 @@ ul.news{list-style:none;padding:0;margin:0}ul.news li{padding:8px 0;border-botto
 table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:top}
 .new{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--accent-bg);color:var(--accent);font-weight:600}
 .stalert{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--ink);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.sch-m{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sch-h{font-size:12px;color:var(--mute);text-align:center;font-weight:600;padding:2px 0}
+.sch-c{min-height:68px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--panel);font-size:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.sch-c.home{background:var(--accent-bg);border-color:var(--accent)}.sch-c.off{background:transparent;border-style:dashed;opacity:.55}.sch-c.pad{visibility:hidden}
+.sch-c.today{box-shadow:0 0 0 2px var(--accent)}.sch-n{font-size:11px;color:var(--mute)}
+.sch-g{display:flex;flex-direction:column;color:var(--ink);text-decoration:none;line-height:1.2;border-radius:4px}.sch-g:hover,.sch-g:focus-visible{text-decoration:underline}
+.sch-g .o{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sch-g .w{color:var(--good);font-weight:600}.sch-g .l{color:var(--hot);font-weight:600}.sch-g .tm{color:var(--mute);font-size:12px}
+@media (max-width:560px){.sch-m{gap:2px}.sch-c{padding:2px 3px;font-size:11px;min-height:56px}.sch-g .tm{font-size:10px}}
 .cal-m{border-top:2px solid var(--line);padding-top:14px;margin-top:20px}
 .cal-r{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.cal-r.past{opacity:.55}
 .cal-r.mine{background:var(--accent-bg);border-radius:8px;padding:10px 8px;border-bottom:0;margin:4px 0}
@@ -344,7 +396,7 @@ nav>a.agentnav{margin-left:auto}
     <div class="ng"><button class="nb" type="button">Today</button><div class="nm">
       <a href="#scores">Scores<span>Live and final games</span></a>
       <a href="#standings">Standings<span>Divisions and wild card</span></a>
-      <a href="#cal">Calendar<span>Key league dates and deadlines</span></a>
+      <a href="#cal">Calendar<span>League dates and your team’s schedule</span></a>
     </div></div>
     <div class="ng"><button class="nb" type="button">Team</button><div class="nm">
       <a href="#summary">Team summary<span>Status, strengths and weaknesses</span></a>
@@ -356,6 +408,7 @@ nav>a.agentnav{margin-left:auto}
     </div></div>
     <div class="ng"><button class="nb" type="button">Players</button><div class="nm">
       <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
+      <a href="#mystats">Your stats<span>Upload your own stats to use everywhere</span></a>
       <a href="#scout">Scouting<span>Reports and 20-80 grades</span></a>
       <a href="#tags">Player finder<span>Search by strengths</span></a>
       <a href="#top100">Top 100 prospects<span>The best prospects in baseball</span></a>
@@ -377,7 +430,7 @@ nav>a.agentnav{margin-left:auto}
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
-<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:var(--chalk2)"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
+<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:var(--chalk2)"></div><div id="dx2" class="xlb"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
 <script>window.GM_CT_READY=new Promise(r=>window.__ctDone=r);setTimeout(()=>window.__ctDone(),10000);</script>
 <!-- real contracts (data file next to this page; falls back to the live site copy if this page was opened on its own) -->
 <!-- front-office snapshot (data file next to this page; falls back to the live site copy) -->
@@ -443,6 +496,18 @@ applyTeamTheme(teamId);
 const loading=t=>main.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`;
 const fail=e=>main.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`;
 
+/* ---------- links out to each player's real pages and each move's official source ----------
+   Both sites take MLB's own player id, so no lookup is needed: Baseball Reference's redirect sends it to the player's
+   major league page (or his minor league "register" page if he hasn't reached the majors), and MLB.com/player/<id> works for every pro.
+   MLB.com keeps each club's official transaction log by month at mlb.com/<club>/roster/transactions/<year>/<month>. */
+const bbrefUrl=id=>`https://www.baseball-reference.com/redirect.fcgi?player=1&mlb_ID=${encodeURIComponent(id)}`;
+const mlbUrl=id=>`https://www.mlb.com/player/${encodeURIComponent(id)}`;
+const xlinks=id=>id?`<span class="xl"><a href="${bbrefUrl(id)}" target="_blank" rel="noopener" title="Baseball Reference page (opens in a new tab)">BR</a><a href="${mlbUrl(id)}" target="_blank" rel="noopener" title="MLB.com page (opens in a new tab)">MLB</a></span>`:'';
+const clubSlug=id=>{const n=(teams[id]?.teamName||'').toLowerCase().replace(/[^a-z]/g,'');return n};
+const txUrl=t=>{const id=[t.toTeam?.id,t.fromTeam?.id].find(i=>teams[i]),d=String(t.effectiveDate||t.date||'').slice(0,7).split('-');
+  return id&&d.length===2?`https://www.mlb.com/${clubSlug(id)}/roster/transactions/${d[0]}/${d[1]}`:'https://www.mlb.com/transactions'};
+const txSrc=t=>`<a class="src" href="${txUrl(t)}" target="_blank" rel="noopener" title="${esc(teams[[t.toTeam?.id,t.fromTeam?.id].find(i=>teams[i])]?.name||'MLB')}'s official transaction log on MLB.com, ${esc(String(t.date||'').slice(0,7))}">MLB.com report ↗</a>`;
+
 /* ---------- sortable stat tables ---------- */
 const HIT=[['G','gamesPlayed'],['PA','plateAppearances'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops'],['HR','homeRuns'],['RBI','rbi'],['SB','stolenBases'],['BB%',s=>s.plateAppearances?(100*s.baseOnBalls/s.plateAppearances).toFixed(1):''],['K%',s=>s.plateAppearances?(100*s.strikeOuts/s.plateAppearances).toFixed(1):'']];
 const PIT=[['G','gamesPlayed'],['GS','gamesStarted'],['W-L',s=>s.wins!=null?s.wins+'-'+(s.losses??0):''],['IP','inningsPitched'],['ERA','era'],['WHIP','whip'],['K','strikeOuts'],['BB','baseOnBalls'],['K/9','strikeoutsPer9Inn'],['BB/9','walksPer9Inn'],['SV','saves']];
@@ -455,7 +520,7 @@ function statTable(players,cols,opt={}){
   const leaders=cols.map((c,i)=>{const nums=rows.map(r=>parseFloat(r.cells[i+4])).filter(n=>!isNaN(n));if(nums.length<3||['G','GS','PA','IP'].includes(c[0])||Math.max(...nums)===Math.min(...nums))return null;return LOWBEST.has(c[0])?Math.min(...nums):Math.max(...nums)});
   const id='t'+Math.random().toString(36).slice(2,8);
   return `<div class="scroll"><table class="d" id="${id}"><thead><tr>${head.map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.p.cls?` class="${r.p.cls}"`:''}>${r.cells.map((c,i)=>{
-    if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
+    if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${xlinks(r.p.id)}${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
     const lead=i>=4&&leaders[i-4]!==null&&parseFloat(c)===leaders[i-4]&&opt.lead!==false;
     return `<td class="${i<3?'l':''}${lead?' lead':''}">${esc(c)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -496,11 +561,38 @@ async function viewScores(){
   const label=parseYmd(scoreDate).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   main.innerHTML=`<div class="head"><div><h2>${isToday?'Today’s games':'Scores'}</h2><div class="note">${esc(label)}${!isToday&&scoreDate<ymd(today)?' · most recent day with games is shown by default':''}</div></div>
    <div class="ctl"><button id="prev">← Day before</button><input type="date" id="dpick" value="${esc(scoreDate)}" aria-label="Pick a date" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><button id="next">Day after →</button><button id="tod">Today</button></div></div>
-   ${games.length?`<div class="games">${games.map(gameCard).join('')}</div>`:'<div class="empty">No MLB games on this day.</div>'}`;
+   ${games.length?`<div class="filters" id="sctl"><label>Sort by <select id="ssort" aria-label="Sort games by">${SSORT.map(([k,l])=>`<option value="${k}"${k===SC.sort?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+     <label>Show <select id="sshow" aria-label="Which games to show">${SSHOW.map(([k,l])=>`<option value="${k}"${k===SC.show?' selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+     <div id="sout">${scoreGroups(games)}</div>`:'<div class="empty">No MLB games on this day.</div>'}`;
+  if(games.length)$('#sctl').onchange=e=>{SC[e.target.id==='ssort'?'sort':'show']=e.target.value;store.set('scorev',JSON.stringify(SC));$('#sout').innerHTML=scoreGroups(games)};
   const shift=n=>{const d=parseYmd(scoreDate);d.setDate(d.getDate()+n);scoreDate=ymd(d);viewScores().catch(fail)};
   $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tod').onclick=()=>{scoreDate=ymd(today);viewScores().catch(fail)};
   $('#dpick').onchange=e=>{if(e.target.value){scoreDate=e.target.value;viewScores().catch(fail)}};
   if(games.some(g=>g.status.abstractGameState==='Live'))liveTimer=setInterval(()=>{if(location.hash==='#scores')viewScores().catch(()=>{})},30000);
+}
+/* Scores: sort or group the day's games by team, division or league, and narrow them to your club, division or league */
+const LGN={103:"American League",104:"National League"},DIVORD=[201,202,200,204,205,203];
+const SSORT=[['time','Game time'],['team','Team (A–Z)'],['div','Division'],['lg','League']];
+const SSHOW=[['all','All games'],['mine','My club only'],['div','My division'],['lg','My league']];
+let SC=(()=>{try{return{sort:'time',show:'all',...JSON.parse(store.get('scorev')||'{}')}}catch(e){return{sort:'time',show:'all'}}})();
+function scoreGroups(games){
+  const me=teams[teamId],ids=g=>[g.teams.away.team.id,g.teams.home.team.id],dv=id=>teams[id]?.division?.id,lg=id=>teams[id]?.league?.id;
+  const keep={all:()=>true,mine:g=>ids(g).includes(teamId),div:g=>ids(g).some(id=>dv(id)===me?.division?.id),lg:g=>ids(g).some(id=>lg(id)===me?.league?.id)}[SC.show]||(()=>true);
+  const gs=games.filter(keep);
+  if(!gs.length)return `<div class="empty">No ${esc(SSHOW.find(x=>x[0]===SC.show)?.[1].toLowerCase()||'')} games on this day.</div>`;
+  const nm=id=>teams[id]?.name||'';const mine=g=>ids(g).includes(teamId)?0:1;
+  const grid=l=>`<div class="games">${l.map(gameCard).join('')}</div>`;
+  if(SC.sort==='time')return grid(gs.slice().sort((a,b)=>mine(a)-mine(b)||a.gameDate.localeCompare(b.gameDate)));
+  if(SC.sort==='team'){const first=g=>ids(g).map(nm).sort((a,b)=>a.localeCompare(b))[0]||'';return grid(gs.slice().sort((a,b)=>mine(a)-mine(b)||first(a).localeCompare(first(b))))}
+  /* division or league: an interleague (or cross-division) game shows under both clubs' groups; your club's group comes first */
+  const by=SC.sort==='div'?dv:lg,myK=by(teamId);
+  const order=(SC.sort==='div'?DIVORD:[103,104]).slice().sort((a,b)=>(b===myK)-(a===myK));
+  const name=k=>SC.sort==="div"?DIV[k]:LGN[k];
+  const grp=new Map(order.map(k=>[k,[]]));const other=[];
+  for(const g of gs){const ks=[...new Set(ids(g).map(by).filter(k=>grp.has(k)))];if(ks.length)ks.forEach(k=>grp.get(k).push(g));else other.push(g)}
+  const part=(t,l,k)=>l.length?`<h3${k===myK?' class="sc-mine"':''}>${esc(t)} <span class="note">${l.length} game${l.length>1?'s':''}</span></h3>${grid(l.sort((a,b)=>mine(a)-mine(b)||a.gameDate.localeCompare(b.gameDate)))}`:'';
+  return [...grp].map(([k,l])=>part(name(k),l,k)).join('')+part('Other games',other)+
+    `<p class="note">A game between clubs from two different ${SC.sort==='div'?'divisions':'leagues'} is listed under both.</p>`;
 }
 function gameCard(g){
   const a=g.teams.away,h=g.teams.home,ls=g.linescore,st=g.status.abstractGameState;
@@ -510,15 +602,18 @@ function gameCard(g){
   let line='';
   if(ls?.innings?.length){const inn=ls.innings;
     line=`<table class="ls"><tr><th></th>${inn.map(i=>`<th>${i.num}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr>${['away','home'].map(sd=>`<tr><td style="text-align:left">${esc(g.teams[sd].team.abbreviation||'')}</td>${inn.map(i=>`<td>${i[sd]?.runs??''}</td>`).join('')}<td class="rhe">${ls.teams[sd].runs??''}</td><td class="rhe">${ls.teams[sd].hits??''}</td><td class="rhe">${ls.teams[sd].errors??''}</td></tr>`).join('')}</table>`}
-  return `<article class="g"><div class="st"><span>${status}</span><span>${esc(g.seriesDescription&&g.gameType!=='R'?g.seriesDescription:g.venue?.name||'')}</span></div>${row(a)}${row(h)}${line}</article>`;
+  const my=[a.team.id,h.team.id].includes(teamId);
+  return `<article class="g${my?' mine':''}"><div class="st"><span>${status}</span><span>${esc(g.seriesDescription&&g.gameType!=='R'?g.seriesDescription:g.venue?.name||'')}</span></div>${row(a)}${row(h)}${line}</article>`;
 }
 async function viewStandings(){
   loading('Loading standings…');
   const s=await get(`/standings?leagueId=103,104&season=${season}&standingsTypes=regularSeason`);
   if(!s.records?.length){main.innerHTML='<div class="empty">No standings for this season yet.</div>';return}
-  const order=[201,202,200,204,205,203];
+  const AL=[201,202,200],NL=[204,205,203],myDiv=teams[teamId]?.division?.id;
+  const mine=NL.includes(myDiv)?NL:AL,other=mine===AL?NL:AL;
+  const order=[...mine.filter(id=>id===myDiv),...mine.filter(id=>id!==myDiv),...other];
   const recs=order.map(id=>s.records.find(r=>r.division?.id===id)).filter(Boolean);
-  main.innerHTML=`<div class="head"><div><h2>${season} standings</h2><div class="note">Regular season · last updated ${esc(new Date(recs[0].lastUpdated).toLocaleString())} · click a club to open its roster</div></div></div>
+  main.innerHTML=`<div class="head"><div><h2>${season} Standings</h2><div class="note">Regular season · last updated ${esc(new Date(recs[0].lastUpdated).toLocaleString())} · your division first · click a club to open its roster</div></div></div>
   <div class="divs">${recs.map(r=>`<section class="card"><h3 style="margin-top:8px">${esc(DIV[r.division.id])}</h3><div class="scroll"><table class="d"><thead><tr><th>Club</th><th>W</th><th>L</th><th>Pct</th><th>GB</th><th>WCGB</th><th>L10</th><th>Strk</th><th>Diff</th></tr></thead><tbody>
   ${r.teamRecords.map(t=>{const l10=t.records?.splitRecords?.find(x=>x.type==='lastTen');const tm=teams[t.team.id];const diff=t.runDifferential;
    return `<tr${t.team.id===teamId?' class="me"':''}><td><button class="pl" data-team="${t.team.id}">${esc(tm?.name||t.team.name)}</button>${t.clinchIndicator?` <span class="note">${esc(t.clinchIndicator)}</span>`:''}</td><td>${t.wins}</td><td>${t.losses}</td><td>${esc(t.winningPercentage)}</td><td>${esc(t.gamesBack)}</td><td>${esc(t.wildCardGamesBack||'')}</td><td>${l10?l10.wins+'-'+l10.losses:''}</td><td>${esc(t.streak?.streakCode||'')}</td><td style="color:${diff>0?'inherit':'var(--hot)'}">${diff>0?'+':''}${diff??''}</td></tr>`}).join('')}
@@ -528,12 +623,19 @@ async function viewStandings(){
 async function viewRoster(){
   const tm=teams[teamId];const type=store.get('rtype')||'40Man';
   loading('Loading '+(tm?.name||'roster')+'…');
-  const r=await get(`/teams/${teamId}/roster?rosterType=${type}&season=${season}&hydrate=person(stats(type=season,season=${season},group=[hitting,pitching]))`);
+  /* Outside the regular season MLB has no 26-man roster: its "active" list is just the 40-man again.
+     So in the offseason (or for a past season) the 26-man view shows the active roster on the last day of the regular season. */
+  let asOf=null;
+  if(type==='active'){const sc=await seasonCal(season).catch(()=>null),t=ymd(new Date()),st=sc?.regularSeasonStartDate,en=sc?.regularSeasonEndDate;
+    if(en&&(t>en||(st&&t<st)))asOf=en}
+  const r=await get(`/teams/${teamId}/roster?rosterType=${type}&season=${season}${asOf?'&date='+asOf:''}&hydrate=person(stats(type=season,season=${season},group=[hitting,pitching]))`);
   const roster=r.roster||[];
+  const rNote=type==='active'?(asOf?`<p class="note">MLB only keeps a 26-man active roster during the regular season. This is the ${esc(tm?.teamName||'club')}’ active roster on the last day of the ${season} regular season (${esc(fmtD(asOf,{month:'long',day:'numeric'}))}): ${roster.length} players. In the offseason every 40-man player counts as active, so switch to the 40-man roster to see who is on it now.</p>`:`<p class="note">The ${roster.length} players on today’s active (26-man) roster. Injured players and anyone in the minors are on the 40-man roster but not here.</p>`)
+    :type==='40Man'?`<p class="note">All ${roster.length} players on the 40-man roster: the 26-man active roster plus injured players and anyone on the 40-man playing in the minors.</p>`:'';
   let L=null;try{L=await league(loading)}catch(e){}
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} roster</h2><div class="note">${esc(DIV[tm?.division?.id]||'')} · ${season} major-league stats · grouped by position · click a column to sort, a name for career history · red = club best</div></div>
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} Roster</h2><div class="note">${esc(DIV[tm?.division?.id]||'')} · ${season} major-league stats · grouped by position · click a column to sort, a name for career history · red = club best</div></div>
   <div class="ctl"><select id="rtype" aria-label="Roster type" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><option value="40Man">40-man roster</option><option value="active">Active (26-man)</option><option value="fullSeason">Everyone used this season</option></select></div></div>
-  ${roster.length?(L?rosterByPosition(roster,L):rosterSections(roster)):'<div class="empty">No roster found for this season.</div>'}`;
+  ${rNote}${roster.length?(L?rosterByPosition(roster,L):rosterSections(roster)):'<div class="empty">No roster found for this season.</div>'}`;
   main.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth'}));
   $('#rtype').value=type;$('#rtype').onchange=e=>{store.set('rtype',e.target.value);viewRoster().catch(fail)};
 }
@@ -634,12 +736,12 @@ function orgRecords(mt,S,P){
 const pctS=v=>fmt(v,3);
 async function viewFarm(){
   const tm=teams[teamId],v=FS.view;
-  const T=[['sum','Standings & playoffs'],['pros','Top prospects'],['cmp','Compare all 30 farm systems'],['ros','Rosters by level']];
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">The ${season} season for the club’s minor league teams (called affiliates): how each one did, the best prospects and how the system compares with the other 29 clubs</div></div></div>
+  const T=[['sum','Standings & playoffs'],['sch','Schedules'],['pros','Top prospects'],['need','Needs & farm help'],['cmp','Compare all 30 farm systems'],['ros','Rosters by level']];
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">The ${season} season for the club’s minor league teams (called affiliates): how each one did, their schedules, the best prospects, where they can fill the big-league club’s needs and how the system compares with the other 29 clubs</div></div></div>
   <div class="levels" role="tablist">${T.map(([k,l])=>`<button aria-pressed="${k===v}" data-fv="${k}">${esc(l)}</button>`).join('')}</div><div id="farmtop"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
   main.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FS.view=b.dataset.fv;store.set('farmView',FS.view);viewFarm().catch(fail)});
   const body=$('#farmtop');
-  try{await ({sum:farmSum,pros:farmPros,cmp:farmCmp,ros:farmRosters}[v]||farmSum)(body)}
+  try{await ({sum:farmSum,sch:farmSched,pros:farmPros,need:farmNeeds,cmp:farmCmp,ros:farmRosters}[v]||farmSum)(body)}
   catch(e){body.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`}
 }
 async function farmSum(body){
@@ -761,6 +863,141 @@ async function farmRosters(body){
   const ro=r.roster||[];
   $('#farmbody').innerHTML=`<p class="note">${esc(af.name)} (${esc(LEVEL[af.sport.id])}${af.league?.name?', '+esc(af.league.name):''}) · ${ro.length} players used this season</p>${ro.length?rosterSections(ro):'<div class="empty">No roster published for this club.</div>'}`;
 }
+/* ---------- Farm system: each affiliate's schedule ----------
+   Live from MLB's /schedule for one minor league club and season. Next season's schedule is shown once MLB publishes it. */
+const FSCH={};
+const schShort=t=>t?.shortName||t?.locationName||t?.teamName||t?.name||'';
+async function farmSched(body){
+  const mt=await milbTeams();
+  const affs=Object.values(mt).filter(t=>t.org===teamId).sort((a,b)=>a.lv-b.lv||a.name.localeCompare(b.name));
+  if(!affs.length){body.innerHTML='<div class="empty">No affiliates found for this season.</div>';return}
+  if(!affs.find(t=>t.id===farmLevel))farmLevel=affs[0].id;
+  const af=affs.find(t=>t.id===farmLevel);
+  const yrs=[...new Set([PY(),season])].sort((a,b)=>b-a);
+  if(!yrs.includes(FSCH.yr))FSCH.yr=yrs[0];
+  body.innerHTML=`<div class="levels">${affs.map(t=>`<button aria-pressed="${t.id===farmLevel}" data-saff="${t.id}"><b>${esc(LEVEL[t.lv])}</b> · ${esc(t.name)}</button>`).join('')}</div>
+  ${yrs.length>1?`<div class="levels">${yrs.map(y=>`<button aria-pressed="${y===FSCH.yr}" data-syr="${y}">${y} schedule</button>`).join('')}</div>`:''}
+  <div id="schbody"><div class="empty"><span class="spin"></span>Loading the ${esc(af.name)} ${FSCH.yr} schedule…</div></div>`;
+  body.querySelectorAll('[data-saff]').forEach(b=>b.onclick=()=>{farmLevel=+b.dataset.saff;farmSched(body).catch(fail)});
+  body.querySelectorAll('[data-syr]').forEach(b=>b.onclick=()=>{FSCH.yr=+b.dataset.syr;farmSched(body).catch(fail)});
+  const yr=FSCH.yr;
+  const r=await get(`/schedule?sportId=${af.lv}&teamId=${af.id}&season=${yr}&gameType=R,F,D,L,W,C&hydrate=team,venue`).catch(()=>({dates:[]}));
+  const gs=[],seen=new Set();
+  for(const d of r.dates||[])for(const g of d.games||[]){if(seen.has(g.gamePk))continue;seen.add(g.gamePk);
+    const home=g.teams?.home?.team?.id===af.id,me=home?g.teams.home:g.teams.away,op=home?g.teams.away:g.teams.home;
+    const st=g.status||{},fin=st.abstractGameState==='Final'&&me.score!=null&&op.score!=null,off=/postpon|cancel|suspend/i.test(st.detailedState||'');
+    gs.push({d:g.officialDate||d.date,t:g.gameDate,home,op:op.team,opn:schShort(op.team),venue:g.venue?.name||'',fin,off,state:st.detailedState||'',
+      res:fin?(me.score>op.score?'W':me.score<op.score?'L':'T'):'',sc:fin?`${me.score}-${op.score}`:'',po:g.gameType!=='R',ser:g.seriesDescription||''})}
+  const box=$('#schbody');if(!box)return;
+  if(!gs.length){const other=yrs.find(y=>y!==yr);
+    box.innerHTML=`<div class="empty">MLB hasn’t published the ${esc(af.name)} ${yr} schedule yet.${other?` <button class="chip" id="schother">Show ${other} instead</button>`:''}</div>`;
+    if(other)$('#schother').onclick=()=>{FSCH.yr=other;farmSched(body).catch(fail)};return}
+  gs.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:String(a.t).localeCompare(String(b.t)));
+  const reg=gs.filter(g=>!g.po),played=gs.filter(g=>g.fin),W=played.filter(g=>g.res==='W').length,Lo=played.filter(g=>g.res==='L').length;
+  const nowS=ymd(today),next=gs.find(g=>!g.fin&&!g.off&&g.d>=nowS);
+  const fmtD=s=>parseYmd(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const tm=s=>{if(!s)return '';const d=new Date(s);return d.getUTCHours()===0&&d.getUTCMinutes()===0||isNaN(d)?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+  /* most-played opponents */
+  const opc={};reg.forEach(g=>opc[g.opn]=(opc[g.opn]||0)+1);const topOp=Object.entries(opc).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const byDay={};gs.forEach(g=>(byDay[g.d]??=[]).push(g));
+  const months=[...new Set(gs.map(g=>g.d.slice(0,7)))];
+  const cell=g=>`<div class="sg ${g.off?'off':g.res==='W'?'w':g.res==='L'?'l':''}${g.home?' h':''}" title="${esc((g.home?'Home vs ':'Away at ')+g.op?.name+(g.venue?' · '+g.venue:'')+(g.ser?' · '+g.ser:'')+(g.off?' · '+g.state:''))}">${g.home?'vs':'@'} ${esc(g.opn)}${g.fin?`<b>${g.res} ${g.sc}</b>`:g.off?`<b>${esc(/postpon/i.test(g.state)?'PPD':g.state)}</b>`:tm(g.t)?`<i>${tm(g.t)}</i>`:''}${g.po?'<em>Playoffs</em>':''}</div>`;
+  const cal=m=>{const [y,mo]=m.split('-').map(Number),first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate(),pad=first.getDay();
+    const mg=gs.filter(g=>g.d.startsWith(m)),mw=mg.filter(g=>g.res==='W').length,ml=mg.filter(g=>g.res==='L').length,hm=mg.filter(g=>g.home).length;
+    let c='';for(let i=0;i<pad;i++)c+='<div class="sd e"></div>';
+    for(let d=1;d<=n;d++){const k=`${m}-${String(d).padStart(2,'0')}`,day=byDay[k]||[];c+=`<div class="sd${day.length?'':' e'}${k===nowS?' today':''}"><span class="dn_">${d}</span>${day.map(cell).join('')}</div>`}
+    return `<div class="smon"><h4>${first.toLocaleDateString('en-US',{month:'long',year:'numeric'})} <span class="note">${mg.length} games · ${hm} home${mw+ml?` · ${mw}-${ml}`:''}</span></h4>
+    <div class="sgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="sh">${x}</div>`).join('')}${c}</div></div>`};
+  box.innerHTML=`<div class="kpis">
+    <div class="kpi mine"><span>${esc(af.name)}</span><b>${reg.length}</b><small>${esc(LEVEL[af.lv])} games in ${yr} · ${reg.filter(g=>g.home).length} home, ${reg.filter(g=>!g.home).length} away</small></div>
+    <div class="kpi"><span>${played.length?'Record in these games':'Season'}</span><b>${played.length?`${W}-${Lo}`:fmtD(gs[0].d)}</b><small>${played.length?`${played.length} played${gs.some(g=>g.po)?', playoffs included':''}`:`opens · ends ${fmtD(gs.at(-1).d)}`}</small></div>
+    <div class="kpi"><span>Next game</span><b style="font-size:24px">${next?(next.home?'vs ':'@ ')+esc(next.opn):'—'}</b><small>${next?fmtD(next.d)+(tm(next.t)?' · '+tm(next.t):''):'none scheduled'}</small></div>
+    <div class="kpi"><span>Plays most</span><b style="font-size:24px">${topOp.map(([n])=>esc(n)).join(', ')||'—'}</b><small>${topOp.map(([,c])=>c).join(', ')} games</small></div></div>
+  <p class="note">Each day shows the opponent (“vs” is at home, shaded; “@” is away), then the result or the start time in your time zone. <span class="sg w" style="display:inline-block"><b>W</b></span> win, <span class="sg l" style="display:inline-block"><b>L</b></span> loss. Hover a game for the ballpark. Schedule and results are MLB’s official ones and can change (rainouts, doubleheaders).</p>
+  ${months.map(cal).join('')}`;
+}
+
+/* ---------- Farm system: where the big-league club is thin now or soon, and whether the farm can fill it ----------
+   Uses the 40-man roster, this season's MLB stats (WAR by position, same as the Roster tab), real contracts (contracts.js)
+   and the Top prospects pool. Ready-by years and verdicts are GM Desk estimates. */
+const NEED_FIT={C:['C'],'1B':['1B','DH'],'2B':['2B','DH'],'3B':['3B','1B','DH'],SS:['SS','2B','3B','DH'],LF:['LF','RF','DH'],RF:['RF','LF','DH'],CF:['CF','LF','RF','DH'],OF:['LF','CF','RF','DH'],IF:['2B','3B','SS','1B'],DH:['DH']};
+const NEED_AGE=35;
+/* when a prospect could help in the majors: Triple-A next season, then a year per level below, a year sooner for the very best */
+const etaOf=p=>Math.max(PY(),PY()+({11:0,12:1,13:2,14:3,16:4}[p.lv]??4)-(p.fv>=60&&p.lv>11?1:0));
+const prospectFits=p=>{if(p.isP){const s=p.st||{};return (s.gamesStarted||0)>=(s.gamesPlayed||1)/2?['SP','RP']:['RP']}return NEED_FIT[p.pos]||['DH']};
+/* the last season the club controls a player: his contract (or free agency year) from contracts.js, otherwise six years from his debut */
+function ctrlThrough(id,debut){const c=ctOf(id);
+  const svc=debut?Math.max(0,PY()-+String(debut).slice(0,4)):0,est=PY()+Math.max(0,5-svc);
+  if(c){const e=c.k==='con'?ctEnd(c):c.fa?c.fa-1:Math.max(ctEnd(c)||0,est);if(e)return{y:e,real:c.k==='con'||!!c.fa,opt:ctOpts(c).filter(o=>o.y>e).map(o=>o.y)}}
+  return{y:est,real:false,opt:[]}}
+async function farmNeeds(body){
+  body.innerHTML='<div class="empty"><span class="spin"></span>Loading the 40-man roster, every MLB player’s season, contracts and every prospect…</div>';
+  const [ro,L,pool]=await Promise.all([get(`/teams/${teamId}/roster?rosterType=40Man&hydrate=person`),league(),milbPool(),ctLoad()]);
+  const tm=teams[teamId],YRS=[0,1,2,3].map(i=>PY()+i),thisYr=today.getFullYear();
+  const H={},Pi={};L.H.forEach(r=>H[r.id]=r);L.Pi.forEach(r=>Pi[r.id]=r);
+  const ranks={};teamNeeds(L).forEach(n=>ranks[n.b]=n);
+  /* every 40-man player in one position group, with playing time, WAR, age and control */
+  const grp={};BUCKETS.forEach(b=>grp[b]=[]);
+  for(const e of ro.roster||[]){const p=e.person||{},id=p.id,ab=e.position?.abbreviation||p.primaryPosition?.abbreviation;
+    const isP=e.position?.type==='Pitcher'||ab==='P';
+    const row=isP?Pi[id]:H[id];
+    let b=isP?(row?.Pos||'RP'):(ab==='OF'?'LF':ab);if(ab==='TWP')b=Pi[id]?'SP':'DH';if(!BUCKETS.includes(b))continue;
+    const age=+(p.currentAge||L.P[id]?.age)||null,ctl=ctrlThrough(id,p.mlbDebutDate||L.P[id]?.debut);
+    grp[b].push({id,name:p.fullName,age,war:row?.WAR??null,pt:isP?(b==='SP'?(row?.GS||0)*6+(row?.IP||0):(row?.IP||0)+(row?.WAR||0)*20):(row?.PA||0),ctl,il:e.status&&e.status.code!=='A'?e.status.description:''})}
+  BUCKETS.forEach(b=>grp[b].sort((x,y)=>y.pt-x.pt||(y.war??-9)-(x.war??-9)));
+  const ageIn=(p,y)=>p.age?p.age+(y-thisYr):null;
+  const mine=pool.filter(p=>p.org===teamId).map(p=>({...p,eta:etaOf(p),fits:prospectFits(p)}));
+  const cands=b=>mine.filter(p=>p.fits.includes(b)&&p.fv>=45).sort((x,y)=>(x.fits[0]===b?0:1)-(y.fits[0]===b?0:1)||y.fv-x.fv||x.eta-y.eta||y.rs-x.rs);
+  const rows=BUCKETS.map(b=>{
+    const g=grp[b],rk=ranks[b],weakNow=rk&&rk.rank>=21,pit=b==='SP'||b==='RP',want=b==='SP'?5:b==='RP'?5:1,top=g.slice(0,want);
+    const C=cands(b);
+    const cells=YRS.map((y,i)=>{let st,txt,who=[];
+      if(pit){const n=top.filter(p=>p.ctl.y>=y).length,need=b==='SP'?4:3;
+        st=n>=need?'ok':n===need-1?'thin':'open';txt=`${n} of ${want} signed`;if(st==='ok'&&weakNow&&i===0)st='weak'}
+      else{const s=top[0];
+        if(!s||s.ctl.y<y){st='open';txt=s?`${esc(s.name.split(' ').slice(-1)[0])} gone`:'nobody'}
+        else{const a=ageIn(s,y);txt=`${esc(s.name.split(' ').slice(-1)[0])}${a?' ('+a+')':''}`;st=a>=NEED_AGE?'age':weakNow&&i<2?'weak':'ok'}}
+      if(st!=='ok'){const f=C.find(p=>p.fv>=50&&p.eta<=y);if(f){who=[f];if(st==='open'||st==='thin')st='farm'}}
+      return{y,st,txt,who}});
+    const needAt=cells.find(c=>c.st!=='ok');
+    const best=C[0]||null;
+    let v,vt;
+    if(!needAt){v='set';vt=`Covered through ${YRS.at(-1)}.`+(best?` Depth in the farm: ${esc(best.name)}.`:'')}
+    else{const ny=needAt.y,ready=C.filter(p=>p.fv>=50&&p.eta<=ny),later=C.filter(p=>p.fv>=50&&p.eta<=ny+2||p.fv>=45&&p.eta<=ny);
+      if(ready.length){v='help';vt=`${esc(ready[0].name)} (${esc(ready[0].pos)}, ${esc(LVN[ready[0].lv])}, est. grade ${ready[0].fv}) could be ready by ${ready[0].eta}${ready.length>1?`, with ${ready.slice(1,3).map(p=>esc(p.name)).join(' and ')} behind him`:''}.`}
+      else if(later.length){v='later';vt=`${esc(later[0].name)} (${esc(later[0].pos)}, ${esc(LVN[later[0].lv])}, est. grade ${later[0].fv}) is the best bet, ready about ${later[0].eta}. That’s ${later[0].eta>ny?'after the need starts in '+ny:'in time, but as a fringe regular'}, so plan a stopgap.`}
+      else{v='no';vt=`No prospect graded 45+ who plays ${b==='SP'?'in the rotation':b==='RP'?'in relief':POSNAME[b].toLowerCase()} is close. Look to a <a href="#trade">trade</a> or <a href="#fa">free agency</a>.`}}
+    return{b,g,top,rk,weakNow,cells,needAt,v,vt,C}});
+  const VL={set:['Set','good'],help:['Farm can help','good'],later:['Farm help comes later','warn'],no:['Farm can’t help','hot']};
+  const why=x=>{const c=x.needAt;if(!c)return '';const s=x.top[0];
+    if(c.st==='weak'||x.weakNow&&c.y===PY())return `Weak now: ${ordinal(x.rk.rank)} of 30 in ${season} WAR here.`;
+    if(c.st==='age')return `${esc(s.name)} turns ${ageIn(s,c.y)} in ${c.y}.`;
+    if(x.b==='SP'||x.b==='RP')return `Only ${c.txt.replace(' signed','')} regulars under contract in ${c.y}.`;
+    return s?`${esc(s.name)}’s ${s.ctl.real?'contract runs':'club control runs (est.)'} through ${s.ctl.y}${s.ctl.opt.length?' (club option '+s.ctl.opt.join(', ')+')':''}.`:`Nobody on the 40-man plays here.`};
+  const nWeak=rows.filter(x=>x.weakNow).length,nNeed=rows.filter(x=>x.needAt).length,nHelp=rows.filter(x=>x.v==='help').length,nNo=rows.filter(x=>x.v==='no').length;
+  const CELL={ok:'Covered',weak:'Weak',age:'Aging',thin:'Thin',open:'Open',farm:'Farm fills'};
+  body.innerHTML=`<div class="estnote"><b>This is a planning estimate.</b> It looks at who is on the ${esc(tm?.teamName||'')} 40-man roster now, how each position did in ${season} (WAR, the same numbers as the Roster tab), when each regular’s contract ends (real contracts from Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}) and how old he’ll be, then checks the farm’s prospects (estimated grades from the Top prospects tab) for someone who plays there and could be ready in time. “Ready by” is a rule of thumb: Triple-A next season, then about a year for each level below, a year sooner for the very best prospects.</div>
+  <div class="kpis">
+    <div class="kpi mine"><span>Weak spots now</span><b class="${nWeak?'dn':'up'}">${nWeak}</b><small>positions in the bottom third of MLB in ${season}</small></div>
+    <div class="kpi"><span>Needs by ${YRS.at(-1)}</span><b>${nNeed}</b><small>weak, aging or a contract ending</small></div>
+    <div class="kpi"><span>Farm can help</span><b class="up">${nHelp}</b><small>a 50+ prospect ready in time</small></div>
+    <div class="kpi"><span>Farm can’t help</span><b class="${nNo?'dn':''}">${nNo}</b><small>look to trades or free agency</small></div></div>
+  <div class="nlegend">${Object.entries(CELL).map(([k,l])=>`<span class="nc ${k}">${l}</span>`).join('')}</div>
+  <div class="scroll"><table class="d fneeds"><thead><tr><td class="l fh_">Position</td><td class="fh_">${season} rank</td><td class="l fh_">Regular now</td>${YRS.map(y=>`<td class="fh_ c">${y}</td>`).join('')}<td class="l fh_">Verdict</td></tr></thead><tbody>
+  ${rows.map(x=>{const s=x.top[0];
+    return `<tr class="v-${x.v} top_"><td class="l"><b>${esc(x.b)}</b><br><span class="note">${esc(POSNAME[x.b])}</span></td>
+    <td><span class="${x.rk?.rank>=21?'dn':x.rk?.rank<=10?'up':''}">${x.rk?ordinal(x.rk.rank):'—'}</span></td>
+    <td class="l wrapr">${x.b==='SP'||x.b==='RP'?x.top.length?x.top.map(p=>`<button class="pl" data-pid="${p.id}">${esc(p.name.split(' ').slice(-1)[0])}</button><span class="note">&nbsp;’${String(p.ctl.y).slice(2)}</span>`).join(', '):'<span class="note">nobody</span>':s?`<button class="pl" data-pid="${s.id}">${esc(s.name)}</button><br><span class="note">${s.age?'age '+s.age+' · ':''}${s.war!=null?fmt(s.war,1)+' WAR · ':''}through ${s.ctl.y}${s.ctl.real?'':' (est.)'}</span>`:'<span class="note">nobody on the 40-man</span>'}</td>
+    ${x.cells.map(c=>`<td class="nc ${c.st}"><b>${CELL[c.st]}</b><small>${c.st==='farm'?esc(c.who[0].name):c.txt}</small>${c.who.length&&c.st!=='farm'?`<small class="fh">+ ${esc(c.who[0].name)}</small>`:''}</td>`).join('')}
+    <td class="l"><span class="vb ${VL[x.v][1]}">${VL[x.v][0]}</span></td></tr>
+    <tr class="v-${x.v} sub_"><td></td><td colspan="${4+YRS.length}" class="l"><div class="why_">${why(x)} ${x.vt}</div>
+    <div class="note">Farm options: ${x.C.length?x.C.slice(0,3).map(p=>`<button class="pl" data-pid="${p.id}">${esc(p.name)}</button> (${esc(p.pos)}, ${p.age}, ${esc(LVN[p.lv])}, grade <b style="color:${gradeColor(p.fv)}">${p.fv}</b>, ready ~${p.eta})`).join(' · '):'none graded 45+'}</div></td></tr>`}).join('')}
+  </tbody></table></div>
+  ${(()=>{const no=rows.filter(x=>x.v==='no'),help=rows.filter(x=>x.v==='help');return `<div class="needsum">
+    <div class="nbox good"><h4>Where the farm can help</h4>${help.length?'<ul>'+help.map(x=>`<li><b>${esc(POSNAME[x.b])}</b>: ${x.vt}</li>`).join('')+'</ul>':'<p class="note">No position has a 50+ prospect lined up in time.</p>'}</div>
+    <div class="nbox hot"><h4>Where it can’t</h4>${no.length?'<ul>'+no.map(x=>`<li><b>${esc(POSNAME[x.b])}</b> (from ${x.needAt.y}): ${why(x)}</li>`).join('')+'</ul><p class="note">Search for a fit on the <a href="#trade">Trade finder</a> or <a href="#fa">Free agency</a> tab.</p>':'<p class="note">Every need has at least some farm help coming.</p>'}</div></div>`})()}
+  <p class="note"><b>How each year is coloured.</b> <b>Covered</b>: the regular (the player who played most there in ${season}, or the top ${'5'} starters or relievers) is under contract and under ${NEED_AGE}. <b>Weak</b>: under contract, but the club ranked in the bottom third of MLB in WAR at the spot (shown for the next two seasons). <b>Aging</b>: he’ll be ${NEED_AGE} or older that season. A name after “+” is a farm prospect who could step in. <b>Thin</b> or <b>Open</b>: his contract (or club control) has ended, or fewer than 4 of 5 starters (3 of 5 relievers) are signed. <b>Farm fills</b>: a prospect graded 50 or better who plays there could be ready that year. Prospects can fill nearby spots (a shortstop can play second or third, a center fielder the corners, any hitter DH); their main position is listed first. So the same prospect can be the answer at more than one spot; he can only fill one. Contracts without a file entry use six years of club control from the player’s debut (marked est.). Players are on the current 40-man roster, so free agents who left are already gone.</p>`;
+}
 /* ---------- shared numbers ---------- */
 const ip=x=>{if(x==null||x==='')return 0;const[a,b='0']=String(x).split('.');return +a+(+b)/3};
 const num=x=>x==null||x===''?NaN:parseFloat(x);
@@ -794,7 +1031,7 @@ function rosterByPosition(roster,L){
   };
   const rows=BUCKETS.map(b=>({b,...posCompare(b)}));
   const cell=(club,a)=>{const[c,t]=vsText(club,a);return `<td>${fmt(a,1)} <span class="${c}">(${t})</span></td>`};
-  let html=depthChart(groups)+`<h3>WAR by position: ${esc(me?.abbreviation||'')} vs the rest of baseball</h3>
+  let html=depthChart(groups)+`<h3>WAR by position: ${esc(me?.abbreviation||'')} vs the rest of the league</h3>
   <p class="note">“Club WAR” is the total WAR from every player the club has used at that spot this season, the same number the Trade Finder shows. Each average is for a typical club in that group (all 30 MLB clubs, the 15 ${lgName} clubs, the 5 ${esc(dvName)} clubs). The number in brackets is how far your club is above (+, green) or below (−, red) that average.</p>
   <div class="scroll"><table class="d cmp"><thead><tr><th>Position</th><th>Club WAR</th><th>Rank of 30</th><th>MLB avg</th><th>${lgName} avg</th><th>${esc(dvName)} avg</th></tr></thead><tbody>
   ${rows.map(x=>`<tr><td class="l"><button class="pl" data-jump="pos-${x.b}">${esc(x.b)}</button> <span class="note">${esc(POSNAME[x.b])}</span></td><td><b>${fmt(x.club,1)}</b></td><td>${ordinal(x.rank)}</td>${cell(x.club,x.mlb)}${cell(x.club,x.lg)}${cell(x.club,x.dv)}</tr>`).join('')}
@@ -812,7 +1049,7 @@ function rosterByPosition(roster,L){
 
 /* ---------- depth chart drawn on a field ---------- */
 /* x,y are spots on a 1000 x 760 field drawing; home plate sits at 500,640 */
-const DC_SPOTS={CF:[500,92],LF:[190,200],RF:[810,200],SS:[395,335],'2B':[605,335],'3B':[260,480],'1B':[740,480],C:[500,712],DH:[318,712],SP:[110,600],RP:[890,600]};
+const DC_SPOTS={CF:[500,92],LF:[190,200],RF:[810,200],SS:[395,335],'2B':[605,335],'3B':[255,470],'1B':[745,470],C:[500,712],DH:[318,712],SP:[91,560],RP:[909,560]};
 function depthChart(groups){
   const active=x=>!x.entry.status||x.entry.status.code==='A';
   const order={
@@ -827,8 +1064,8 @@ function depthChart(groups){
     const list=[...(groups[b]||[])].sort(order[b==='SP'||b==='RP'?b:'hit']);
     const [x,y]=DC_SPOTS[b],more=list.length-show;
     const body=list.length?list.slice(0,show).map((p,i)=>line(p,i===0?'st':'bk')).join('')+(more>0?`<div class="bk">+${more} more</div>`:''):'<div class="none">nobody listed</div>';
-    return `<div class="dcc${wide?' wide':''}" style="left:${x/10}%;top:${y/7.6}%"><h4><span>${esc(label)}</span><span>WAR</span></h4>${body}</div>`};
-  const field=`<svg viewBox="0 0 1000 760" aria-hidden="true">
+    return `<div class="dcc${wide?' wide':''}" style="left:${x/10}%;top:${y/8.4}%"><h4><span>${esc(label)}</span><span>WAR</span></h4>${body}</div>`};
+  const field=`<svg viewBox="0 0 1000 840" preserveAspectRatio="xMidYMin meet" aria-hidden="true">
     <path d="M500 640 L70 210 Q500 -110 930 210 Z" fill="#3f6f52"/>
     <path d="M500 640 L70 210 Q500 -110 930 210 Z" fill="none" stroke="#a9805a" stroke-width="16" stroke-opacity=".75"/>
     <path d="M500 655 L318 473 Q500 290 682 473 Z" fill="#b98a5c"/>
@@ -869,7 +1106,8 @@ async function league(msg){
     if(t&&ip(t.inningsPitched)>0&&(p.pos==='P'||p.pos==='TWP')){const bf=t.battersFaced||1,go=t.groundOuts||0,ao=t.airOuts||0;
       Pi.push({...b,kind:'p',Pos:t.gamesStarted>=t.gamesPlayed/2?'SP':'RP',G:t.gamesPlayed,IP:ip(t.inningsPitched),GS:t.gamesStarted,ERA:num(t.era),FIP:p.pb?.fip,xFIP:p.pb?.xfip,xwOBA:num(p.px?.woba),'K%':100*t.strikeOuts/bf,'BB%':100*t.baseOnBalls/bf,'K-BB%':100*(t.strikeOuts-t.baseOnBalls)/bf,'HR/9':num(t.homeRunsPer9),'GB%':go+ao?100*go/(go+ao):NaN,WHIP:num(t.whip),SV:t.saves,SO:t.strikeOuts,W:t.wins,HLD:t.holds,WAR:p.pb?.war})}
   }
-  return LG[season]={P,H,Pi};
+  const L=LG[season]={P,H,Pi};usApply(L,season);
+  return L;
 }
 const HC=[['PA',0,0],['HR',0,1],['SB',0,1],['AVG',3,1],['OBP',3,1],['SLG',3,1],['ISO',3,1],['BABIP',3,0],['BB%',1,1],['K%',1,-1],['wOBA',3,1],['xwOBA',3,1],['wRC+',0,1],['Def',1,1],['WAR',1,1]];
 const PC=[['IP',1,0],['GS',0,0],['ERA',2,-1],['FIP',2,-1],['xFIP',2,-1],['xwOBA',3,-1],['K%',1,1],['BB%',1,-1],['K-BB%',1,1],['HR/9',2,-1],['GB%',1,0],['WHIP',2,-1],['SV',0,0],['WAR',1,1]];
@@ -878,7 +1116,7 @@ function advTable(rows,cols,extra=[]){
   if(!rows.length)return '<div class="empty">No players match.</div>';
   const pcts=cols.map(([k,,dir])=>{if(!dir)return null;const v=rows.map(r=>num(r[k])).filter(x=>!isNaN(x)).sort((a,b)=>a-b);return x=>{if(isNaN(x)||v.length<5)return null;let lo=0,hi=v.length;while(lo<hi){const m=(lo+hi)>>1;v[m]<x?lo=m+1:hi=m}const p=lo/(v.length-1);return dir>0?p:1-p}});
   const shade=p=>{if(p==null)return '';const a=(Math.abs(p-.5)*.8).toFixed(2);return p>=.5?`background:rgba(200,70,60,${a})`:`background:rgba(55,105,185,${a})`};
-  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3&&i<4+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button></td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3&&i<4+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button>${xlinks(r.id)}</td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const fsel=(id,opts,val)=>`<select id="${id}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
 
@@ -934,16 +1172,167 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-si]');if(b
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sipop')){const b=document.querySelector('.si[aria-expanded=true]');glossClose();b?.focus()}});
 window.addEventListener('scroll',glossPlace,true);window.addEventListener('resize',glossPlace);
 
+/* ---------- your own stats (uploaded by the user) ----------
+   Upload a CSV (FanGraphs, Baseball Savant, Baseball Reference, or your own sheet) with a player column and stat columns.
+   Players are matched to MLB ids (by an MLBAMID / player_id column when there is one, otherwise by name and club).
+   Each stat becomes a real column everywhere the platform reads player stats: Advanced stats tables (shaded and sortable),
+   the plain-English searches (Trade finder, Free agency), and the player card. Saved only in this browser (key "ustats"). */
+const US=(()=>{try{const x=JSON.parse(store.get('ustats')||'{}');return{sets:Array.isArray(x.sets)?x.sets:[]}}catch(e){return{sets:[]}}})();
+const usSave=()=>{try{localStorage.setItem('ustats',JSON.stringify(US));return true}catch(e){return false}};
+const US_RESERVED=new Set(['id','name','teamId','Club','Pos','Age','bats','thr','debut','kind','Proj WAR','Value','aav','yrs','fa','off',
+  'PA','HR','SB','RBI','R','Hits','AVG','OBP','SLG','OPS','ISO','BABIP','BB%','K%','wOBA','xwOBA','wRC+','Def','Spd','WAR','G','IP','GS','ERA','FIP','xFIP','K-BB%','HR/9','GB%','WHIP','SV','SO','W','HLD']);
+/* stats that apply this season: "any season" sets first, so a set for this exact season wins */
+const usSetsFor=yr=>US.sets.filter(s=>!s.season||s.season===yr).sort((a,b)=>(a.season?1:0)-(b.season?1:0));
+const usColsFor=(g,yr)=>{const o=[],seen=new Set();for(const s of usSetsFor(yr))if(s.g===g)for(const c of s.cols)if(!seen.has(c.k)){seen.add(c.k);o.push([c.k,c.dec,c.dir])}return o};
+let US_GLOSS=[];
+/* put the uploaded stats into the search words, the (i) glossary and every loaded season */
+function usRebuild(){
+  US_GLOSS.forEach(k=>delete GLOSS[k]);US_GLOSS=[];
+  for(const s of US.sets)for(const c of s.cols){if(GLOSS[c.k]&&!US_GLOSS.includes(c.k))continue;if(!US_GLOSS.includes(c.k))US_GLOSS.push(c.k);
+    GLOSS[c.k]={n:`${c.label} · your upload`,d:c.desc||`A stat you uploaded from ${s.file}.`,g:(c.dir>0?'Higher is better.':c.dir<0?'Lower is better.':'Neither higher nor lower is marked as better.')+` From ${s.file}${s.season?' ('+s.season+')':''}, added on the Your stats tab.`}}
+  if(typeof aiRebuild==='function')aiRebuild();
+  for(const [yr,L] of Object.entries(LG))usApply(L,+yr);
+}
+function usApply(L,yr){
+  const all=[...L.H,...L.Pi];
+  if(L._us)for(const r of all)for(const k of L._us)delete r[k];
+  const by={h:{},p:{}},keys=new Set();L.H.forEach(r=>by.h[r.id]=r);L.Pi.forEach(r=>by.p[r.id]=r);
+  for(const s of usSetsFor(yr))for(const [pid,vals] of Object.entries(s.v)){const r=by[s.g][pid];if(!r)continue;
+    s.cols.forEach((c,i)=>{if(vals[i]!=null){r[c.k]=vals[i];keys.add(c.k)}})}
+  L._us=[...keys];
+}
+/* CSV / TSV / semicolon text -> rows of cells (quotes handled) */
+function usCsv(text){
+  text=String(text||'').replace(/^﻿/,'');const first=text.split(/\r?\n/).find(l=>l.trim())||'';
+  const dl=[',','\t',';','|'].map(d=>[d,first.split(d).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  const rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch;continue}
+    if(ch==='"'&&cell==='')q=true;else if(ch===dl){row.push(cell);cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;row.push(cell);cell='';if(row.some(c=>c.trim()))rows.push(row);row=[]}else cell+=ch}
+  row.push(cell);if(row.some(c=>c.trim()))rows.push(row);
+  return rows.map(r=>r.map(c=>c.trim()));
+}
+const usNum=x=>{x=String(x??'').trim().replace(/[%$,]/g,'');if(!x||/^(-|—|na|n\/a|null|none)$/i.test(x))return null;const v=+x;return isFinite(v)?v:NaN};
+const usHk=h=>String(h).toLowerCase().replace(/[^a-z0-9]/g,'');
+const US_IDH=['mlbamid','xmlbamid','keymlbam','mlbam','mlbid','mlbamplayerid','playerid','personid','batterid','pitcherid','batter','pitcher','id'];
+const US_TEAMFIX={SDP:'SD',KCR:'KC',TBR:'TB',WSN:'WSH',WAS:'WSH',SFG:'SF',CHW:'CWS',OAK:'ATH',ARI:'AZ',ANA:'LAA',FLA:'MIA',MON:'WSH'};
+const usTeam=t=>{t=String(t||'').toUpperCase().trim();return US_TEAMFIX[t]||t};
+const usName=s=>{s=String(s||'').replace(/[*#+†]/g,'').trim();if(/,/.test(s)){const [a,b]=s.split(',');s=b.trim()+' '+a.trim()}return normName(s).replace(/\b(jr|sr|ii|iii|iv)\b/g,'').replace(/\s+/g,' ').trim()};
+/* read an upload: find the id / name / club columns, the stat columns, and match each row to an MLB player */
+function usRead(text,L){
+  const rows=usCsv(text);if(rows.length<2)return{err:'I couldn’t find a header row and at least one player row. The first line should name the columns (for example Name, Team, Stuff+).'};
+  const head=rows[0],body=rows.slice(1),hk=head.map(usHk);
+  /* id column: the first candidate whose values are mostly real MLB ids */
+  let idc=-1;for(const c of US_IDH){const i=hk.indexOf(c);if(i<0)continue;const vals=body.map(r=>+r[i]).filter(Boolean);if(vals.length&&vals.filter(v=>L.P[v]).length>=vals.length*.5){idc=i;break}}
+  const nameI=['lastnamefirstname','name','player','playername','fullname','namefirstlast','batname','pitchername'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1;
+  const fnI=['firstname','namefirst','first'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1,lnI=['lastname','namelast','last'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1;
+  const tmI=['team','tm','club','teamname','teamabbrev','org'].map(c=>hk.indexOf(c)).find(i=>i>=0)??-1;
+  if(idc<0&&nameI<0&&(fnI<0||lnI<0))return{err:'I couldn’t find a player column. Name one column “Name” (or “Player”), or include an MLBAMID / player_id column with MLB player ids.'};
+  const nameOf=r=>nameI>=0?r[nameI]:[r[fnI],r[lnI]].join(' ');
+  /* name index over every player MLB lists this season */
+  if(!L._nIx){L._nIx={};for(const p of Object.values(L.P)){const k=usName(p.name);(L._nIx[k]=L._nIx[k]||[]).push(p)}}
+  const hs={},ps={};L.H.forEach(r=>hs[r.id]=r);L.Pi.forEach(r=>ps[r.id]=r);
+  const matched=[],miss=[];
+  for(const r of body){let p=null;
+    if(idc>=0)p=L.P[+r[idc]]||null;
+    if(!p){const c=L._nIx[usName(nameOf(r))]||[];
+      if(c.length===1)p=c[0];else if(c.length>1){const t=tmI>=0?usTeam(r[tmI]):'';p=c.find(x=>t&&usTeam(abbr(x.team))===t)||c.slice().sort((a,b)=>((hs[b.id]?.PA||0)+(ps[b.id]?.IP||0)*4)-((hs[a.id]?.PA||0)+(ps[a.id]?.IP||0)*4))[0]}}
+    if(p)matched.push([p.id,r]);else miss.push(nameOf(r)||(idc>=0?'id '+r[idc]:'(blank)'))}
+  /* stat columns: mostly numbers, not the id / name / club / year columns */
+  const skip=new Set([idc,nameI,fnI,lnI,tmI].filter(i=>i>=0));
+  const cols=[];head.forEach((h,i)=>{if(skip.has(i)||!h)return;const k=hk[i];if(/^(season|year|yearid|age|playerid|mlbamid|xmlbamid|id|.*id)$/.test(k))return;
+    const v=body.map(r=>usNum(r[i])).filter(x=>x!==null);if(!v.length||v.filter(x=>!isNaN(x)).length<v.length*.8)return;
+    const nums=v.filter(x=>!isNaN(x)),dec=Math.min(3,Math.max(0,...body.slice(0,200).map(r=>{const m=String(r[i]).replace(/[%,]/g,'').match(/\.(\d+)/);return m?m[1].length:0})));
+    cols.push({i,h,dec,pct:body.some(r=>/%/.test(r[i])),min:Math.min(...nums),max:Math.max(...nums),sample:nums.slice(0,3)})});
+  if(!cols.length)return{err:'I found the players but no columns of numbers to use. Each stat needs its own column with a number for each player.'};
+  const nP=matched.filter(([id])=>ps[id]&&!hs[id]).length,nH=matched.filter(([id])=>hs[id]&&!ps[id]).length;
+  return{head,cols,matched,miss,total:body.length,how:idc>=0?`by the ${head[idc]} column (MLB player ids)`:`by name${tmI>=0?' and club':''}`,g:nP>nH?'p':'h'};
+}
+/* a sensible first guess at "is lower better?" for a stat name */
+const usLowBetter=(h,g)=>{const k=h.toLowerCase();if(/era|fip|whip|siera|\bra9?\b/.test(k))return true;
+  if(g==='p')return /^(bb|hr|barrel|hard|x?woba|xba|xslg|avg|obp|slg|ops|babip|ev|exit|contact|z-?contact|o-?contact|la\b|launch)/.test(k);
+  return /^(k%|k-rate|so%|swstr|whiff|chase|o-?swing|soft|pop|iffb|gb%)/.test(k)};
+/* label -> a unique key that doesn't clash with a built-in stat */
+const usKey=label=>{const k=label.trim()||'Stat';return US_RESERVED.has(k)?k+' (yours)':k};
+function usPct(s,i,v,dir){const all=Object.values(s.v).map(x=>x[i]).filter(x=>x!=null).sort((a,b)=>a-b);if(all.length<5)return null;let lo=0;while(lo<all.length&&all[lo]<v)lo++;const p=lo/(all.length-1);return dir<0?1-p:p}
+/* "Your stats" box on the player card */
+function usBlock(id){
+  const rows=[];for(const s of US.sets){const v=s.v[id];if(!v)continue;s.cols.forEach((c,i)=>{if(v[i]==null)return;const p=c.dir?usPct(s,i,v[i],c.dir):null;rows.push({c,s,v:v[i],p})})}
+  if(!rows.length)return '';
+  return `<h3>Your stats</h3><div class="scroll"><table class="d"><thead><tr><th class="l">Stat</th><th>Value</th><th class="l">Among the players in your file</th><th class="l">From</th></tr></thead><tbody>${rows.map(r=>{const p=r.p;
+    const bar=p==null?'<span class="note">not ranked</span>':`<span class="bar" style="display:inline-block;width:120px;height:10px;border-radius:99px;background:var(--hover);vertical-align:middle;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(p*100)}%;background:${p>=.5?'rgba(200,70,60,.85)':'rgba(55,105,185,.85)'}"></i></span> ${p>=.5?'top '+Math.max(1,Math.round((1-p)*100))+'%':'bottom '+Math.max(1,Math.round(p*100))+'%'}`;
+    return `<tr><td class="l">${esc(r.c.label)}${si(r.c.k,r.s.g)}</td><td>${esc(fmt(r.v,r.c.dec))}${r.c.pct?'%':''}</td><td class="l">${bar}</td><td class="l note">${esc(r.s.file)}${r.s.season?' · '+r.s.season:''}</td></tr>`}).join('')}</tbody></table></div><p class="note">Stats you uploaded on the <a href="#mystats">Your stats</a> tab. Red = better than most of the players in your file, blue = worse.</p>`;
+}
+/* a template to fill in: your club's players with their MLB ids */
+async function usTemplate(){const L=await league(loading);const rows=[...L.H,...L.Pi].filter(r=>r.teamId===teamId);const seen=new Set();
+  const csv='MLBAMID,Name,Team,Group,My stat\n'+rows.filter(r=>!seen.has(r.id+r.kind)&&seen.add(r.id+r.kind)).map(r=>[r.id,'"'+r.name.replace(/"/g,'""')+'"',r.Club,r.kind==='p'?'pitcher':'hitter',''].join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`${abbr(teamId)||'club'}-stats-template.csv`;document.body.appendChild(a);a.click();a.remove();viewMyStats().catch(fail)}
+async function viewMyStats(done){
+  const L=await league(loading);
+  const list=US.sets.map((s,n)=>`<div class="card" style="padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
+    <div><b>${esc(s.file)}</b> <span class="note">· ${s.g==='p'?'pitchers':'hitters'} · ${s.season?s.season+' season':'every season'} · ${Object.keys(s.v).length} players matched${s.miss?.length?`, ${s.miss.length} not found`:''} · added ${esc(new Date(s.at).toLocaleDateString())}</span>
+      <div style="margin-top:4px">${s.cols.map(c=>`<span class="chip">${esc(c.label)} <span class="note">${c.dir>0?'↑ better':c.dir<0?'↓ better':''}</span></span>`).join('')}</div>
+      ${s.miss?.length?`<details><summary class="note" style="cursor:pointer">Who wasn’t matched</summary><p class="note">${esc(s.miss.slice(0,80).join(', '))}${s.miss.length>80?' …':''}</p></details>`:''}</div>
+    <div style="display:flex;gap:8px"><a class="chip" href="#leaders" data-usgo="${n}">See in Advanced stats</a><button data-usdel="${n}">Remove</button></div></div>`).join('');
+  main.innerHTML=`<div class="head"><div><h2>Your stats</h2><div class="note">Upload any stat you track (Stuff+, a bat-speed number, your own grades or model) and GM Desk uses it like its own stats</div></div></div>
+  <div class="card" style="padding:12px 16px">
+    <h3 style="margin-top:4px">1. Upload a file</h3>
+    <p class="note">A CSV or tab-separated file from FanGraphs, Baseball Savant, Baseball Reference or your own spreadsheet (in Excel or Google Sheets: File → Download → CSV). The first row names the columns. You need a player column (<b>Name</b> or <b>Player</b>, or Savant’s <b>last_name, first_name</b>), or an <b>MLBAMID</b> / <b>player_id</b> column with MLB ids, which matches best. A <b>Team</b> column helps tell apart players with the same name. Every other column of numbers can become a stat.</p>
+    <p><input type="file" id="usfile" accept=".csv,.tsv,.txt,text/csv,text/plain"> <button id="ustpl">Download a template with your club’s players</button></p>
+    <details><summary class="note" style="cursor:pointer;min-height:36px">Or paste the table instead</summary><textarea id="uspaste" placeholder="Name,Team,Stuff+&#10;Paul Skenes,PIT,128&#10;Tarik Skubal,DET,121"></textarea><p><button class="go" id="usread">Read it</button></p></details>
+    <div id="usprev"></div>
+  </div>
+  ${done?`<p class="airead">${esc(done)} <a href="#leaders">See them in Advanced stats</a>.</p>`:''}<h3>Uploaded (${US.sets.length})</h3>${list||'<p class="note">Nothing uploaded yet.</p>'}
+  <h3>Where your stats show up</h3>
+  <ul class="note" style="line-height:1.6"><li><a href="#leaders">Advanced stats</a>: extra columns at the start of the table, shaded red (better) to blue (worse) like the others, with a “Sort by” option.</li>
+  <li><a href="#trade">Trade finder</a> and <a href="#fa">Free agency</a> searches: type the stat’s name like any other (for example “starter with Stuff+ over 110”), and the column is added to the results.</li>
+  <li>Every player card: a “Your stats” box with the value and where he ranks among the players in your file.</li>
+  <li>The ⓘ next to the stat explains it using the description you give it.</li></ul>
+  <p class="note">Uploads are saved only in this browser on this computer, so they aren’t shared with anyone. ${season} stats are matched against MLB’s ${season} player list.</p>`;
+  let R=null,file='';
+  const prev=()=>{const box=$('#usprev');if(R.err){box.innerHTML=`<p class="tag" style="display:inline-block;margin:8px 0">${esc(R.err)}</p>`;return}
+    const pre=new Set(R.cols.filter(c=>!US_RESERVED.has(c.h)).slice(0,12).map(c=>c.i));
+    box.innerHTML=`<h3>2. Check what I found in ${esc(file)}</h3>
+    <p>${R.total} rows. <b>${R.matched.length} matched to MLB players</b> ${esc(R.how)}${R.miss.length?`, <span class="note">${R.miss.length} not found (${esc(R.miss.slice(0,8).join(', '))}${R.miss.length>8?' …':''}). Minor leaguers and players not on MLB’s ${season} list can’t be matched yet.</span>`:'.'}</p>
+    <div class="filters"><label>These players are ${fsel('usg',[['h','Hitters'],['p','Pitchers']],R.g)}</label><label>Stats are for ${fsel('ussea',[[season,`The ${season} season`],[0,'Every season (use for any year)']],season)}</label><label>Name for this upload<input id="usname" value="${esc(file)}"></label></div>
+    <div class="scroll"><table class="d"><thead><tr><th>Use</th><th class="l">Column</th><th class="l">Call it</th><th class="l">Which is better</th><th class="l">Examples</th><th class="l">What it means (optional, shows in the ⓘ)</th></tr></thead><tbody>
+    ${R.cols.map(c=>`<tr data-usc="${c.i}"><td><input type="checkbox" class="ususe" style="min-height:0;width:20px;height:20px"${pre.has(c.i)?' checked':''} aria-label="Use ${esc(c.h)}"></td><td class="l">${esc(c.h)}</td><td class="l"><input class="uslab" value="${esc(c.h)}" style="width:9em"></td>
+      <td class="l"><select class="usdir"><option value="1">Higher is better</option><option value="-1"${usLowBetter(c.h,R.g)?' selected':''}>Lower is better</option><option value="0">Neither</option></select></td>
+      <td class="l note">${c.sample.map(x=>esc(fmt(x,c.dec))).join(', ')} <span>(range ${esc(fmt(c.min,c.dec))} to ${esc(fmt(c.max,c.dec))})</span></td><td class="l"><input class="usdesc" placeholder="e.g. Pitch quality model, 100 = average" style="width:18em"></td></tr>`).join('')}</tbody></table></div>
+    <p><button class="go" id="ussave">Add these stats to GM Desk</button> <span class="note" id="usmsg"></span></p>`;
+    $('#ussave').onclick=()=>{
+      const g=$('#usg').value,yr=+$('#ussea').value,name=$('#usname').value.trim()||file;
+      const picked=[...box.querySelectorAll('tr[data-usc]')].filter(tr=>tr.querySelector('.ususe').checked).map(tr=>{const c=R.cols.find(x=>x.i===+tr.dataset.usc);const label=tr.querySelector('.uslab').value.trim()||c.h;
+        return{i:c.i,label,k:usKey(label),dir:+tr.querySelector('.usdir').value,dec:c.dec,pct:c.pct,desc:tr.querySelector('.usdesc').value.trim()}});
+      if(!picked.length){$('#usmsg').textContent='Tick at least one column to use.';return}
+      const ks=picked.map(c=>c.k);if(new Set(ks).size<ks.length){$('#usmsg').textContent='Two stats have the same name. Give each one its own name.';return}
+      const v={};for(const [id,r] of R.matched){const vals=picked.map(c=>{const x=usNum(r[c.i]);return x==null||isNaN(x)?null:x});if(vals.some(x=>x!=null))v[id]=vals}
+      const set={id:Date.now(),file:name,at:Date.now(),season:yr,g,cols:picked.map(({i,...c})=>c),v,miss:R.miss.slice(0,300)};
+      /* re-uploading the same file for the same group and season replaces it */
+      const old=US.sets.findIndex(s=>s.file===name&&s.g===g&&s.season===yr);if(old>=0)US.sets.splice(old,1,set);else US.sets.push(set);
+      if(!usSave()){US.sets.splice(US.sets.indexOf(set),1);$('#usmsg').textContent='This browser ran out of room to save it. Remove an older upload, or upload fewer columns.';return}
+      usRebuild();viewMyStats(`Added ${picked.length} stat${picked.length>1?'s':''} for ${Object.keys(v).length} ${g==='p'?'pitchers':'hitters'}.`).catch(fail)};
+    box.querySelector('#usg').onchange=e=>box.querySelectorAll('tr[data-usc]').forEach(tr=>{const c=R.cols.find(x=>x.i===+tr.dataset.usc);tr.querySelector('.usdir').value=usLowBetter(c.h,e.target.value)?'-1':'1'})};
+  $('#usfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>8e6){$('#usprev').innerHTML='<p class="tag">That file is over 8 MB. Remove columns you don’t need and try again.</p>';return}
+    if(/\.xlsx?$/i.test(f.name)){$('#usprev').innerHTML='<p class="tag" style="display:inline-block">That’s an Excel file. In Excel choose File → Save As → CSV, then upload the CSV.</p>';return}
+    file=f.name.replace(/\.(csv|tsv|txt)$/i,'');R=usRead(await f.text(),L);prev()};
+  $('#usread').onclick=()=>{file='Pasted stats';R=usRead($('#uspaste').value,L);prev()};
+  $('#ustpl').onclick=()=>usTemplate().catch(fail);
+  main.querySelectorAll('[data-usdel]').forEach(b=>b.onclick=()=>{US.sets.splice(+b.dataset.usdel,1);usSave();usRebuild();viewMyStats().catch(fail)});
+  main.querySelectorAll('[data-usgo]').forEach(a=>a.onclick=()=>{const s=US.sets[+a.dataset.usgo];LF.g=s.g;LF.pos='all';LF.sort=s.cols[0].k;store.set('lf',JSON.stringify(LF))});
+}
+
 /* ---------- advanced stats ---------- */
 const LF=JSON.parse(store.get('lf')||'{}');
 async function viewLeaders(){
   const L=await league(loading);
   const g=LF.g||'h',min=LF.min??'q',pos=LF.pos||'all',club=LF.club||'all',q=LF.q||'';
-  const isH=g==='h';
+  const isH=g==='h',mine=usColsFor(g,season),cols=[...mine,...(isH?HC:PC)];
+  if(!cols.some(c=>c[0]===LF.sort))LF.sort='WAR';
   const minOpts=isH?[['q','Qualified (502+ PA)'],['300','300+ PA'],['100','100+ PA'],['1','Everyone']]:[['q','Qualified (162+ IP)'],['50','50+ IP'],['20','20+ IP'],['1','Everyone']];
   const posOpts=isH?['all','C','1B','2B','3B','SS','LF','CF','RF','DH']:['all','SP','RP'];
-  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div></div></div>
-  <div class="filters"><label>Group ${fsel('lg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Playing time ${fsel('lmin',minOpts,min)}</label><label>Position ${fsel('lpos',posOpts.map(p=>[p,p==='all'?'All':p]),pos)}</label><label>Club ${fsel('lclub',[['all','All clubs'],['mine','My club only'],['al','American League'],['nl','National League']],club)}</label><label>Name<input id="lq" value="${esc(q)}" placeholder="Search a player"></label></div><div id="lout"></div>`;
+  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div><div class="note">${mine.length?`Your own stats are the first ${mine.length>1?mine.length+' columns':'column'} (${mine.map(c=>esc(c[0])).join(', ')}). `:''}<a href="#mystats">${mine.length?'Manage your stats':'Upload your own stats'}</a> to add a column of your own.</div></div></div>
+  <div class="filters"><label>Group ${fsel('lg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Playing time ${fsel('lmin',minOpts,min)}</label><label>Position ${fsel('lpos',posOpts.map(p=>[p,p==='all'?'All':p]),pos)}</label><label>Club ${fsel('lclub',[['all','All clubs'],['mine','My club only'],['al','American League'],['nl','National League']],club)}</label><label>Sort by ${fsel('lsort',cols.filter(c=>c[2]||c[0]==='WAR').map(c=>[c[0],c[0]+(mine.some(m=>m[0]===c[0])?' (yours)':'')]),LF.sort)}</label><label>Name<input id="lq" value="${esc(q)}" placeholder="Search a player"></label></div><div id="lout"></div>`;
   const draw=()=>{
     const qq=LF.q?.toLowerCase()||'',m=LF.min??'q',ps=LF.pos||'all',cl=LF.club||'all';
     let rows=(isH?L.H:L.Pi).filter(r=>{
@@ -952,12 +1341,14 @@ async function viewLeaders(){
       if(cl==='mine'&&r.teamId!==teamId)return false;
       if((cl==='al'||cl==='nl')&&teams[r.teamId]?.league?.id!==(cl==='al'?103:104))return false;
       return !qq||r.name.toLowerCase().includes(qq)});
-    rows=rows.sort((a,b)=>(b.WAR??-9)-(a.WAR??-9));
-    $('#lout').innerHTML=`<p class="note">${rows.length} players${rows.length>300?' · showing the top 300 by WAR, narrow the filters to see more':''}</p>`+advTable(rows.slice(0,300),isH?HC:PC);
+    const sk=LF.sort||'WAR',sd=cols.find(c=>c[0]===sk)?.[2]<0?1:-1,sv=r=>{const v=num(r[sk]);return isNaN(v)?null:v};
+    rows=rows.sort((a,b)=>{const x=sv(a),y=sv(b);return x==null?(y==null?(b.WAR??-9)-(a.WAR??-9):1):y==null?-1:(x-y)*sd||(b.WAR??-9)-(a.WAR??-9)});
+    const by=sk==='WAR'?'WAR':sk;
+    $('#lout').innerHTML=`<p class="note">${rows.length} players${rows.length>300?` · showing the top 300 by ${esc(by)}, narrow the filters to see more`:''}${sk!=='WAR'&&mine.some(m=>m[0]===sk)?` · ${rows.filter(r=>sv(r)!=null).length} have a ${esc(sk)} value in your upload`:''}</p>`+advTable(rows.slice(0,300),cols);
   };
   const save=()=>store.set('lf',JSON.stringify(LF));
   $('#lg').onchange=e=>{LF.g=e.target.value;LF.pos='all';save();viewLeaders().catch(fail)};
-  $('#lmin').onchange=e=>{LF.min=e.target.value;save();draw()};$('#lpos').onchange=e=>{LF.pos=e.target.value;save();draw()};$('#lclub').onchange=e=>{LF.club=e.target.value;save();draw()};
+  $('#lmin').onchange=e=>{LF.min=e.target.value;save();draw()};$('#lsort').onchange=e=>{LF.sort=e.target.value;save();draw()};$('#lpos').onchange=e=>{LF.pos=e.target.value;save();draw()};$('#lclub').onchange=e=>{LF.club=e.target.value;save();draw()};
   $('#lq').oninput=e=>{LF.q=e.target.value;draw()};
   draw();
 }
@@ -1007,10 +1398,19 @@ const AIS=[ // key, words people use, h = hitters / p = pitchers / b = both, dec
   ['GB%',['ground ball rate','groundball rate','ground ball %','gb%'],'p',1,1],
   ['SV',['saves','save','sv'],'p',0,1],['HLD',['holds','hld'],'p',0,1],['IP',['innings pitched','innings','ip'],'p',1,1],
   ['SO',['strikeouts','strike outs','punchouts','ks'],'p',0,1],['W',['wins'],'p',0,1]];
-const AISTAT={};AIS.forEach(s=>s[1].forEach(w=>AISTAT[w]=s));
 const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
 const ALT=a=>a.slice().sort((x,y)=>y.length-x.length).map(reEsc).join('|');
-const AI_STAT=`(?<![a-z0-9])(${ALT(Object.keys(AISTAT))})(?![a-z0-9])`;
+/* the search words, rebuilt whenever you upload or remove your own stats (Your stats tab) */
+const AIS_BASE=AIS.length;let AISTAT={},AI_STAT='';
+function aiRebuild(){
+  AIS.length=AIS_BASE;const mine={};
+  for(const s of US.sets)for(const c of s.cols){const e=mine[c.k];if(e){if(e[2]!==s.g)e[2]='b';continue}
+    const w=c.k.toLowerCase(),al=[w,w.replace(/\+$/,' plus'),w.replace(/[^a-z0-9%+ ]/g,' ').replace(/\s+/g,' ').trim()].filter((x,i,a)=>x&&a.indexOf(x)===i);
+    AIS.push(mine[c.k]=[c.k,al,s.g,c.dec,c.dir])}
+  AISTAT={};AIS.forEach(s=>s[1].forEach(w=>{if(!AISTAT[w])AISTAT[w]=s}));
+  AI_STAT=`(?<![a-z0-9])(${ALT(Object.keys(AISTAT))})(?![a-z0-9])`;
+}
+usRebuild();
 const AI_CMP={ge:['at least','minimum of','a minimum of','min of','no less than','no fewer than','greater than or equal to','>=','≥'],
   gt:['more than','greater than','higher than','better than','over','above','north of','exceeding','exceeds','>'],
   le:['at most','maximum of','a maximum of','max of','no more than','<=','≤'],
@@ -1429,14 +1829,20 @@ function tbSuggest(X,E){
   const inDeal=new Set(TB.picks.map(p=>p.id)),prot=tbProt(),S=[];
   const pool=tid=>[...X.byTeam[tid].mlb,...X.byTeam[tid].pro.slice(0,40)].filter(a=>!inDeal.has(a.id)&&!(tid===teamId&&prot.has(a.id)));
   for(const e of Object.values(E)){if(e.tid===teamId||e.verdict==='yes'||e.verdict==='none')continue;
-    const need=-e.net+.5,src=Object.values(E).filter(x=>x.tid!==e.tid).sort((a,b)=>(b.tid===teamId)-(a.tid===teamId)||b.net-a.net)[0];if(!src)continue;
-    const c=pool(src.tid).map(a=>({a,w:tbW(a,e.tid,X)})).filter(x=>x.w>.5);
+    const need=-e.net+.5,srcs=Object.values(E).filter(x=>x.tid!==e.tid).sort((a,b)=>(b.tid===teamId)-(a.tid===teamId)||b.net-a.net);
+    /* your club first; in a three- or four-club deal, also the other club with the most to spare */
+    const spare=srcs.filter(x=>x.tid!==teamId&&x.net>.5).sort((a,b)=>b.net-a.net)[0];
+    for(const src of [srcs[0],spare].filter((x,i,arr)=>x&&arr.indexOf(x)===i)){
+    /* another club only gives what it can spare and still say yes */
+    const cap=src.tid===teamId?Infinity:src.net+src.tol;
+    const c=pool(src.tid).map(a=>({a,w:tbW(a,e.tid,X),k:tbW(a,src.tid,X)})).filter(x=>x.w>.5&&x.k<=cap);
     const one=c.filter(x=>x.w>=need).sort((x,y)=>x.w-y.w).slice(0,3);
     one.forEach(x=>S.push({to:e.tid,from:src.tid,ids:[x.a.id],w:x.w,why:`gets the ${teams[e.tid]?.teamName} to yes`}));
     if(one.length<3){const top=c.sort((x,y)=>y.w-x.w).slice(0,14);let best=null;
-      for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const w=top[i].w+top[j].w;if(w>=need&&(!best||w<best.w))best={ids:[top[i].a.id,top[j].a.id],w}}
+      for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const w=top[i].w+top[j].w;if(w>=need&&top[i].k+top[j].k<=cap&&(!best||w<best.w))best={ids:[top[i].a.id,top[j].a.id],w}}
       if(best)S.push({to:e.tid,from:src.tid,ids:best.ids,w:best.w,why:`together they get the ${teams[e.tid]?.teamName} to yes`});
-      else if(top.length)S.push({to:e.tid,from:src.tid,ids:top.slice(0,2).map(x=>x.a.id),w:top[0].w+(top[1]?.w||0),why:'still short, but closes most of the gap'})}}
+      else if(top.length){const two=top[1]&&top[0].k+top[1].k<=cap?top.slice(0,2):top.slice(0,1);
+        S.push({to:e.tid,from:src.tid,ids:two.map(x=>x.a.id),w:two.reduce((t,x)=>t+x.w,0),why:'still short, but closes most of the gap'})}}}}
   const me=E[teamId];
   if(me&&me.verdict!=='none'&&me.net<-me.tol&&Object.values(E).every(e=>e.tid===teamId||e.verdict==='yes')){
     /* you're overpaying: take a piece back, or ask for something extra */
@@ -1455,7 +1861,8 @@ function tbNorm(X){
   if(TB.teams.length>1)TB.picks.forEach(p=>{if(!p.to)p.to=tbDest(p.from)});
   TB.picks=TB.picks.filter(p=>TB.teams.includes(p.from)&&TB.teams.includes(p.to)&&p.from!==p.to&&(!X||X.A[p.id]?.team===p.from));
 }
-const tbDest=from=>from===teamId?TB.teams.find(t=>t!==teamId):teamId;
+/* where a clicked player goes: the club picked in his column's "Send to" buttons, else you (or, for your players, the first other club) */
+const tbDest=from=>{const d=TBUI.dest[from];return d&&d!==from&&TB.teams.includes(d)?d:from===teamId?TB.teams.find(t=>t!==teamId):teamId};
 /* add a player to the deal (his club joins it if needed; a fifth club replaces the last one) */
 function tbAdd(id,from,to){
   tbNorm(TBX);from=+from;if(!from||TB.picks.some(p=>p.id===id))return;
@@ -1466,7 +1873,7 @@ function tbAdd(id,from,to){
 const tbSgn=v=>(v<0?'−':'+')+$m(Math.abs(v));
 const tbVal=v=>`<span class="${v>=0?'vpos':'vneg'}">${tbSgn(v)}</span>`;
 const tbLvl=a=>a.kind==='pro'?`FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} WAR`;
-let TBUI={tab:{},q:{}};
+let TBUI={tab:{},q:{},dest:{}};
 async function tradeBuilder(box){
   box.innerHTML='<div class="empty"><span class="spin"></span>Loading every club’s 40-man roster and farm system for the trade builder…</div>';
   const X=await tbCtx(t=>{box.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`});
@@ -1481,12 +1888,14 @@ async function tradeBuilder(box){
     return L.map(a=>`<div class="tb-row${inDeal.has(a.id)?' on':''}"><button type="button" class="main" data-tbp="${a.id}" aria-pressed="${inDeal.has(a.id)}" title="${esc(a.line)}${a.ctl?' · '+esc(a.ctl):''}">
       <span class="nm">${inDeal.has(a.id)?'✓ ':''}${esc(a.name)}</span><span>${esc(a.pos)}</span><span>${esc(a.age)}</span><span class="note">${esc(tbLvl(a))}</span><span class="note">${a.on40?$m(a.sal):'minors'}</span><span>${tbVal(a.v)}</span></button>
       ${tid===teamId?`<button type="button" class="lk${prot.has(a.id)?' on':''}" data-tblock="${a.id}" aria-pressed="${prot.has(a.id)}" title="${prot.has(a.id)?'Untouchable: never suggested':'Mark untouchable'}" aria-label="Untouchable">${prot.has(a.id)?'🔒':'🔓'}</button>`:''}</div>`).join('')};
-  const col=tid=>{const out=TB.picks.filter(p=>p.from===tid),tab=TBUI.tab[tid]||'mlb',st=tbSit(X,tid),T=X.PD.teams[tid];
+  const col=tid=>{const out=TB.picks.filter(p=>p.from===tid),inc=TB.picks.filter(p=>p.to===tid),dst=tbDest(tid),tab=TBUI.tab[tid]||'mlb',st=tbSit(X,tid),T=X.PD.teams[tid];
     return `<div class="card tb-col" data-col="${tid}"><div class="tb-h"><div><b>${esc(teams[tid]?.name||'')}</b> ${tid===teamId?'<span class="badge you">Your club</span>':''}<div class="note">${esc(st)} · payroll ${$m(T?.sum.total)} · 40-man ${T?.players.length??'—'}</div></div>
       ${tid!==teamId?`<button type="button" class="x" data-tbrm="${tid}" aria-label="Remove ${esc(teams[tid]?.teamName||'')} from the deal">×</button>`:''}</div>
       <div class="tb-send"><div class="lbl">${esc(nm(tid))} send</div>${out.length?out.map(p=>{const a=X.A[p.id];return `<div class="tb-chip"><button class="pl" data-pid="${a.id}">${esc(a.name)}</button><span class="note">${esc(a.pos)} · ${esc(tbLvl(a))}</span>
-        ${TB.teams.length>2?`<label class="note">to ${fsel('tbto-'+a.id,TB.teams.filter(t=>t!==tid).map(t=>[t,nm(t)]),p.to)}</label>`:`<span class="note">to ${esc(nm(p.to))}</span>`}
+        ${TB.teams.length>2?`<label class="note tb-to">to ${fsel('tbto-'+a.id,TB.teams.filter(t=>t!==tid).map(t=>[t,nm(t)]),p.to)}</label>`:`<span class="note">to ${esc(nm(p.to))}</span>`}
         <span class="v">${tbVal(a.v)}</span><button type="button" class="x" data-tbx="${a.id}" aria-label="Take ${esc(a.name)} out of the deal">×</button></div>`}).join(''):'<div class="note" style="padding:6px 2px">Click players below to put them in the deal.</div>'}</div>
+      ${inc.length?`<div class="tb-get"><span class="lbl">${esc(nm(tid))} get</span> ${inc.map(p=>`<span class="tb-gi"><b>${esc(X.A[p.id].name)}</b> <span class="note">from ${esc(nm(p.from))}</span></span>`).join('')}</div>`:''}
+      ${TB.teams.length>2?`<div class="tb-dest" role="group" aria-label="Send ${esc(nm(tid))} players you click to"><span class="lbl">Players you click go to</span>${TB.teams.filter(t=>t!==tid).map(t=>`<button type="button" aria-pressed="${t===dst}" data-tbdest="${tid}:${t}">${esc(nm(t))}</button>`).join('')}</div>`:''}
       <div class="levels tb-tabs" role="tablist"><button type="button" aria-pressed="${tab==='mlb'}" data-tbtab="${tid}:mlb">40-man (${X.byTeam[tid].mlb.length})</button><button type="button" aria-pressed="${tab==='pro'}" data-tbtab="${tid}:pro">Prospects</button></div>
       <input class="tb-filter" data-tbf="${tid}" value="${esc(TBUI.q[tid]||'')}" placeholder="Filter: name or position (e.g. second baseman, lefty reliever)" autocomplete="off" aria-label="Filter ${esc(nm(tid))} players">
       <div class="tb-lhead"><span>Player</span><span>Pos</span><span>Age</span><span>WAR / grade</span><span>${PY()} salary</span><span>Value</span></div>
@@ -1514,7 +1923,7 @@ async function tradeBuilder(box){
       <button type="button" id="tbbal"${act?'':' disabled'}>Balance it for me</button><button type="button" id="tbclr"${act?'':' disabled'}>Clear deal</button></div>
       <div class="tb-cols">${TB.teams.map(col).join('')}</div>
       <h3 style="margin-top:18px">How each club reacts</h3>
-      ${act?`<div class="tb-verdict ${allYes&&me.verdict!=='no'?'yes':allYes?'close':'no'}">${allYes?(me.verdict==='no'?`<b>They’d take it, but you’re overpaying by about ${$m(-me.net)}.</b> See the suggestions below to get value back.`:`<b>This deal works for every club.</b> Each one gets at least as much as it gives.`):`<b>Not there yet.</b> ${parts.filter(e=>e.verdict!=='yes').map(e=>`The ${esc(teams[e.tid]?.teamName)} are about ${$m(-e.net)} short`).join('; ')}.`}</div>`:'<p class="note">Click players on either side to build a deal. You can add up to four clubs, and every player you add changes the numbers below instantly.</p>'}
+      ${act?`<div class="tb-verdict ${allYes&&me.verdict!=='no'?'yes':allYes?'close':'no'}">${allYes?(me.verdict==='no'?`<b>They’d take it, but you’re overpaying by about ${$m(-me.net)}.</b> See the suggestions below to get value back.`:`<b>This deal works for every club.</b> Each one gets at least as much as it gives.`):`<b>Not there yet.</b> ${parts.filter(e=>e.verdict!=='yes').map(e=>`The ${esc(teams[e.tid]?.teamName)} are about ${$m(-e.net)} short`).join('; ')}.`}</div>`:'<p class="note">Click players on either side to build a deal. You can add up to four clubs, and every player you add changes the numbers below instantly. With three or more clubs, pick where each club’s players go with its “Players you click go to” buttons, or change any player’s destination in his “to” menu.</p>'}
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
@@ -1527,6 +1936,7 @@ async function tradeBuilder(box){
     box.querySelectorAll('[data-tbsug]').forEach(b=>b.onclick=()=>{const s=S[+b.dataset.tbsug];s.ids.forEach(id=>{if(!TB.picks.some(p=>p.id===id))TB.picks.push({id,from:s.from,to:s.to})});tbSave();draw()});
     box.querySelectorAll('[data-tbx]').forEach(b=>b.onclick=()=>{TB.picks=TB.picks.filter(p=>p.id!==+b.dataset.tbx);tbSave();draw()});
     box.querySelectorAll('[data-tbrm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.tbrm;TB.teams=TB.teams.filter(t=>t!==id);TB.picks=TB.picks.filter(p=>p.from!==id&&p.to!==id);tbNorm(X);tbSave();draw()});
+    box.querySelectorAll('[data-tbdest]').forEach(b=>b.onclick=()=>{const[f,t]=b.dataset.tbdest.split(':').map(Number);TBUI.dest[f]=t;draw()});
     box.querySelectorAll('[data-tbtab]').forEach(b=>b.onclick=()=>{const[t,k]=b.dataset.tbtab.split(':');TBUI.tab[t]=k;draw()});
     TB.picks.forEach(p=>{const s=$('#tbto-'+p.id);if(s)s.onchange=()=>{p.to=+s.value;tbSave();draw()}});
     const bindList=el=>{el.querySelectorAll('[data-tbp]').forEach(b=>b.onclick=()=>{const id=+b.dataset.tbp,a=X.A[id];if(TB.picks.some(p=>p.id===id))TB.picks=TB.picks.filter(p=>p.id!==id);else TB.picks.push({id,from:a.team,to:tbDest(a.team)});tbSave();draw()});
@@ -1887,8 +2297,9 @@ async function viewFA(){
   const curWar=id=>{const h=L.hById[id],p=L.pById[id];return h||p?(h?.WAR||0)+(p?.WAR||0):NaN};
   const mk=(id,name,club,pos,age,yr,extra)=>{const w=proj(id,age,yr),a=(+age||0)+(yr-S);
     return{id,name,teamId:club,Club:abbr(club),Pos:pos||'',Age:age===''||age==null?'':a,b:faBucket(pos),'Proj WAR':w??NaN,[S+' WAR']:curWar(id),aav:price(w),yrs:years(w,a),...extra}};
-  /* the four classes: players whose contract ends after season S, S+1, S+2 and S+3 */
-  const classes=[0,1,2,3].map(()=>[]);
+  /* the five classes: players whose contract ends after season S through S+4 */
+  const NC=5,OFFS=[...Array(NC).keys()];
+  const classes=OFFS.map(()=>[]);
   const seen=new Set();
   for(const f of F.now){const id=f.player?.id;if(!id||seen.has(id)||NOTFA.test(f.notes||''))continue;seen.add(id);
     const fp=f.position?.abbreviation;
@@ -1901,23 +2312,23 @@ async function viewFA(){
     else if(p.st.k!=='fa'){end=p.st.ctl;src='svc'}
     else{end=guessEnd(p);src='guess'}
     if(end<=S)end=S+1;
-    const i=end-S;if(i<1||i>3)continue;
+    const i=end-S;if(i<1||i>=NC)continue;
     const pos=p.isP?p.b:(L.P[p.id]?.pos==='TWP'?'TWP':L.hById[p.id]?.Pos||L.P[p.id]?.pos||p.b);
     classes[i].push(mk(p.id,p.name,p.team,pos==='X'?'':pos,p.age,end,{src,end,e,c,st:p.st,svc:p.svc,sal:p.sal}))}
   classes.forEach(c=>c.sort((a,b)=>(isNaN(b['Proj WAR'])?-9:b['Proj WAR'])-(isNaN(a['Proj WAR'])?-9:a['Proj WAR'])));
   const needs=teamNeeds(L).slice(0,3).map(n=>n.b),weak=new Set(needs);
   const fits=r=>weak.has(r.b)||(OFS.includes(r.b)&&needs.some(n=>OFS.includes(n)));
-  const off=clamp(+FA.c||0,0,3);
+  const off=clamp(+FA.c||0,0,NC-1);
   const label=i=>i===0?`After ${S}${isNow?' (now)':''}`:`After ${S+i}`;
   const winter=i=>`${S+i}-${String((S+i+1)%100).padStart(2,'0')}`;
   const avail=r=>!r.signed;
   const tile=(c,i)=>{const pool=i===0?c.filter(avail):c,top=pool[0],good=pool.filter(r=>r['Proj WAR']>=2).length;
     return `<button class="need fac" data-fc="${i}" aria-pressed="${i===off}"><b>${label(i)}</b>${winter(i)} offseason<br><span class="note">${good} player${good===1?'':'s'} at 2+ WAR${i===0?' still available':''}</span><br><span class="note">Best: ${top?esc(top.name)+' ('+fmt(top['Proj WAR'],1)+')':'—'}</span></button>`};
   const tm=teams[teamId];
-  main.innerHTML=`<div class="head"><div><h2>Free agency market</h2><div class="note">The best players who can sign with any club, this offseason and the next three · ranked by projected WAR · click a name for the scouting report</div></div></div>
+  main.innerHTML=`<div class="head"><div><h2>Free agency market</h2><div class="note">The best players who can sign with any club, this offseason and the next four · ranked by projected WAR · click a name for the scouting report</div></div></div>
   <p class="estnote"><b>What’s real and what’s estimated.</b> ${isNow?'This offseason’s':`The ${winter(0)}`} list is <b>MLB’s own free agent list</b>, including who has already signed and where. The later classes come from today’s 40-man rosters and each player’s <b>real contract</b>${ctUsable()?` (Spotrac, as of ${ctAsOf()}, the same file the <a href="#payroll">Payroll</a> tab uses)`:` (typed in on the <a href="#payroll">Payroll</a> tab)`}, or MLB’s own signing notes. The few players with neither are <b>estimated</b> from service time and marked <i>est.</i> Projected WAR, price and years are estimates too. See “How this is worked out” at the bottom.</p>
   <form class="aibox" id="faif"><label for="faiq"><b>Search upcoming free agents</b> <span class="note">in plain English: position, stats, age when he hits the market, handedness, price, which offseason</span></label>
-  <div class="airow"><input id="faiq" value="${esc(FA.ai||'')}" placeholder="e.g. SS under 30 with 20+ HRs who becomes a free agent after 2027" autocomplete="off">${fsel('faioff',[['all','All four offseasons'],...[0,1,2,3].map(i=>[i,label(i)])],FA.aioff??'all')}<button class="go" type="submit">Search</button>${FA.ai?'<button type="button" id="faiclr">Clear</button>':''}</div>
+  <div class="airow"><input id="faiq" value="${esc(FA.ai||'')}" placeholder="e.g. SS under 30 with 20+ HRs who becomes a free agent after 2027" autocomplete="off">${fsel('faioff',[['all','All five offseasons'],...OFFS.map(i=>[i,label(i)])],FA.aioff??'all')}<button class="go" type="submit">Search</button>${FA.ai?'<button type="button" id="faiclr">Clear</button>':''}</div>
   <div class="aiex"><span class="note">Try:</span> ${FA_EX.map(x=>`<button type="button" class="chip" data-faiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
   <div id="faiout"></div>
   <div class="needs facs">${classes.map(tile).join('')}</div>
@@ -1971,14 +2382,14 @@ async function viewFA(){
   $('#fage').onchange=e=>{FA.age=e.target.value;save();draw()};$('#fq').oninput=e=>{FA.q=e.target.value;draw()};
   if($('#favail'))$('#favail').onchange=e=>{FA.avail=e.target.checked;save();draw()};
   $('#fneed').onchange=e=>{FA.need=e.target.checked;save();draw()};
-  /* plain-English search over all four classes (the same reader as the Trade Finder's) */
+  /* plain-English search over all five classes (the same reader as the Trade Finder's) */
   const faPay=r=>{PEND={team:teamId,season,fa:true,inP:{id:r.id,name:r.name,age:r.Age,team:teamId,b:BUCKETS.includes(r.b)?r.b:'X',war:+r[S+' WAR']||0,svc:svcYears(L.P[r.id]?.debut),st:{k:'fa',t:'Free agent signing (est.)',ctl:null},est:r.aav,sal:r.aav,faEnd:PY()+r.yrs-1,isP:['SP','RP'].includes(r.Pos)},estSal:r.aav,estYrs:r.yrs,back:'fa',out:[],outNames:[],fromClub:r.Club};location.hash='payroll'};
   const aiRun=()=>{const box=$('#faiout'),text=(FA.ai||'').trim();if(!text){box.innerHTML='';return}
     const q=aiParse(text),pick=FA.aioff??'all';
-    const offs=q.off!=null&&q.off>=0&&q.off<=3?[q.off]:pick==='all'?[0,1,2,3]:[+pick];
+    const offs=q.off!=null&&q.off>=0&&q.off<NC?[q.off]:pick==='all'?OFFS:[+pick];
     const chips=aiChips(q).filter(c=>!/^(Trade targets|Free agents only|Rental|\d\+ more years|Signed or controlled|Only clubs likely)/.test(c));
-    chips.push(offs.length===4?'All four offseasons':'Free agent '+label(offs[0]).replace(' (now)','').toLowerCase()+(offs[0]===0&&isNow?' (this winter)':''));
-    if(q.off!=null&&(q.off<0||q.off>3))chips.push(`${season+q.off} is outside the four offseasons shown, so all four are searched`);
+    chips.push(offs.length===NC?'All five offseasons':'Free agent '+label(offs[0]).replace(' (now)','').toLowerCase()+(offs[0]===0&&isNow?' (this winter)':''));
+    if(q.off!=null&&(q.off<0||q.off>=NC))chips.push(`${season+q.off} is outside the five offseasons shown, so all five are searched`);
     const groups=q.grp==='both'?['h','p']:[q.grp];
     const sorter=(a,b)=>{if(q.sort){const x=num(a[q.sort.k]),y=num(b[q.sort.k]);return (isNaN(x)?1e9:x)*q.sort.dir-(isNaN(y)?1e9:y)*q.sort.dir}return (isNaN(b['Proj WAR'])?-9:b['Proj WAR'])-(isNaN(a['Proj WAR'])?-9:a['Proj WAR'])};
     const secs=groups.map(g=>{const isP=g==='p',rows=[];
@@ -1991,7 +2402,7 @@ async function viewFA(){
       ${q.left.length?`<div class="note" style="margin-top:6px">Words I didn’t use: <i>${esc(q.left.join(', '))}</i>. If something’s missing, try the wording in the examples.</div>`:''}</div>
       ${secs.map(x=>`<h3>${groups.length>1?who(x.g)+': ':'Matches: '}${x.rows.length}</h3><p class="note">Best projected WAR first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. Age is his age when he reaches the market. Stats are ${S}.${x.rows.length>50?' Showing the top 50.':''}</p>`
         +(x.rows.length?advTable(x.rows.slice(0,50),x.cols,[['Free agent',r=>`<b>${esc(label(r.off).replace(' (now)',''))}</b>${r.off===0&&isNow?' <span class="note">now</span>':''}`],['Fits a need',fitTag],['Contract / status',r=>statusOf(r,r.off).replace(/^<b>\d+<\/b> /,'')],['Est. price / yr',r=>isNaN(r['Proj WAR'])?'<span class="note">—</span>':$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>isNaN(r['Proj WAR'])?'':r.yrs],['Injury risk',r=>riskCell(r.id)],...(D?[['',r=>r.off===0?`<button data-faipay="${r.id}" style="min-height:36px">Add to my payroll</button>`:'']]:[])])
-        :'<div class="empty">Nobody fits all of that. Try loosening one part (a lower number, an older age, or all four offseasons).</div>')).join('')}
+        :'<div class="empty">Nobody fits all of that. Try loosening one part (a lower number, an older age, or all five offseasons).</div>')).join('')}
       <p class="note">Players already signed this winter are left out. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) in ${S}; say “qualified” for full-time players only. Contract end years, price and years work the same way as the list below.</p>`;
     fillRisk(box);
     const all=secs.flatMap(x=>x.rows);
@@ -2174,7 +2585,7 @@ async function viewInj(){
   try{const st=new Date(today);st.setDate(st.getDate()-30);
     const r=await get(`/transactions?startDate=${ymd(st)}&endDate=${ymd(today)}&sportId=1`);
     const mv=(r.transactions||[]).filter(t=>t.description&&/injured list/i.test(t.description)&&teams[t.toTeam?.id]).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,40);
-    if($('#imv'))$('#imv').innerHTML=mv.length?mv.map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(abbr(t.toTeam?.id))}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">history</button>`:''}</div></div>`).join(''):`<p class="note">No injured list moves by big-league clubs in the last 30 days${today.getMonth()>=10||today.getMonth()<2?' (normal in the offseason)':''}.</p>`}catch(e){if($('#imv'))$('#imv').innerHTML='<p class="note">Couldn’t load recent moves.</p>'}
+    if($('#imv'))$('#imv').innerHTML=mv.length?mv.map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(abbr(t.toTeam?.id))}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">history</button>${xlinks(t.person.id)}`:''}${txSrc(t)}</div></div>`).join(''):`<p class="note">No injured list moves by big-league clubs in the last 30 days${today.getMonth()>=10||today.getMonth()<2?' (normal in the offseason)':''}.</p>`}catch(e){if($('#imv'))$('#imv').innerHTML='<p class="note">Couldn’t load recent moves.</p>'}
 }
 
 /* ---------- transactions ---------- */
@@ -2189,7 +2600,7 @@ async function viewMoves(){
   <div class="filters"><label>Period ${fsel('mdays',[['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days']],days)}</label><label>Type ${fsel('mtype',[['all','All types'],...types.map(t=>[t,t])],MV.type||'all')}</label><label>Club ${fsel('mclub',[['all','All clubs'],['mine','My club only']],MV.club||'all')}</label><label>Search<input id="mq" placeholder="Player or word"></label></div><div id="mout"></div>`;
   const draw=()=>{const q=$('#mq').value.toLowerCase();
     const rows=all.filter(t=>(MV.type&&MV.type!=='all'?t.typeDesc===MV.type:true)&&(MV.club==='mine'?(t.toTeam?.id===teamId||t.fromTeam?.id===teamId):true)&&(!q||t.description.toLowerCase().includes(q)));
-    $('#mout').innerHTML=rows.length?`<p class="note">${rows.length} moves${rows.length>400?' · showing the latest 400':''}</p>`+rows.slice(0,400).map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`).join(''):'<div class="empty">No moves match.</div>'};
+    $('#mout').innerHTML=rows.length?`<p class="note">${rows.length} moves${rows.length>400?' · showing the latest 400':''}</p>`+rows.slice(0,400).map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">player card</button>${xlinks(t.person.id)}`:''}${txSrc(t)}</div></div>`).join(''):'<div class="empty">No moves match.</div>'};
   const save=()=>store.set('mv',JSON.stringify(MV));
   $('#mdays').onchange=e=>{MV.days=e.target.value;save();viewMoves().catch(fail)};
   $('#mtype').onchange=e=>{MV.type=e.target.value;save();draw()};$('#mclub').onchange=e=>{MV.club=e.target.value;save();draw()};$('#mq').oninput=draw;
@@ -2363,7 +2774,7 @@ function pitchMixBlock(A,name){
   </tbody></table></div><p class="note">From MLB pitch tracking: ${total?total.toLocaleString()+' pitches in '+A.y:A.y}. Usage = share of all his pitches; speed changes of 1 mph or more are coloured (green faster, red slower) and usage changes of 3 points or more are in bold.</p>`;
 }
 async function openPlayer(id){
-  const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';if(!d.open)d.showModal();
+  const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dx2').innerHTML=`<a href="${bbrefUrl(id)}" target="_blank" rel="noopener">Baseball Reference ↗</a><a href="${mlbUrl(id)}" target="_blank" rel="noopener">MLB.com ↗</a>`;$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';if(!d.open)d.showModal();
   try{
     const p=(await get(`/people/${id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=[yearByYear],leagueListId=mlb_milb)`)).people[0];
     $('#dn').textContent=p.fullName+(p.primaryNumber?' #'+p.primaryNumber:'');
@@ -2396,7 +2807,7 @@ async function openPlayer(id){
       return `<h3>${g==='hitting'?'Hitting':'Pitching'} by year</h3>${leg}`+statTable(rows,cols,{lead:false}).replaceAll(/<button class="pl"[^>]*>(.*?)<\/button>/g,'$1')+pnote};
     const ctb=contractBlock(+id);
     const twp=p.primaryPosition?.abbreviation==='TWP',pitSplits=((p.stats||[]).find(s=>s.group.displayName==='pitching')?.splits||[]).filter(s=>s.team);
-    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div><div id="pinj"></div>'+rep+(isPit||twp?'<div id="pmix"></div>':'')+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
+    $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div>'+usBlock(+id)+'<div id="pinj"></div>'+rep+(isPit||twp?'<div id="pmix"></div>':'')+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
     tagFillProfile(+id);
     if(isPit||twp){const yM=pitSplits.filter(s=>s.sport?.id===1).map(s=>+s.season),yA=pitSplits.filter(s=>s.sport?.id===11&&+s.season>=2023).map(s=>+s.season),yrs=[];
       if(yM.length)yrs.push([Math.max(...yM),null]);if(yA.length)yrs.push([Math.max(...yA),11]);
@@ -2664,6 +3075,92 @@ const VIEWS_PUB=[
   ['2025 local TV, all 30 clubs combined','up 3%','FanDuel Sports Network clubs up 17%','Sports Business Journal via Awful Announcing','https://awfulannouncing.com/mlb/healthy-viewership-gains-2025-regular-season.html'],
 ];
 const MEDST=()=>ECOST[teamId+'-'+season]||{};
+/* US state outlines for the TV & media viewership map: us-atlas (Census Bureau cartographic boundaries, ISC licence), Albers USA projection, simplified. 975 x 610 */
+const USMAP={"AL":"M648,492L648,492L648,492zM642,384L689,380L702,427L710,440L707,443L706,450L709,457L708,465L711,469L694,471L661,474L660,477L665,481L666,486L664,490L656,488L653,482L652,490L646,489L642,455L644,386z","AK":"M104,552L104,552L104,552zM99,570L103,565L105,569zM95,582L95,582L95,582zM93,575L99,571L105,573L95,580zM93,583L93,583L93,583zM89,588L89,588L89,588zM72,594L72,594L72,594zM71,592L71,592L71,592zM68,593L68,593L68,593zM66,590L66,590L66,590zM68,564L68,564L68,564zM61,591L61,591L61,591zM58,592L58,592L58,592zM66,524L66,524L66,524zM56,596L56,596L56,596zM45,597L45,597L45,597zM43,595L43,595L43,595zM41,596L41,596L41,596zM44,547L50,547L51,551L48,552zM31,601L38,596L37,601zM51,505L59,501L66,500L65,504L74,504L71,500L73,498L67,496L66,492L59,484L62,481L67,481L75,471L82,468L87,468L89,465L95,469L101,469L104,472L109,471L114,473L123,474L126,472L133,474L147,547L155,547L164,555L169,546L181,554L193,565L200,567L203,573L201,578L193,574L188,565L183,563L178,557L171,551L173,557L168,559L160,554L151,551L141,550L135,552L126,547L124,545L119,547L121,553L114,554L109,560L105,560L107,549L112,544L106,546L100,557L96,560L100,564L96,569L90,572L82,579L77,586L71,586L67,589L47,595L49,592L57,590L62,585L66,585L75,579L81,573L84,563L76,566L71,561L65,564L66,557L64,551L58,553L53,547L54,545L51,538L61,526L64,528L73,523L73,514L68,517L59,516L55,514L56,509zM25,603L29,599L31,600zM28,573L28,573L28,573zM20,602L20,602L20,602zM27,568L27,568L27,568zM16,603L16,603L16,603zM34,518L39,518L45,522L41,524zM7,603L7,603L7,603zM23,540L23,540L23,540zM0,602L0,602L0,602zM-6,601L-6,601L-6,601zM-10,599L-10,599L-10,599zM-11,601L-11,601L-11,601zM-15,601L-15,601L-15,601zM-18,600L-18,600L-18,600zM-20,597L-20,597L-20,597zM-30,593L-30,593L-30,593zM-35,593L-35,593L-35,593zM-41,589L-41,589L-41,589zM-56,577L-56,577L-56,577zM-58,571L-58,571L-58,571zM197,577L197,577L197,577zM196,577L196,577L196,577zM195,575L195,575L195,575zM188,570L188,570L188,570zM187,569L187,569L187,569zM186,577L186,577L186,577zM185,573L187,570L194,576L196,580L190,578zM183,574L183,574L183,574zM180,567L185,564L189,567L184,569L183,572zM175,556L178,557L181,563L180,566zM174,565L177,563L181,573zM173,566L173,566L173,566zM169,561L172,558L175,559L177,563L174,565zM121,555L121,555L121,555zM120,551L120,551L120,551z","AZ":"M145,407L149,407L150,401L147,400L148,392L152,389L154,380L163,374L160,370L156,359L157,356L159,353L158,345L160,331L167,331L170,335L173,331L176,313L203,318L239,324L265,328L247,456L208,450L172,429L142,412z","CO":"M277,237L333,244L361,247L395,249L394,272L390,341L372,339L349,338L315,334L265,328L268,299z","FL":"M815,594L815,594L815,594zM813,596L813,596L813,596zM807,599L807,599L807,599zM794,604L800,598L805,600zM790,605L790,605L790,605zM786,605L786,605L786,605zM777,558L777,558L777,558zM770,606L770,606L770,606zM720,495L720,495L720,495zM711,469L714,475L766,471L770,476L769,466L770,465L780,466L787,486L795,500L806,514L807,522L820,544L823,554L824,575L822,574L822,583L820,586L807,590L801,578L793,574L792,575L785,563L780,559L781,555L778,557L766,543L771,533L765,530L767,534L765,537L762,533L764,517L759,505L755,505L746,498L745,495L740,491L732,487L727,487L726,492L723,492L716,497L712,498L714,501L707,500L706,494L696,488L689,486L681,486L664,490L666,486L665,481L660,477L661,474L694,471z","GA":"M689,380L713,377L735,374L732,382L741,385L748,396L755,400L762,406L766,412L771,414L774,423L781,430L781,433L786,435L783,442L781,454L778,460L780,466L770,465L769,466L770,476L766,471L714,475L711,469L708,465L709,457L706,450L707,443L710,440L702,427z","IN":"M640,230L647,231L652,228L686,224L686,225L693,284L694,292L683,295L684,298L677,305L674,313L669,309L666,314L661,313L655,319L647,315L639,320L638,317L647,298L646,293L643,288L645,284z","KS":"M394,272L422,273L465,275L510,275L516,278L514,286L519,293L522,295L523,344L489,344L459,344L433,343L390,341z","ME":"M940,115L940,115L940,115zM938,116L938,116L938,116zM936,112L936,112L936,112zM932,116L932,116L932,116zM934,125L934,125L934,125zM931,119L931,119L931,119zM930,116L930,116L930,116zM910,150L905,145L891,102L895,103L894,99L900,86L898,83L900,74L899,67L906,48L909,48L912,52L923,46L930,50L939,80L945,80L946,87L952,88L957,95L953,99L950,106L947,104L944,110L939,114L937,110L936,118L932,114L931,110L929,120L930,123L918,131L913,138z","MA":"M928,187L928,187L928,187zM918,188L921,184L925,187zM871,168L884,165L903,161L909,155L914,158L909,166L917,171L922,178L929,175L931,177L920,183L918,179L915,185L913,186L911,183L910,182L905,176L899,178L871,184z","MN":"M479,71L511,71L511,62L516,64L520,77L531,79L532,81L540,78L551,82L553,87L555,84L563,87L566,91L577,86L578,89L588,88L596,91L582,98L573,106L570,109L559,119L560,121L556,122L556,136L551,139L548,147L551,150L550,154L549,166L564,175L565,178L572,182L576,187L576,193L549,194L516,195L491,195L491,154L484,147L489,140L489,131L486,123L485,102L481,89L481,78z","NJ":"M849,246L850,244L851,241L861,231L854,226L850,221L850,214L855,204L870,209L869,216L869,217L867,221L871,222L873,237L870,247L865,257L863,259L863,254L859,254L852,250L849,246z","NC":"M864,329L864,329L864,329zM863,350L863,350L863,350zM756,334L780,331L812,326L859,316L856,317L859,323L847,333L856,330L863,329L866,335L860,344L852,345L843,343L854,347L850,356L855,353L859,354L863,350L856,361L851,361L844,365L838,370L834,377L833,384L829,383L823,386L798,368L778,371L777,369L772,365L749,367L735,374L713,377L713,371L717,369L721,363L726,362L738,350L741,351L747,345L751,346L755,338z","ND":"M377,66L404,68L445,70L479,71L481,78L481,89L485,102L486,123L489,131L489,140L460,139L412,137L371,134z","OK":"M372,339L390,341L433,343L459,344L489,344L523,344L523,355L527,381L526,421L520,418L512,413L499,415L492,420L485,415L481,414L476,419L475,414L472,417L467,413L463,416L462,413L454,409L452,411L438,404L429,403L424,398L426,354L372,351z","PA":"M756,209L768,200L769,206L800,201L841,192L847,197L850,202L855,204L850,214L850,221L854,226L861,231L851,241L845,245L816,251L782,257L765,260L761,239z","SD":"M369,156L371,134L412,137L460,139L489,140L484,147L491,154L491,195L488,195L491,204L488,212L491,218L487,215L476,210L467,210L466,212L457,206L404,204L365,201z","TX":"M372,351L426,354L424,398L429,403L438,404L452,411L454,409L462,413L463,416L467,413L472,417L475,414L476,419L481,414L485,415L492,420L499,415L512,413L520,418L526,421L529,423L535,423L535,435L535,458L540,463L540,467L545,476L546,484L542,490L543,502L539,507L541,510L535,511L522,517L527,513L522,514L524,509L518,511L520,519L523,519L510,530L492,539L480,548L475,555L470,566L472,560L480,546L489,541L484,542L477,547L474,553L469,552L473,556L469,564L468,576L471,592L474,595L467,597L464,593L452,592L440,585L434,584L431,574L428,570L428,559L420,552L419,548L412,541L410,534L406,526L405,522L398,513L394,511L390,506L378,505L366,505L361,517L357,522L353,521L348,517L337,511L330,504L328,498L328,492L323,480L316,475L306,463L302,460L299,454L296,452L295,447L339,451L363,453L367,408L371,351z","WY":"M369,156L365,201L361,247L333,244L277,237L244,232L247,210L256,154L258,142L298,148L339,153z","CT":"M871,184L899,178L902,191L902,193L893,197L885,198L882,203L874,208L872,206L874,201z","MO":"M502,262L521,262L545,261L571,260L576,265L576,273L578,280L590,290L591,297L595,296L601,298L598,309L598,313L614,326L614,333L619,340L621,340L620,349L617,351L616,351L615,352L612,358L612,363L600,364L605,357L604,352L550,355L523,355L523,344L522,295L519,293L514,286L516,278L510,275L505,268z","WV":"M733,295L738,293L739,285L741,280L744,283L746,273L750,269L754,269L758,263L761,247L759,241L761,239L765,260L782,257L784,269L794,257L800,258L805,253L811,256L814,260L813,265L803,259L803,266L797,277L794,275L790,286L784,283L784,287L780,297L776,305L777,309L773,310L761,318L758,316L755,320L750,319L747,313L741,311L734,302z","IL":"M576,265L577,259L581,258L584,248L581,245L582,241L588,239L593,236L596,231L596,224L592,222L587,215L618,214L634,212L634,217L640,230L645,284L643,288L646,293L647,298L638,317L639,320L637,323L639,327L632,330L634,335L632,337L624,334L621,340L619,340L614,333L614,326L598,313L598,309L601,298L595,296L591,297L590,290L578,280L576,273z","NM":"M265,328L315,334L349,338L372,339L372,351L371,351L367,408L363,453L339,451L295,447L296,452L264,448L263,458L247,456z","AR":"M523,355L550,355L604,352L605,357L600,364L612,363L613,367L608,369L610,372L605,378L607,383L603,387L604,389L598,393L599,400L595,402L593,409L590,411L592,415L588,420L591,430L589,433L535,435L535,423L529,423L526,421L527,381z","CA":"M77,374L77,374L77,374zM75,384L75,384L75,384zM65,358L65,358L65,358zM58,374L58,374L58,374zM57,355L63,359L57,357zM50,355L50,355L50,355zM47,353L47,353L47,353zM33,160L84,175L100,179L83,246L157,356L156,359L160,370L163,374L154,380L152,389L148,392L147,400L150,401L149,407L145,407L99,402L98,398L99,388L97,382L86,370L82,369L82,362L76,362L70,357L65,349L55,345L49,344L46,340L50,328L46,325L47,321L42,313L37,300L35,296L36,289L40,286L38,281L35,281L31,274L33,261L38,270L39,265L36,257L33,260L29,255L27,243L24,240L20,229L21,219L24,216L24,209L18,197L19,193L27,184L31,173z","DE":"M849,246L849,246L849,246zM845,245L851,241L850,244L849,249L853,252L855,258L861,263L864,270L853,273z","DC":"M826,267L828,270L826,267z","HI":"M305,584L310,578L310,573L322,578L326,584L332,589L329,593L317,598L314,603L309,600L309,594zM292,558L294,555L296,559L300,557L306,561L305,564L299,566L297,561zM292,567L292,567L292,567zM284,558L289,560L286,562zM279,554L280,551L291,553L288,555zM258,543L265,540L267,546L271,549L262,549zM226,533L231,528L235,529L236,534L230,536zM216,537L216,537L216,537z","IA":"M491,195L516,195L549,194L576,193L579,199L577,202L580,211L586,212L587,215L592,222L596,224L596,231L593,236L588,239L582,241L581,245L584,248L581,258L577,259L576,265L571,260L545,261L521,262L502,262L499,245L496,240L497,234L494,230L491,218L488,212L491,204L488,195z","KY":"M621,340L624,334L632,337L634,335L632,330L639,327L637,323L639,320L647,315L655,319L661,313L666,314L669,309L674,313L677,305L684,298L683,295L694,292L693,284L699,283L704,290L710,290L714,293L716,291L721,292L727,288L728,292L733,295L734,302L741,311L747,313L741,320L735,325L733,330L729,334L720,339L704,341L672,343L645,346L641,345L641,350L617,351L620,349zM616,351L615,352L616,351z","MD":"M850,285L849,285L850,285zM847,281L847,281L847,281zM782,257L816,251L845,245L853,273L864,270L863,280L855,284L852,285L848,276L846,279L841,274L842,271L846,271L839,266L839,259L842,252L837,254L838,263L836,269L840,279L844,284L835,282L830,278L827,280L827,274L828,270L826,267L818,264L819,262L814,260L811,256L805,253L800,258L794,257L784,269z","MI":"M677,131L677,131L677,131zM663,133L663,133L663,133zM662,139L662,139L662,139zM661,136L661,136L661,136zM659,142L659,142L659,142zM657,150L657,150L657,150zM655,153L655,153L655,153zM646,140L646,140L646,140zM652,228L655,224L659,216L660,205L659,198L652,184L654,180L652,175L655,168L655,160L657,155L661,154L664,148L664,156L668,153L667,146L674,142L670,138L675,133L685,135L687,138L697,140L701,147L699,149L702,154L702,162L699,169L695,171L694,177L699,180L705,171L710,168L715,172L719,186L722,191L721,200L716,199L715,207L708,222L686,225L686,224zM601,92L610,86L610,89L603,93zM585,123L594,117L601,116L619,101L624,100L615,112L616,117L619,112L628,114L633,121L644,121L652,115L662,114L670,111L670,118L676,118L683,115L684,121L690,126L693,124L694,128L685,127L681,129L676,127L674,131L671,128L663,127L661,130L653,131L650,135L645,139L648,134L638,140L632,153L631,148L627,147L628,140L622,137L623,135L612,134L607,131L590,128z","MS":"M644,493L644,493L644,493zM639,493L639,493L639,493zM635,494L635,494L635,494zM632,494L632,494L632,494zM589,433L591,430L588,420L592,415L590,411L593,409L595,402L599,400L598,393L604,389L603,387L642,384L644,386L642,455L646,489L636,490L625,495L618,485L619,477L583,479L582,473L585,473L584,467L593,453L590,451L595,448L591,445L591,436z","MT":"M198,39L233,46L265,52L303,57L340,62L377,66L371,134L369,156L339,153L298,148L258,142L256,154L253,148L250,151L237,148L235,151L225,149L224,142L219,139L219,132L215,118L208,123L205,120L209,114L208,109L213,96L209,96L201,80L195,74L197,69L193,62z","NH":"M886,111L887,105L891,102L905,145L910,150L909,155L903,161L884,165L882,163L881,146L883,133L882,128L888,122L886,117z","NY":"M899,196L899,196L899,196zM897,198L897,198L897,198zM869,217L867,221L869,217zM816,154L816,154L816,154zM814,154L814,154L814,154zM768,200L776,192L780,186L775,176L784,172L796,170L800,172L809,169L817,162L819,161L817,154L819,152L815,150L815,146L820,141L829,128L832,124L858,118L859,127L862,134L861,140L864,149L867,150L871,168L871,184L874,201L872,206L874,208L877,208L891,204L895,200L900,202L886,213L872,219L869,216L870,209L855,204L850,202L847,197L841,192L800,201L769,206z","OH":"M721,223L721,223L721,223zM719,222L719,222L719,222zM686,225L708,222L718,225L719,224L726,227L733,223L738,223L748,213L756,209L761,239L759,241L761,247L758,263L754,269L750,269L746,273L744,283L741,280L739,285L738,293L733,295L728,292L727,288L721,292L716,291L714,293L710,290L704,290L699,283L693,284z","OR":"M71,70L77,74L80,80L79,87L86,91L94,90L98,91L103,95L112,94L118,96L123,95L136,96L139,95L171,102L176,112L157,137L162,143L158,150L149,191L122,185L100,179L84,175L33,160L31,157L34,146L33,140L43,126L45,121L57,92L61,81L62,75L65,71z","TN":"M612,363L612,358L615,352L616,351L617,351L641,350L641,345L645,346L672,343L704,341L720,339L756,334L755,338L751,346L747,345L741,351L738,350L726,362L721,363L717,369L713,371L713,377L689,380L642,384L603,387L607,383L605,378L610,372L608,369L613,367z","UT":"M198,201L247,210L244,232L277,237L268,299L265,328L239,324L203,318L176,313z","VA":"M855,284L863,280L858,288L857,301L853,301L853,292zM850,285L849,285L850,285zM747,313L750,319L755,320L758,316L761,318L773,310L777,309L776,305L780,297L784,287L784,283L790,286L794,275L797,277L803,266L803,259L813,265L814,260L819,262L818,264L826,267L828,270L827,274L825,279L830,279L832,283L838,283L846,287L848,300L845,299L849,305L847,309L840,305L846,310L855,308L859,316L812,326L780,331L756,334L720,339L729,334L733,330L735,325L741,320z","WA":"M93,51L93,51L93,51zM99,25L99,25L99,25zM99,20L99,20L99,20zM98,23L98,23L98,23zM95,31L99,28L97,33zM96,18L96,18L96,18zM94,20L94,20L94,20zM95,13L95,13L95,13zM91,21L98,22L96,27zM91,19L91,19L91,19zM184,36L171,92L171,102L139,95L136,96L123,95L118,96L112,94L103,95L98,91L94,90L86,91L79,87L80,80L77,74L71,70L66,69L64,65L66,57L71,54L67,51L68,34L66,30L66,23L70,20L77,27L90,33L95,33L97,39L92,52L96,52L98,42L102,38L101,27L102,21L99,19L100,14L140,25z","WI":"M642,146L642,146L642,146zM636,150L636,150L636,150zM584,113L584,113L584,113zM583,116L583,116L583,116zM581,115L581,115L581,115zM580,117L580,117L580,117zM580,114L580,114L580,114zM579,113L579,113L579,113zM579,118L579,118L579,118zM576,114L576,114L576,114zM560,121L568,120L576,115L580,116L577,123L580,120L585,123L590,128L607,131L612,134L623,135L622,137L628,140L627,147L631,148L632,153L629,157L626,166L628,166L633,159L636,157L638,151L642,148L635,165L635,174L632,181L633,185L631,195L634,206L634,212L618,214L587,215L586,212L580,211L577,202L579,199L576,193L576,187L572,182L565,178L564,175L549,166L550,154L551,150L548,147L551,139L556,136L556,122z","NE":"M365,201L404,204L457,206L466,212L467,210L476,210L487,215L491,218L494,230L497,234L496,240L499,245L502,262L505,268L510,275L465,275L422,273L394,272L395,249L361,247z","SC":"M735,374L749,367L772,365L777,369L778,371L798,368L823,386L816,392L813,399L814,404L801,419L792,424L793,427L786,435L781,433L781,430L774,423L771,414L766,412L762,406L755,400L748,396L741,385L732,382z","ID":"M171,102L171,92L184,36L198,39L193,62L197,69L195,74L201,80L209,96L213,96L208,109L209,114L205,120L208,123L215,118L219,132L219,139L224,142L225,149L235,151L237,148L250,151L253,148L256,154L247,210L198,201L149,191L158,150L162,143L157,137L176,112z","NV":"M100,179L122,185L149,191L198,201L176,313L173,331L170,335L167,331L160,331L158,345L159,353L157,356L83,246z","VT":"M858,118L886,111L886,117L888,122L882,128L883,133L881,146L882,163L884,165L871,168L867,150L864,149L861,140L862,134L859,127z","LA":"M638,497L638,497L638,497zM629,498L629,498L629,498zM624,510L624,510L624,510zM610,521L610,521L610,521zM606,521L606,521L606,521zM602,522L602,522L602,522zM577,511L577,511L577,511zM535,435L589,433L591,436L591,445L595,448L590,451L593,453L584,467L585,473L582,473L583,479L619,477L618,485L625,495L619,499L624,502L626,498L628,501L627,507L623,508L626,513L632,514L635,518L634,522L624,516L620,515L613,521L608,515L601,523L598,520L590,517L584,508L579,509L579,506L571,513L554,508L541,510L539,507L543,502L542,490L546,484L545,476L540,467L540,463L535,458z","RI":"M911,183L913,186L909,188zM908,188L908,188L908,188zM907,196L907,196L907,196zM902,193L902,191L899,178L905,176L910,182L907,181L908,191z"};
+const USCENT={"AL":[672,432],"AK":[103,523],"AZ":[208,382],"CO":[332,290],"FL":[767,516],"GA":[736,428],"IN":[665,269],"KS":[456,309],"ME":[919,94],"MA":[897,172],"MN":[525,132],"NJ":[861,230],"NC":[801,351],"ND":[429,104],"OK":[471,376],"PA":[806,226],"SD":[430,172],"TX":[434,469],"WY":[308,195],"CT":[886,191],"MO":[560,312],"WV":[767,285],"IL":[615,270],"NM":[311,393],"AR":[564,391],"CA":[82,288],"DE":[854,260],"DC":[827,268],"HI":[301,574],"IA":[540,227],"KY":[688,321],"MD":[832,263],"MI":[670,167],"MS":[618,437],"MT":[287,100],"NH":[893,140],"NY":[834,172],"OH":[724,253],"OR":[103,134],"TN":[673,361],"UT":[227,269],"VA":[803,304],"WA":[124,59],"WI":[595,167],"NE":[434,239],"SC":[780,393],"ID":[199,147],"NV":[142,252],"VT":[873,136],"LA":[576,478],"RI":[904,184]};
+/* state names and rough TV homes (Census Vintage 2024 population, scaled to Nielsen's 128M U.S. TV homes for 2025-26) */
+const USNAME={AL:'Alabama',AK:'Alaska',AZ:'Arizona',AR:'Arkansas',CA:'California',CO:'Colorado',CT:'Connecticut',DE:'Delaware',DC:'Washington, D.C.',FL:'Florida',GA:'Georgia',HI:'Hawaii',ID:'Idaho',IL:'Illinois',IN:'Indiana',IA:'Iowa',KS:'Kansas',KY:'Kentucky',LA:'Louisiana',ME:'Maine',MD:'Maryland',MA:'Massachusetts',MI:'Michigan',MN:'Minnesota',MS:'Mississippi',MO:'Missouri',MT:'Montana',NE:'Nebraska',NV:'Nevada',NH:'New Hampshire',NJ:'New Jersey',NM:'New Mexico',NY:'New York',NC:'North Carolina',ND:'North Dakota',OH:'Ohio',OK:'Oklahoma',OR:'Oregon',PA:'Pennsylvania',RI:'Rhode Island',SC:'South Carolina',SD:'South Dakota',TN:'Tennessee',TX:'Texas',UT:'Utah',VT:'Vermont',VA:'Virginia',WA:'Washington',WV:'West Virginia',WI:'Wisconsin',WY:'Wyoming',CAN:'Canada'};
+const STPOP={CA:39.43,TX:31.29,FL:23.37,NY:19.87,PA:13.08,IL:12.71,OH:11.88,GA:11.18,NC:11.05,MI:10.14,NJ:9.50,VA:8.81,WA:7.96,AZ:7.58,TN:7.23,MA:7.14,IN:6.92,MD:6.26,MO:6.25,WI:5.96,CO:5.96,MN:5.79,SC:5.48,AL:5.16,LA:4.60,KY:4.59,OR:4.27,OK:4.10,CT:3.68,UT:3.50,NV:3.27,IA:3.24,AR:3.09,KS:2.97,MS:2.94,NM:2.13,NE:2.01,ID:2.00,WV:1.77,HI:1.45,NH:1.41,ME:1.41,MT:1.14,RI:1.11,DE:1.05,SD:.92,ND:.80,AK:.74,DC:.70,VT:.65,WY:.59};
+const USPOP=Object.values(STPOP).reduce((a,v)=>a+v,0);
+const TVH=s=>s==='CAN'?16.3:STPOP[s]*128/USPOP;/* TV homes, millions (Canada: about 16.3M households, Statistics Canada 2021) */
+/* each club's home TV territory, state by state (rough: MLB draws the real lines by ZIP code).
+   H = the home market's states, O = the rest of the territory, where the club shares fans with neighbours */
+const MTERR={147:{H:['NY','NJ'],O:['CT','PA']},121:{H:['NY','NJ'],O:['CT','PA']},111:{H:['MA','NH','RI'],O:['ME','VT','CT']},
+  143:{H:['PA'],O:['NJ','DE']},134:{H:['PA'],O:['WV','OH','MD']},110:{H:['MD'],O:['DC','VA','DE','PA','NC','WV']},120:{H:['DC','VA'],O:['MD','DE','PA','NC']},
+  144:{H:['GA'],O:['AL','MS','TN','SC','NC','FL']},146:{H:['FL'],O:[]},139:{H:['FL'],O:[]},113:{H:['OH'],O:['KY','IN','WV']},114:{H:['OH'],O:['PA']},
+  116:{H:['MI'],O:['OH']},112:{H:['IL'],O:['IN','IA','WI']},145:{H:['IL'],O:['IN','IA','WI']},158:{H:['WI'],O:['IA']},142:{H:['MN'],O:['ND','SD','IA','WI']},
+  138:{H:['MO'],O:['IL','IA','AR','KY','TN','IN']},118:{H:['MO','KS'],O:['NE','OK','AR','IA']},117:{H:['TX'],O:['LA']},140:{H:['TX'],O:['OK','AR','LA','NM']},
+  115:{H:['CO'],O:['WY','MT','UT','NM','NE']},109:{H:['AZ'],O:['NM','UT','NV']},119:{H:['CA'],O:['NV','HI']},108:{H:['CA'],O:['NV','HI']},135:{H:['CA'],O:['NV','HI']},
+  137:{H:['CA'],O:['NV','HI']},133:{H:['CA'],O:['NV','HI']},136:{H:['WA'],O:['OR','ID','MT','AK']},141:{H:['CAN'],O:[]}};
+/* ballpark spots on the map (same projection), nudged apart where two clubs share a city */
+const CLUBXY={108:[97,374],109:[197,400],110:[833,257],111:[908,167],112:[633,220],113:[698,284],114:[738,223],115:[343,273],116:[713,207],117:[511,509],118:[525,297],119:[84,360],120:[828,270],121:[878,218],133:[55,248],134:[770,242],135:[100,398],136:[98,47],137:[35,263],138:[600,304],139:[766,535],140:[478,441],141:[768,168],142:[542,161],143:[854,238],144:[713,402],145:[643,231],146:[822,572],147:[864,208],158:[630,200]};
+const MTSRC=[['Wikipedia: MLB blackout policy','https://en.wikipedia.org/wiki/Major_League_Baseball_blackout_policy'],['NBC News: which teams are blacked out near you','https://www.nbcnews.com/news/sports/baseball-streaming-map-which-teams-are-blacked-out-near-you-n1262824'],['Nielsen 2025-26 TV homes via MethodShop','https://methodshop.com/nielsen-dma-rankings-full-list/']];
+/* who holds TV rights in each state, and every club's estimated share of its audience by state */
+const MTBY=(()=>{const R={},Hn={};for(const[id,t]of Object.entries(MTERR)){for(const s of t.H){(R[s]??=[]).push(+id);Hn[s]=(Hn[s]||0)+1}for(const s of t.O)(R[s]??=[]).push(+id)}return{R,Hn}})();
+function mediaShare(id,natGames){
+  const t=MTERR[id];if(!t)return null;const out=.01+.0004*(natGames||0),w={};
+  for(const s of [...Object.keys(STPOP),'CAN']){const h=TVH(s);
+    w[s]=t.H.includes(s)?h/MTBY.Hn[s]:t.O.includes(s)?h*.3/MTBY.R[s].length:s==='CAN'?h*out*.5:h*out}
+  const tot=Object.values(w).reduce((a,v)=>a+v,0);for(const s in w)w[s]/=tot;return w;
+}
+function mediaMap(el,TV){
+  let layer=store.get('mmap')||'fans',pick=null;
+  const LAY=[['fans','Where fans watch'],['terr','TV territory'],['black','Blackouts, all 30 clubs'],['money','Local TV money']];
+  const tmn=id=>teams[id]?.teamName||teams[id]?.name||'';
+  const pct=v=>v>=.095?Math.round(v*100)+'%':v>=.001?(v*100).toFixed(1)+'%':'under 0.1%';
+  const mix=(p,c='var(--accent)')=>`color-mix(in srgb,${c} ${Math.round(p)}%,var(--panel))`;
+  const KC={own:'var(--c-real)',rsn:'var(--c-pre)',mlb:'var(--c-arb)'};
+  const draw=()=>{
+    const my=TV?.[teamId],sh=mediaShare(teamId,my?.natGames),T=MTERR[teamId]||{H:[],O:[]};
+    const ranked=Object.entries(sh||{}).sort((a,c)=>c[1]-a[1]),mx=ranked[0]?.[1]||1;
+    const fill=s=>{
+      if(layer==='fans'){const v=sh?.[s]||0;return mix(8+87*Math.sqrt(v/mx))}
+      if(layer==='terr')return T.H.includes(s)?mix(85):T.O.includes(s)?mix(38):'var(--hover)';
+      if(layer==='black'){const n=MTBY.R[s]?.length||0;return n?mix(Math.min(92,12+n*11),'var(--warn)'):'var(--hover)'}
+      return 'var(--hover)'};
+    const tip=s=>{const R=MTBY.R[s]||[];
+      return `${USNAME[s]}: ${layer==='fans'?`about ${pct(sh?.[s]||0)} of the ${tmn(teamId)}’ viewers`:layer==='black'?`${R.length} club${R.length===1?'':'s'} blacked out on MLB.TV`:R.includes(teamId)?(T.H.includes(s)?'home market':'in the territory'):'outside the territory'}`};
+    const st=Object.entries(USMAP).map(([s,d])=>`<path class="mm-st${pick===s?' on':''}" d="${d}" fill="${fill(s)}" data-s="${s}" tabindex="0" role="button" aria-label="${esc(tip(s))}"><title>${esc(tip(s))}</title></path>`).join('');
+    const lab=layer==='black'?Object.entries(MTBY.R).filter(([s,R])=>USCENT[s]&&R.length>1&&!['DC','RI','DE','CT','NJ','MD','VT','NH','MA'].includes(s)).map(([s,R])=>`<text class="mm-n" x="${USCENT[s][0]}" y="${USCENT[s][1]+6}">${R.length}</text>`).join(''):'';
+    let dots='';
+    if(layer==='money')dots=Object.keys(MEDIA).filter(id=>CLUBXY[id]&&teams[id]).sort((a,c)=>MEDIA[c][2]-MEDIA[a][2]).map(id=>{const m=MEDIA[id],[x,y]=CLUBXY[id],r=3+Math.sqrt(+id===teamId?(MEDST().tv??m[2]):m[2])*1.5;
+      return `<circle class="mm-club${+id===teamId?' me':''}" cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${KC[m[1]]}" data-club="${id}" tabindex="0" role="button" aria-label="${esc(teams[id].name)}: ${m[0]}, about $${m[2]}M a year. Open"><title>${esc(teams[id].name)}: ${esc(m[0])}, about $${m[2]}M a year (click to open)</title></circle>`}).join('');
+    else{const xy=CLUBXY[teamId];if(xy)dots=`<circle class="mm-home" cx="${xy[0]}" cy="${xy[1]}" r="7"><title>${esc(teams[teamId]?.name||'')} ballpark</title></circle>`}
+    const leg=layer==='fans'?`<span><i style="background:${mix(95)}"></i>Most viewers</span><span><i style="background:${mix(40)}"></i>Some</span><span><i style="background:${mix(8)}"></i>Few (national games and MLB.TV)</span>`
+      :layer==='terr'?`<span><i style="background:${mix(85)}"></i>Home market</span><span><i style="background:${mix(38)}"></i>Rest of the TV territory</span><span><i style="background:var(--hover);border:1px solid var(--line)"></i>Outside (national TV only)</span>`
+      :layer==='black'?`${[1,3,6].map(n=>`<span><i style="background:${mix(Math.min(92,12+n*11),'var(--warn)')}"></i>${n} club${n>1?'s':''}</span>`).join('')}<span>Number = clubs blacked out there</span>`
+      :`<span><i style="background:var(--c-real);border-radius:50%"></i>Club owns the channel</span><span><i style="background:var(--c-pre);border-radius:50%"></i>Outside network pays</span><span><i style="background:var(--c-arb);border-radius:50%"></i>MLB runs it</span><span>Bigger circle = more local TV money</span>`;
+    const lead={fans:`Where the ${esc(tmn(teamId))}’ TV viewers are, by state (estimate). Inside the club’s TV territory fans watch the local channel; elsewhere they only see national games and MLB.TV.`,
+      terr:`The ${esc(tmn(teamId))}’ home TV territory: where their local channel has the rights, and where their games are blacked out on MLB.TV.`,
+      black:'How many clubs claim each state as TV territory. Fans there can’t stream those clubs on MLB.TV and must find the local channel.',
+      money:'Every club’s local TV money a year, on the map. Click a club to open its TV & media page.'}[layer];
+    // side panel
+    let side='';
+    if(pick){const R=MTBY.R[pick]||[],v=sh?.[pick]||0;
+      side=`<h4>${esc(USNAME[pick])}</h4><p class="note" style="margin-top:0">About ${TVH(pick).toFixed(1)}M TV homes.${pick==='CAN'?'':` ${R.includes(teamId)?(T.H.includes(pick)?`Home market for the ${esc(tmn(teamId))}.`:`In the ${esc(tmn(teamId))}’ TV territory.`):`Outside the ${esc(tmn(teamId))}’ territory, so fans here see them on national TV and MLB.TV.`}`}</p>
+      ${sh?`<div class="mm-big"><b>${pct(v)}</b><span>of the ${esc(tmn(teamId))}’ viewers, estimated (${ranked.findIndex(r=>r[0]===pick)+1} of ${ranked.length})</span></div>`:''}
+      <p class="note"><b>${R.length?`TV territory of ${R.length} club${R.length>1?'s':''}`:'No club claims it'}</b>${R.length?' (blacked out on MLB.TV here). Click one to open it:':'. Every club can be streamed on MLB.TV here.'}</p>
+      ${R.length?`<div class="mm-chips">${R.map(id=>`<button type="button" data-club="${id}"${id===teamId?' aria-pressed="true"':''}>${esc(teams[id]?.abbreviation||id)}</button>`).join('')}</div>`:''}
+      <button type="button" class="mm-x" id="mmx">Back to the ${esc(tmn(teamId))} summary</button>`}
+    else if(sh){const inT=[...T.H,...T.O].filter(s=>s!=='CAN'),homes=[...T.H,...T.O].reduce((a,s)=>a+TVH(s),0),inShare=[...T.H,...T.O].reduce((a,s)=>a+(sh[s]||0),0);
+      side=`<h4>${esc(teams[teamId]?.name||'')} audience</h4>
+      <div class="mm-big"><b>${Math.round(inShare*100)}%</b><span>of viewers inside the TV territory (estimate)</span></div>
+      <p class="note" style="margin-top:0">${teamId===141?'The Blue Jays’ territory is all of Canada, about 16.3M TV homes, so almost no U.S. state is theirs.':`Territory: ${inT.length} state${inT.length===1?'':'s'}, about ${homes.toFixed(1)}M TV homes (shared with neighbouring clubs).`} ${my?`${my.natGames} national TV games in ${season} carry the club to the rest of the country.`:''}</p>
+      <p class="note" style="margin:8px 0 4px"><b>Top places</b> (click to see more)</p>
+      ${ranked.slice(0,6).map(([s,v])=>`<button type="button" class="eb mm-row" data-s="${s}"><span>${esc(USNAME[s])}</span><span class="bar"><i style="width:${v/mx*100}%"></i></span><b>${pct(v)}</b></button>`).join('')}`}
+    el.innerHTML=`<div class="levels" role="tablist" aria-label="Map view">${LAY.map(([k,l])=>`<button type="button" aria-pressed="${k===layer}" data-ml="${k}">${l}</button>`).join('')}</div>
+      <p class="note" style="margin:0 0 6px">${lead}</p>
+      <div class="mm-wrap"><div class="mm-map"><svg viewBox="0 0 975 610" role="group" aria-label="Map of the United States: ${esc(LAY.find(l=>l[0]===layer)[1])}">${st}${lab}${dots}</svg>
+        ${layer!=='money'&&teamId===141?'<p class="note mm-can">Blue Jays: TV territory is all of Canada.</p>':''}
+        <div class="fleg">${leg}</div></div><aside class="mm-side">${side}</aside></div>`;
+    el.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{layer=b.dataset.ml;store.set('mmap',layer);draw()});
+    const choose=s=>{pick=pick===s?null:s;draw();el.querySelector(`[data-s="${pick}"]`)?.focus?.()};
+    el.querySelectorAll('[data-s]').forEach(p=>{p.onclick=()=>choose(p.dataset.s);if(p.tagName==='path')p.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(p.dataset.s)}}});
+    el.querySelectorAll('[data-club]').forEach(c=>{const go=()=>{const id=+c.dataset.club;if(id===teamId)return;setTeam(id);route()};c.onclick=go;if(c.tagName==='circle')c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}});
+    const x=el.querySelector('#mmx');if(x)x.onclick=()=>{pick=null;draw()};
+  };
+  draw();
+}
 /* live from MLB: every regular-season game's TV listings, tallied per club */
 const NATNET=[['Fox',/fox|fs1/i],['ESPN',/espn|abc/i],['TBS',/tbs|tnt|hbo/i],['NBC',/nbc|peacock/i],['Apple',/apple/i],['Netflix',/netflix/i],['MLB Network',/mlbn|mlb network/i]];
 const MEDCACHE={};
@@ -2713,6 +3210,8 @@ async function viewMedia(){
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} TV &amp; media</h2><p class="note" style="margin:4px 0 0">Local TV, national TV and streaming money, and how often the club is on national TV in ${season}</p></div><button id="mreset">Reset to estimates</button></div>
   <p class="estnote"><b>Some of these are estimates.</b> Clubs don’t publish their TV money. Figures marked <b>published</b> come from reports named under each one (mostly Kagan, a media research firm). The rest are GM Desk estimates from older deals and news about each club’s 2026 move, and you can change them. National deal values are as reported by AP and Forbes. The TV schedule (which channel showed each game) is live from MLB.</p>
   <div class="kpis" id="mkpi"></div>
+  <section class="card ep"><h3>Where the viewers are</h3><div id="mmap"></div>
+    <p class="note" style="margin:8px 0 0"><b>Map figures are estimates.</b> Club-by-club ratings by place aren’t published for free, so viewers are spread by TV homes in each state (Census population scaled to Nielsen’s 128M U.S. TV homes): the home market gets the most, the rest of the TV territory less (split among the clubs that share it), and everywhere else a small slice that grows with the club’s national TV games. Territories are drawn state by state; MLB’s real lines follow ZIP codes. Sources: ${MTSRC.map(x=>`<a href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join(' · ')}</p></section>
   <div class="ecol">
     <section class="card ep"><h3>Local TV deal</h3>
       <p style="margin-top:0"><b>${esc(m[0])}</b> · ${esc(kind[0])} ${badge(m[3])}</p>
@@ -2735,7 +3234,7 @@ async function viewMedia(){
     <p class="note" style="margin-top:0">Nielsen viewers as reported. Club-by-club local ratings aren’t published for free, so the national TV game count above is the best public stand-in for how much each club is seen.</p>
     <div class="scroll"><table class="d"><thead><tr><th scope="col">What</th><th scope="col">Viewers</th><th scope="col" class="l">Change / note</th><th scope="col" class="l">Source</th></tr></thead><tbody>
     ${VIEWS_PUB.map(v=>`<tr><td>${esc(v[0])}</td><td>${esc(v[1])}</td><td class="l">${esc(v[2])}</td><td class="l"><a href="${v[4]}" target="_blank" rel="noopener">${esc(v[3])}</a></td></tr>`).join('')}</tbody></table></div></section>
-  <section class="card ep"><h3>All 30 clubs</h3><p class="note" style="margin-top:0">Click a column to sort. Your changes only affect ${esc(tm?.abbreviation||'')}.</p><div id="mlg"></div></section>
+  <section class="card ep"><h3>All 30 clubs</h3><p class="note" style="margin-top:0">Click a column to sort, or a club to open it. Your changes only affect ${esc(tm?.abbreviation||'')}.</p><div id="mlg"></div></section>
   <details class="note" style="margin-top:16px"><summary>How this is worked out</summary><ul>
     <li><b>Local TV</b> is the money a club gets each year for its games on local TV and in-market streaming (radio is small and counted in the same line). Where Kagan or a club has given a figure it is marked “published”. Otherwise it is an estimate: the last reported deal, adjusted for what happened since. MLB has said clubs that lost their old cable deals get, on average, about half of what those deals paid.</li>
     <li><b>Three kinds of local deal.</b> An outside network paying a fixed fee (SportsNet LA, NBC Sports), a channel the club owns (YES, NESN, Marquee, BravesVision), or MLB running the broadcasts itself (13 clubs in 2026). Owning the channel can pay more, but the club takes the hit when people cancel cable.</li>
@@ -2747,11 +3246,13 @@ async function viewMedia(){
   let sortK='tv',dir=-1;
   const COLS=[['n','Club'],['net','Local channel'],['kind','Who runs it'],['tv','Local TV $M'],['src','Figure'],['nat','National TV games'],['tot','Media total $M'],['pr','% of revenue']];
   const drawLg=()=>{lg.sort((a,c)=>{const p=a[sortK],q=c[sortK];return(typeof p==='string'?p.localeCompare(q):(p??-1)-(q??-1))*dir});
-    $('#mlg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${COLS.map(([k,h])=>`<th data-k="${k}" scope="col"${['net','kind','src'].includes(k)?' class="l"':''}>${h}${k===sortK?(dir<0?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${lg.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${esc(r.n)}</td><td class="l">${esc(r.net)}</td><td class="l">${esc(r.kind)}</td><td>${r.tv}</td><td class="l">${r.src==='r'?'published':'estimate'}</td><td>${r.nat??'–'}</td><td>${r.tot.toFixed(0)}</td><td>${r.pr??'–'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#mlg').innerHTML=`<div class="scroll"><table class="d"><thead><tr>${COLS.map(([k,h])=>`<th data-k="${k}" scope="col"${['net','kind','src'].includes(k)?' class="l"':''}>${h}${k===sortK?(dir<0?' ▼':' ▲'):''}</th>`).join('')}</tr></thead><tbody>${lg.map(r=>`<tr${r.id===teamId?' class="me"':''}><td>${r.id===teamId?esc(r.n):`<a href="#media" data-mopen="${r.id}">${esc(r.n)}</a>`}</td><td class="l">${esc(r.net)}</td><td class="l">${esc(r.kind)}</td><td>${r.tv}</td><td class="l">${r.src==='r'?'published':'estimate'}</td><td>${r.nat??'–'}</td><td>${r.tot.toFixed(0)}</td><td>${r.pr??'–'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('#mlg').querySelectorAll('[data-mopen]').forEach(a=>a.onclick=e=>{e.preventDefault();setTeam(+a.dataset.mopen);route();scrollTo(0,0)});
     $('#mlg').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k===sortK)dir=-dir;else{sortK=k;dir=['n','net','kind','src'].includes(k)?1:-1}drawLg()})};
   drawLg();
+  mediaMap($('#mmap'),TV);
   const setTv=v=>{const k=teamId+'-'+season,o={...(ECOST[k]||{})};if(v===b.tv)delete o.tv;else o.tv=v;if(Object.keys(o).length)ECOST[k]=o;else delete ECOST[k];store.set('econ',JSON.stringify(ECOST));
-    const row=lg.find(r=>r.id===teamId);if(row){row.tv=v;row.tot=v+per;const f=FORBES[teamId];row.pr=f?Math.round(100*row.tot/f[1]):null}drawLg();draw()};
+    const row=lg.find(r=>r.id===teamId);if(row){row.tv=v;row.tot=v+per;const f=FORBES[teamId];row.pr=f?Math.round(100*row.tot/f[1]):null}drawLg();draw();if(store.get('mmap')==='money')mediaMap($('#mmap'),TV)};
   $('#m_tv').oninput=e=>setTv(+e.target.value);
   $('#mreset').onclick=()=>{$('#m_tv').value=b.tv;setTv(b.tv)};
   draw();
@@ -3265,12 +3766,76 @@ const evWhen=x=>x.d?(x.e?`${fmtD(x.d)} – ${fmtD(x.e)}`:fmtD(x.d,{weekday:'shor
 const isOpen=x=>!['done','cancelled'].includes(x.s);
 function labor(){const old=dayDiff(LABOR.asOf)<-21;return `<div class="estnote" role="note"><b>Labor status, checked ${esc(fmtD(LABOR.asOf,{month:'long',day:'numeric',year:'numeric'}))}:</b> ${esc(LABOR.text)}${old?' <b>This note is more than three weeks old; the news on the GM terminal is live.</b>':''} <span class="note">Sources: ${srcLinks(LABOR.src)}</span></div>`}
 let CALF=JSON.parse(store.get('calf')||'{"past":false}');
+/* Calendar has two views: the front office year (league dates) and the selected club's game schedule (games and opponents only) */
+let CALV=store.get('calv')||'fo',SCHY=null,SCHSP=store.get('schsp')==='1';
+const calTabs=()=>`<div class="levels" role="tablist" id="calv">${[['fo','Front office dates'],['sched',(teams[teamId]?.teamName||'Team')+' schedule']].map(([k,l])=>`<button role="tab" aria-selected="${k===CALV}" aria-pressed="${k===CALV}" data-cv="${k}">${esc(l)}</button>`).join('')}</div>`;
+const wireCalTabs=()=>$('#calv').onclick=e=>{const b=e.target.closest('[data-cv]');if(!b||b.dataset.cv===CALV)return;CALV=b.dataset.cv;store.set('calv',CALV);viewCal().catch(fail)};
+async function viewTeamSched(){
+  const tid=teamId,tm=teams[tid];
+  const y=SCHY||=NY();
+  loading(`Loading the ${tm?.name||''} ${y} schedule…`);
+  const types=(SCHSP?'S,':'')+'R,F,D,L,W';
+  const s=await get(`/schedule?sportId=1&teamId=${tid}&season=${y}&gameType=${types}&hydrate=team`);
+  const games=(s.dates||[]).flatMap(d=>d.games.map(g=>({...g,_d:d.officialDate||d.date}))).filter(g=>g.teams?.home?.team?.id===tid||g.teams?.away?.team?.id===tid);
+  const seen=new Set(),G=games.filter(g=>{const k=g.gamePk+':'+g._d;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a._d.localeCompare(b._d)||a.gameDate.localeCompare(b.gameDate));
+  const side=g=>g.teams.home.team.id===tid?'home':'away',opp=g=>g.teams[side(g)==='home'?'away':'home'];
+  const abbr=t=>teams[t.team.id]?.abbreviation||t.team.abbreviation||t.team.teamName||t.team.name||'';
+  const oname=t=>teams[t.team.id]?.name||t.team.name||'';
+  const fin=g=>g.status?.abstractGameState==='Final'&&g.teams.home.score!=null&&!/Postponed|Cancel|Suspended/.test(g.status.detailedState);
+  const res=g=>{if(!fin(g))return null;const m=g.teams[side(g)],o=opp(g);return{w:m.score>o.score,t:`${m.score>o.score?'W':m.score<o.score?'L':'T'} ${m.score}-${o.score}`}};
+  const tmTxt=g=>g.status?.startTimeTBD?'TBD':new Date(g.gameDate).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const reg=G.filter(g=>g.gameType==='R'),done=reg.filter(fin);const W=done.filter(g=>res(g).w).length;
+  const t0=ymd(new Date()),nxt=G.find(g=>g._d>=t0&&!fin(g)&&!/Postponed|Cancel/.test(g.status?.detailedState||''));
+  const years=[NY(),...Array.from({length:6},(_,i)=>curSeason-i)].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a);
+  /* month grids */
+  const byDay={};for(const g of G)(byDay[g._d]??=[]).push(g);
+  const months=[...new Set(G.map(g=>g._d.slice(0,7)))];
+  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const cell=d=>{const gs=byDay[d]||[];const home=gs.some(g=>side(g)==='home');
+    return `<div class="sch-c${gs.length?(home?' home':' away'):' off'}${d===t0?' today':''}"><span class="sch-n">${+d.slice(8)}</span>${gs.map(g=>{const r=res(g),o=opp(g),pp=/Postponed|Cancel|Suspended/.test(g.status?.detailedState||'');
+      const tag=g.gameType==='S'?'ST ':g.gameType!=='R'?'PS ':'';
+      return `<a class="sch-g" href="#scores" data-sd="${esc(g._d)}" title="${esc(`${side(g)==='home'?'vs':'at'} ${oname(o)}${g.venue?.name?' · '+g.venue.name:''}${g.gameType!=='R'?' · '+(g.seriesDescription||''):''}`)}"><span class="o">${tag}${side(g)==='home'?'vs':'@'} ${esc(abbr(o))}</span><span class="${r?(r.w?'w':'l'):pp?'l':'tm'}">${esc(r?r.t:pp?g.status.detailedState:tmTxt(g))}</span></a>`}).join('')}</div>`};
+  const grid=m=>{const f=parseYmd(m+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
+    const mg=G.filter(g=>g._d.startsWith(m)),md=mg.filter(g=>g.gameType==='R'&&fin(g)),mw=md.filter(g=>res(g).w).length;
+    return `<section class="sch-mo"><h3 class="cal-m">${esc(f.toLocaleDateString(undefined,{month:'long',year:'numeric'}))} <span class="note">${mg.length} game${mg.length===1?'':'s'}${md.length?` · went ${mw}-${md.length-mw}`:''}</span></h3>
+     <div class="sch-m">${wd.map(x=>`<div class="sch-h">${x}</div>`).join('')}${'<div class="sch-c pad"></div>'.repeat(f.getDay())}${Array.from({length:n},(_,i)=>cell(m+'-'+String(i+1).padStart(2,'0'))).join('')}</div></section>`};
+  /* record against each opponent */
+  const O={};for(const g of reg){const o=opp(g),k=o.team.id;const x=O[k]??={t:o,n:0,h:0,w:0,l:0,next:null};x.n++;if(side(g)==='home')x.h++;const r=res(g);if(r)r.w?x.w++:x.l++;else if(!x.next&&g._d>=t0)x.next=g._d}
+  const OL=Object.values(O).sort((a,b)=>b.n-a.n||oname(a.t).localeCompare(oname(b.t)));
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} ${y} Schedule</h2><div class="note">Games and opponents only, live from MLB’s schedule · shaded days are home games · click a game for its score</div></div>
+    <div class="ctl"><select id="schy" aria-label="Season" style="background:var(--panel);color:var(--ink);border-color:var(--line)">${years.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select>
+    <label class="cb" style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="schsp"${SCHSP?' checked':''}> Spring training</label>
+    ${G.length?'<button id="schics">Add games to my calendar (.ics)</button>':''}</div></div>
+  ${calTabs()}
+  ${G.length?`<div class="kpis">
+    <div class="kpi"><span>Regular season</span><b>${reg.length} games</b><small>${reg.filter(g=>side(g)==='home').length} home · ${reg.filter(g=>side(g)==='away').length} away</small></div>
+    <div class="kpi"><span>Record so far</span><b>${done.length?W+'-'+(done.length-W):'—'}</b><small>${done.length?`${done.length} of ${reg.length} played`:'No games played yet'}</small></div>
+    <div class="kpi mine"><span>Next game</span><b>${nxt?esc(fmtD(nxt._d,{month:'short',day:'numeric'})):'—'}</b><small>${nxt?`${side(nxt)==='home'?'vs':'at'} ${esc(oname(opp(nxt)))}${nxt.gameType==='S'?' (spring)':''}`:'None scheduled'}</small></div>
+    <div class="kpi"><span>Opponents</span><b>${OL.length}</b><small>clubs on the regular-season schedule</small></div></div>
+    ${months.map(grid).join('')}
+    ${OL.length?`<h3>Opponents</h3><div class="scroll"><table class="d"><thead><tr>${['Opponent','Games','Home','Away','Record vs','Next'].map((h,i)=>`<th data-i="${i}" scope="col"${i===0?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+      ${OL.map(x=>`<tr><td class="l">${esc(oname(x.t))}</td><td>${x.n}</td><td>${x.h}</td><td>${x.n-x.h}</td><td>${x.w+x.l?x.w+'-'+x.l:'—'}</td><td>${x.next?esc(fmtD(x.next)):'—'}</td></tr>`).join('')}</tbody></table></div>`:''}`
+   :`<div class="empty">MLB hasn’t published a ${y} schedule for the ${esc(tm?.name||'club')} yet.</div>`}
+  <p class="note">Source: MLB Stats API schedule, live. “ST” = spring training, “PS” = postseason. Game times are in your time zone; “TBD” means MLB hasn’t set a time yet.</p>`;
+  wireCalTabs();
+  $('#schy').onchange=e=>{SCHY=+e.target.value;viewTeamSched().catch(fail)};
+  $('#schsp').onchange=e=>{SCHSP=e.target.checked;store.set('schsp',SCHSP?'1':'0');viewTeamSched().catch(fail)};
+  main.querySelectorAll('[data-sd]').forEach(a=>a.onclick=()=>{scoreDate=a.dataset.sd});
+  const ib=$('#schics');if(ib)ib.onclick=()=>{const st=ymd(new Date()).replace(/-/g,'');const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GM Desk//Team schedule//EN',`X-WR-CALNAME:${(tm?.name||'')} ${y} schedule`];
+    G.forEach(g=>{const b=new Date(g.gameDate),e=new Date(b.getTime()+3*36e5),o=opp(g);
+      L.push('BEGIN:VEVENT',`UID:gmdesk-${g.gamePk}-${g._d}@gm-desk`,`DTSTAMP:${st}T000000Z`,...(g.status?.startTimeTBD?[`DTSTART;VALUE=DATE:${g._d.replace(/-/g,'')}`]:[`DTSTART:${z(b)}`,`DTEND:${z(e)}`]),
+        `SUMMARY:${((side(g)==='home'?tm?.teamName+' vs ':tm?.teamName+' at ')+(teams[o.team.id]?.teamName||o.team.name)).replace(/[,;]/g,'\\$&')}`,`LOCATION:${(g.venue?.name||'').replace(/[,;]/g,'\\$&')}`,'END:VEVENT')});
+    L.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download=`${(tm?.teamName||'team').toLowerCase().replace(/\W+/g,'-')}-${y}-schedule.ics`;a.click()};
+}
 async function viewCal(){
+  if(CALV==='sched')return viewTeamSched();
   loading('Building the calendar…');
   const {all,cx,sc}=await calEvents(teamId);const tm=teams[teamId];
   const nxt=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=ymd(new Date())).slice(0,4);
   main.innerHTML=`<div class="head"><div><h2>Front office calendar</h2><div class="note">The 2026-27 MLB year, every date linked to its source · gold = ${esc(tm?.name||'your club')} · past dates greyed</div></div>
     <div class="ctl"><button id="ics">Add to my calendar (.ics)</button></div></div>
+  ${calTabs()}
   ${labor()}
   <h3 style="margin-top:4px">Coming up</h3>
   <div class="kpis">${nxt.map(x=>{const n=dayDiff(x.d);return `<div class="kpi${x.c==='mine'?' mine':''}"><span>${esc(evWhen(x))}</span><b>${n<=0?'Now':n+' days'}</b><small>${esc(x.t)}</small></div>`}).join('')}</div>
@@ -3288,6 +3853,7 @@ async function viewCal(){
       <div><b>${esc(x.t)}</b> <span class="cal-s s-${x.s}">${esc(CSTAT[x.s])}</span>${x.conf?' <span class="cal-s s-api">From MLB</span>':''} <span class="note">· ${esc(CCAT[x.c])}</span>
       ${x.n?`<div>${esc(x.n)}</div>`:''}${x.mine?`<div class="cal-mine">${x.mine}</div>`:''}<div class="note">Source: ${srcLinks(x.src||[])}</div></div></div>`}
     $('#cout').innerHTML=h||'<div class="empty">Nothing to show with these filters.</div>'};
+  wireCalTabs();
   $('#cfil').onchange=e=>{const c=e.target.dataset.c;if(c)CALF[c]=e.target.checked;else CALF.past=e.target.checked;store.set('calf',JSON.stringify(CALF));draw()};
   $('#ics').onclick=()=>{const st=ymd(new Date()).replace(/-/g,'');const nx=s=>{const d=parseYmd(s);d.setDate(d.getDate()+1);return ymd(d).replace(/-/g,'')};
     const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GM Desk//Front office calendar//EN','X-WR-CALNAME:MLB front office calendar'];
@@ -3304,6 +3870,19 @@ let ESPNT=null;
 const espnTeam=(list,tid)=>{const t=teams[tid];if(!t)return null;const a=normName(t.name),b=normName(t.teamName||'');return list.find(x=>normName(x.displayName)===a)||list.find(x=>b&&normName(x.displayName).endsWith(b))};
 let deskTimer=null,DESKN=store.get('desknote')||'';
 const ago=iso=>{const m=Math.round((Date.now()-new Date(iso))/6e4),d=Math.round(m/1440);return m<60?m+' min ago':m<1440?Math.round(m/60)+' hr ago':d+(d===1?' day ago':' days ago')};
+/* GM terminal: stack the half-width cards into two columns, each card going to the shorter one, so a short card
+   never leaves a gap beside a tall one. Wide cards (injury report, notes) still run across the page. */
+function deskMasonry(term){
+  if(!term)return;const cards=[...term.children];term.innerHTML='';let seg=null;
+  /* roster alerts move up beside the game and deadlines cards, filling the space above the injury report */
+  const ea=cards.find(c=>c.hasAttribute('data-early')),fw=cards.findIndex(c=>c.classList.contains('wide'));
+  if(ea&&fw>=0&&cards.indexOf(ea)>fw){cards.splice(cards.indexOf(ea),1);cards.splice(fw,0,ea)}
+  for(const c of cards){
+    if(c.classList.contains('wide')){term.appendChild(c);seg=null;continue}
+    if(!seg){seg=document.createElement('div');seg.className='tseg';seg.innerHTML='<div class="tcol"></div><div class="tcol"></div>';term.appendChild(seg)}
+    const [a,b]=seg.children;(a.offsetHeight<=b.offsetHeight?a:b).appendChild(c);
+  }
+}
 async function viewDesk(quiet){
   clearInterval(deskTimer);
   const tid=teamId,tm=teams[tid];
@@ -3335,15 +3914,15 @@ async function viewDesk(quiet){
   let rec=null;(stand?.records||[]).forEach(r=>r.teamRecords.forEach(t=>{if(t.team.id===tid)rec={w:t.wins,l:t.losses,rk:t.divisionRank,div:DIV[r.division?.id]}}));
   const up=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=d0).slice(0,6);
   const nd=up[0];
-  const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`;
+  const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">player card</button>${xlinks(t.person.id)}`:''}${txSrc(t)}</div></div>`;
   const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&!/minor league contract/i.test(t.description)).filter((t,i,a)=>a.findIndex(u=>u.description===t.description)===i).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
   const news=(j,n)=>(j?.articles||[]).filter(a=>a.headline&&(a.categories||[]).filter(c=>c.type==='league').every(c=>c.leagueId===10)).slice(0,n).map(a=>`<li><a href="${esc(a.links?.web?.href||'#')}" target="_blank" rel="noopener">${esc(a.headline)}</a><div class="note">${esc(a.description||'')} · ${esc(ago(a.published))}</div></li>`).join('');
   const lst=(arr,f)=>arr.length?arr.map(f).join(', '):'<span class="note">None</span>';
   const offseason=!todayG?.length&&!(next&&next._d===d0);
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} · GM terminal</h2><div class="note">${esc(now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))} · updated ${esc(now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))} · refreshes every ${live?'30 seconds while your game is live':'2 minutes'}</div></div>
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} · GM Terminal</h2><div class="note">${esc(now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))} · updated ${esc(now.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))} · refreshes every ${live?'30 seconds while your game is live':'2 minutes'}</div></div>
     <div class="ctl"><button id="drf">Refresh now</button><a class="note" href="#cal">Full calendar →</a></div></div>
   ${labor()}
-  <div class="kpis k6">
+  <div class="kpis k6 kdesk">
     <div class="kpi"><span>${esc(String(curSeason))} record</span><b>${rec?rec.w+'-'+rec.l:'—'}</b><small>${rec?esc(ordinal(+rec.rk)+' in '+rec.div):''}</small></div>
     <div class="kpi"><span>40-man roster</span><b>${R?R.n40+'/40':'—'}</b><small>${R?(40-R.n40)+' open spot'+(40-R.n40===1?'':'s'):''}</small></div>
     <div class="kpi"><span>Injured (ESPN)</span><b>${et?injs.length:'—'}</b><small>${R?.il.length?R.il.length+' on MLB’s injured list':'MLB injured list: none'}</small></div>
@@ -3362,7 +3941,7 @@ async function viewDesk(quiet){
     <h4 class="sub">MLB injured list</h4>${R?.il.length?`<p>${R.il.map(p=>`${plBtn(p)} <span class="note">(${esc(p.st)})</span>`).join(', ')}</p>`:`<p class="note">Nobody on MLB’s injured list right now.${offseason?' MLB clears the injured list after the World Series, so in the winter the ESPN list above is where injuries show up.':''}</p>`}
     ${ilMoves.length?`<details><summary>Injured list moves, last 30 days (${ilMoves.length})</summary>${ilMoves.slice(0,15).map(moveRow).join('')}</details>`:''}
     <p class="note">Sources: injury, expected return and notes from ESPN’s public injury feed (unofficial, free; return dates are ESPN’s estimates). Injured list status and moves from the MLB Stats API. Clubs’ internal medical reports aren’t in any free data. <a href="#inj">Injury history and risk →</a></p></section>
-   <section class="card"><h3>Roster alerts</h3>${R?`
+   <section class="card" data-early><h3>Roster alerts</h3>${R?`
     <div class="alert"><b>Arbitration cases for ${cx.y} (${R.arb.length})</b><div>${lst(R.arb,p=>plBtn(p)+(p.v?` <span class="note">proj. ${$m(p.v)}</span>`:''))}</div></div>
     <div class="alert"><b>Walk year: free agents after ${cx.y} (${R.walk.length})</b><div>${lst(R.walk,p=>plBtn(p)+(p.v?` <span class="note">${$m(p.v)}</span>`:''))}</div></div>
     <div class="alert"><b>Option decisions coming (${R.opts.length})</b><div>${lst(R.opts,p=>`${plBtn(p)} <span class="note">${esc(p.t)} for ${p.y}${p.v?', '+$m(p.v):''}</span>`)}</div></div>
@@ -3376,6 +3955,7 @@ async function viewDesk(quiet){
    <section class="card"><h3>League news</h3>${lNews?`<ul class="news">${news(lNews,6)}</ul>`:'<p class="note">News didn’t load.</p>'}<p class="note">Source: ESPN’s public news feed.</p></section>
    <section class="card wide"><h3>My desk notes</h3><label class="note" for="dnote">Your own to-do list and reminders. Saved in this browser as you type.</label><textarea id="dnote" placeholder="e.g. Call agent about extension once the lockout ends">${esc(DESKN)}</textarea></section>
   </div>`;
+  deskMasonry(main.querySelector('.term'));
   $('#dnote').oninput=e=>{DESKN=e.target.value;store.set('desknote',DESKN)};
   $('#drf').onclick=()=>viewDesk(true).catch(fail);
   deskTimer=setInterval(()=>{if((location.hash||'#desk')!=='#desk'){clearInterval(deskTimer);return}
@@ -3726,16 +4306,11 @@ async function drAma(body){
 }
 
 /* ----- the upcoming draft: estimated order, who is eligible, top prospects ----- */
-/* Players near the top of early public boards for 2027 (facts only: name, position, school). Tier = where the two boards below
-   agree they rank: 1 = top 10, 2 = rest of the first round. Not MLB's ranking; replaced by MLB's own list once /draft/prospects/2027 has ranks. */
-const D27SEED={asOf:'2026-12-11',src:[['FloBaseball: Top 100 2027 prospects, Vol. 1 (Nov 2026)','https://www.flobaseball.tv/rankings/16346459-top-100-mlb-draft-2027-prospects/56657-top-100-mlb-draft-2027-prospects'],['DraftBallr: 2027 consensus board','https://draftballr.com/draft/mlb/2027']],
-  list:[['Brendan Lawson','SS','Florida','col',1],['Dax Whitney','RHP','Oregon State','col',1],['Dylan Seward','SS','Norco HS (CA)','hs',1],['Tomas Valincius','LHP','Mississippi State','col',1],
-   ['Landon Hairston','OF','Arizona State','col',1],['Gavin Kelly','C/2B','West Virginia','col',1],['Chris Levonas','RHP','Wake Forest','col',1],['Chase Fralick','C/1B','Auburn','col',1],
-   ['Malachi Butler','SS','McEachern HS (GA)','hs',2],['Carter Hadnot','SS','Aquinas HS (CA)','hs',2],['Jimmy Janicki','C/3B','Troy','col',2],['Ryan McPherson','RHP','Mississippi State','col',2],
-   ['Trent Grindlinger','C','Tennessee','col',2],['Lubin Rincon','SS','The Bennett School (TX)','hs',2],['Dylan Volantis','LHP','Texas','col',2],['Aidan King','RHP','Florida','col',2],
-   ['Teddy Tokheim','OF/1B','Stanford','col',2],['Connor Salerno','LHP','Sun Valley HS (NC)','hs',2],['Duke Stone','RHP','Mississippi State','col',2],['Sebastian Castillo','SS','Byron Nelson HS (TX)','hs',2],
-   ['Graham Houston','SS','Venice HS (FL)','hs',2],['Chase Fuller','SS/RHP','Lincoln HS (FL)','hs',2],['Camden Clark','RHP','Southern Miss','col',2],['Jackson Barberi','RHP','Florida','col',2],
-   ['Adrian Rodriguez','SS','Texas','col',2],['Sam Cozart','RHP','Texas','col',2],['Landon Mack','RHP','Tennessee','col',2],['Wylan Moss','RHP','UCLA','col',2]]};
+/* The 2027 class on two early public boards (facts only: name, position, school, and each board's rank; 0 = not on that board's top 100).
+   Listed best first by the average of the two ranks (a player on one board only counts as 110 on the other). Not MLB's ranking;
+   replaced by MLB's own list once /draft/prospects/2027 has ranks. */
+const D27SEED={asOf:'2026-12-13',src:[['FloBaseball: Top 100 2027 prospects, Vol. 1 (Nov 2026)','https://www.flobaseball.tv/rankings/16346459-top-100-mlb-draft-2027-prospects/56657-top-100-mlb-draft-2027-prospects'],['DraftBallr: 2027 consensus board','https://draftballr.com/draft/mlb/2027']],
+  list:[['Brendan Lawson', 'SS', 'Florida', 'col', 1, 1],['Dax Whitney', 'RHP', 'Oregon State', 'col', 2, 3],['Dylan Seward', 'SS', 'Norco HS (CA)', 'hs', 3, 2],['Tomas Valincius', 'LHP', 'Mississippi State', 'col', 4, 4],['Gavin Kelly', 'C/2B', 'West Virginia', 'col', 5, 6],['Landon Hairston', 'OF', 'Arizona State', 'col', 6, 5],['Chris Levonas', 'RHP', 'Wake Forest', 'col', 8, 7],['Chase Fralick', 'C/1B', 'Auburn', 'col', 12, 8],['Malachi Butler', 'SS', 'McEachern HS (GA)', 'hs', 7, 16],['Jimmy Janicki', 'C/3B', 'Troy', 'col', 9, 18],['Ryan McPherson', 'RHP', 'Mississippi State', 'col', 10, 19],['Carter Hadnot', 'SS', 'Aquinas HS (CA)', 'hs', 19, 10],['Trent Grindlinger', 'C', 'Tennessee', 'col', 13, 20],['Dylan Volantis', 'LHP', 'Texas', 'col', 11, 23],['Lubin Rincon', 'SS', 'The Bennett School (TX)', 'hs', 22, 12],['Teddy Tokheim', 'OF/1B', 'Stanford', 'col', 27, 9],['Connor Salerno', 'LHP', 'Sun Valley HS (NC)', 'hs', 23, 13],['Aidan King', 'RHP', 'Florida', 'col', 21, 15],['Duke Stone', 'RHP', 'Mississippi State', 'col', 16, 22],['Sebastian Castillo', 'SS', 'Byron Nelson HS (TX)', 'hs', 14, 28],['Graham Houston', 'SS', 'Venice HS (FL)', 'hs', 18, 29],['Chase Fuller', 'SS/RHP', 'Lincoln HS (FL)', 'hs', 31, 17],['Camden Clark', 'RHP', 'Southern Miss', 'col', 24, 24],['George Ferguson', 'RHP', 'Abilene HS (TX)', 'hs', 17, 32],['Casan Evans', 'RHP', 'LSU', 'col', 15, 36],['Jackson Barberi', 'RHP', 'Florida', 'col', 26, 25],['Adrian Rodriguez', 'SS', 'Texas', 'col', 41, 11],['Jack Leeper', 'OF', 'St. Francis HS (CA)', 'hs', 20, 33],['Sam Cozart', 'RHP', 'Texas', 'col', 25, 30],['Landon Mack', 'RHP', 'Tennessee', 'col', 33, 27],['Ethan Lund', 'LHP', 'Oklahoma State', 'col', 28, 34],['Wylan Moss', 'RHP', 'UCLA', 'col', 37, 26],['Nate Savoie', 'C/OF', 'Texas A&M', 'col', 29, 37],['Jacob Seamon', 'OF', 'Metrolina Christian (NC)', 'hs', 51, 21],['Matt Ineich', 'SS/2B', 'West Virginia', 'col', 32, 41],['Grant Westphal', 'OF', 'Blue Valley HS (KS)', 'hs', 43, 31],['Brogan Witcher', 'RHP/C', 'Liberty HS (CA)', 'hs', 35, 39],['William Schmidt', 'RHP', 'LSU', 'col', 34, 42],['Julio Solier', 'SS', 'Boston College', 'col', 42, 35],['Tague Davis', '1B', 'Louisville', 'col', 70, 14],['Brodie Johnston', '3B', 'Vanderbilt', 'col', 30, 55],['Ian Armstrong', 'C', 'Texas', 'col', 38, 47],['Jamie Laskofski', 'SS', 'North Carolina', 'col', 46, 44],['Samir Mohammed', 'RHP', 'Jesuit (FL)', 'hs', 40, 52],['Ethan Gustus', 'RHP', 'Roseville HS (CA)', 'hs', 39, 54],['Max Hemenway', 'SS', 'IMG Academy (FL)', 'hs', 36, 58],['Brady Cunningham', '3B', 'Brother Rice HS (IL)', 'hs', 60, 38],['Easton Hawk', 'RHP', 'UCLA', 'col', 53, 45],['Bino Watters', 'OF', 'LSU', 'col', 50, 51],['Hogan Denny', 'OF/C', 'Indiana', 'col', 48, 56],['Jake Cueto', 'OF', 'Belen Jesuit (FL)', 'hs', 49, 59],['Charlie Bates', 'SS', 'Stanford', 'col', 56, 53],['John Hucko', 'OF', 'Charlotte Catholic (NC)', 'hs', 68, 43],['Grady Grant', 'SS', 'Center Grove HS (IN)', 'hs', 63, 48],['Mikey Ryan', 'SS', 'NC State', 'col', 66, 50],['Derrick Pitts', 'OF', 'Cincinnati', 'col', 57, 61],['Cullen Scott', 'RHP/3B', 'Melissa HS (TX)', 'hs', 45, 75],['Rett Johnson', 'OF', 'NC State', 'col', 54, 66],['Will Sanford', 'RHP', 'Oregon', 'col', 47, 74],['Drake Hawpe', 'OF', 'Liberty Christian (TX)', 'hs', 58, 63],['Juan Diaz', 'SS', 'IMG Academy (FL)', 'hs', 55, 67],['Austin Nye', 'RHP', 'Vanderbilt', 'col', 65, 57],['Jack Ohman', 'RHP', 'Yale', 'col', 44, 80],['Linkin Garcia', '3B', 'Texas', 'col', 52, 72],['Aiden Sims', 'RHP', 'Texas A&M', 'col', 61, 65],['Joshua Whritenour', 'RHP', 'Florida', 'col', 67, 60],['Sebastian Wilson', 'OF', 'IMG Academy (FL)', 'hs', 59, 69],['Elyjah Mason', 'OF/SS', 'Huntington Beach HS (CA)', 'hs', 84, 49],['Leo Nockley', 'SS', 'Wyoming Seminary (PA)', 'hs', 75, 62],['Ryker Waite', 'SS', 'Vanderbilt', 'col', 74, 68],['Isaiah Snavely', 'SS', 'Snider HS (IN)', 'hs', 64, 82],['Kinon Bastian', 'OF', 'The First Academy (FL)', 'hs', 0, 40],['Jake Marciano', 'LHP', 'Auburn', 'col', 62, 88],['Dawson Park', 'SS', 'LSU', 'col', 69, 85],['Striker Pence', 'RHP', 'Santiago HS (CA)', 'hs', 0, 46],['Kade Luker', 'LHP', 'Cedar Creek HS (LA)', 'hs', 72, 84],['Andrew Carlson', 'RHP', 'Trinity Classical (CA)', 'hs', 78, 79],['Genei Sato', 'RHP', 'Penn State', 'col', 81, 77],['Boston Kellner', 'SS', 'Texas A&M', 'col', 90, 70],['Sean Jenkins', 'RHP', 'East Carolina', 'col', 79, 81],['Hank Rippy', 'SS', 'Anderson HS (TX)', 'hs', 85, 76],['Stephen Bobo', 'OF', 'Shelbyville Central HS (TN)', 'hs', 100, 64],['Trent Lutz', 'RHP', 'Souderton Area HS (PA)', 'hs', 71, 94],['Demarcus Lowery', 'OF', 'Knoxville Catholic (TN)', 'hs', 96, 71],['CJ Wall', 'C', 'Georgia Premier Academy (GA)', 'hs', 98, 73],['Chris Ramirez', 'SS', 'Tennessee', 'col', 93, 83],['Blaine Brown', 'OF/LHP', 'Tennessee', 'col', 89, 87],['Trip Ostergard', 'SS', 'James Island Charter (SC)', 'hs', 82, 96],['Kyle Alivo', 'RHP', 'Iowa', 'col', 92, 90],['Cooper Goff', 'OF', 'Mountain Ridge HS (UT)', 'hs', 73, 0],['Kellen Rogers', 'SS', 'Wake Forest HS (NC)', 'hs', 76, 0],['Luke Gladchuk', 'OF', 'Aledo HS (TX)', 'hs', 77, 0],['Ty Mainolfi', '2B', 'Boston College', 'col', 0, 78],['Jake Turner', 'LHP/OF', 'Centennial HS (NV)', 'hs', 80, 0],['Frank Thomas III', '1B', 'IMG Academy (FL)', 'hs', 94, 97],['Zach Strickland', 'RHP', 'UCLA', 'col', 83, 0],['Jacob Lee', 'C', 'VCU', 'col', 86, 0],['Easton Morgan', 'SS', 'Mater Dei HS (CA)', 'hs', 0, 86],['Grayden Harris', 'LHP', 'Southern Miss', 'col', 87, 0],['Calum Andersen', 'RHP', 'Vauxhall Academy (AB)', 'hs', 88, 0],['Ryan Tyranski', 'OF', 'Cincinnati', 'col', 0, 89],['Brett Crossland', 'RHP', 'Texas', 'col', 91, 0],['Mason McCraine', 'OF', 'Auburn', 'col', 0, 91],['Colin Doyle', 'RHP', 'Downers Grove North HS (IL)', 'hs', 0, 92],['Wyatt Hanoian', '2B', 'Tennessee', 'col', 0, 93],['Jackson Hotchkiss', 'OF', 'Washington', 'col', 95, 0],['Troy Dressler', 'RHP', 'Wake Forest', 'col', 0, 95],['Deuce Jenkins', 'OF/1B', 'Jackson Academy (MS)', 'hs', 97, 0],['Rhys Bowie', 'LHP', 'Wake Forest', 'col', 0, 98],['Jason Wachs', 'OF', 'LSU', 'col', 99, 0],['Jalen Bowman', 'OF', 'Malvern Prep (PA)', 'hs', 0, 99],['Logan Eisenreich', 'RHP', 'Virginia Tech', 'col', 0, 100]]};
 const D27KEY=ny=>'draftList'+ny;
 const POSRX=/^(?:[LR]HP|SP|RP|P|C|1B|2B|3B|SS|IF|OF|LF|CF|RF|DH|UT|TWP)(?:\/(?:[LR]HP|P|C|1B|2B|3B|SS|IF|OF|LF|CF|RF|DH))*$/i;
 const hsGuess=s=>/\b(HS|High|Academy|Prep|School|Christian)\b|\([A-Z]{2}\)\s*$/i.test(s)&&!/\b(University|College|State)\b/i.test(s);
@@ -3786,10 +4361,15 @@ async function drD27(body){
   }
   const yours=saved?.list?.length?`<h3>Your ${ny} board <span class="cal-s">${esc(saved.label||'pasted list')}</span></h3><p class="note">${saved.list.length} players you pasted in ${saved.at?'on '+esc(drDate(saved.at)):''}, saved in this browser only.${pick?` “Available at pick ${pick}?” compares each rank with your club’s estimated pick: a rough guide.`:''}</p>`+
      table(saved.list.map(p=>`<tr><td>${p.rank}</td><td class="l">${esc(p.name)}</td><td class="l">${esc(p.pos)}</td><td class="l">${p.k==='hs'?'High school':'College'}</td><td class="l">${esc(p.school)}</td>${pick?`<td class="l">${d27Fit(p.rank,pick)}</td>`:''}</tr>`),['Rank','Player','Pos','From','School',...(pick?[fitHead]:[])]):'';
-  const seed=!mlb.length?`<h3>Players to know for ${ny} <span class="cal-s s-expected">Early boards</span></h3>
-    <p>MLB hasn’t published its ${ny} prospect rankings yet (they usually appear in the spring, and this page shows them by itself when they do). Until then, these ${D27SEED.list.length} players are near the top of the early public boards. ${D27SEED.list.filter(p=>p[3]==='hs').length} are high school players and ${D27SEED.list.filter(p=>p[3]==='col').length} are in college.</p>
-    <p class="note">“Top 10” means both boards below have him about 10th or better; “1st round” means about 11th to 30th. Rankings change a lot over a college season. Sources (checked ${esc(drDate(D27SEED.asOf))}): ${D27SEED.src.map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}.${pick?` Your club’s estimated pick is about ${pick}, so ${pick<=10?'the top-10 group':'players in the “1st round” group'} are the ones who could still be there.`:''}</p>`+
-    table(D27SEED.list.map(([n,ps,sc,kd,t])=>`<tr${pick&&((t===1&&pick<=12)||(t===2&&pick>8))?' class="me"':''}><td class="l">${t===1?'Top 10':'1st round'}</td><td class="l">${esc(n)}</td><td class="l">${esc(ps)}</td><td class="l">${kd==='hs'?'High school':'College'}</td><td class="l">${esc(sc)}</td></tr>`),['Early-board range','Player','Pos','From','School']):'';
+  let D27F=store.get('d27f')||'all';
+  const seedRows=()=>D27SEED.list.map((r,i)=>({r,i:i+1})).filter(({r})=>D27F==='all'||r[3]===D27F||(D27F==='p'&&/HP/.test(r[1]))||(D27F==='h'&&!/^[LR]HP$/.test(r[1])))
+    .map(({r:[n,ps,sc,kd,fr,dr],i})=>`<tr${pick&&i>=pick-5&&i<=pick+8?' class="me"':''}><td>${i}</td><td class="l">${esc(n)}</td><td class="l">${esc(ps)}</td><td class="l">${kd==='hs'?'High school':'College'}</td><td class="l">${esc(sc)}</td><td>${fr||'<span class="note">—</span>'}</td><td>${dr||'<span class="note">—</span>'}</td>${pick?`<td class="l">${d27Fit(i,pick)}</td>`:''}</tr>`);
+  const seedTable=()=>table(seedRows(),['Avg. rank','Player','Pos','From','School','Flo','DraftBallr',...(pick?[fitHead]:[])]);
+  const seed=!mlb.length?`<h3>${ny} draft prospects <span class="cal-s s-expected">Early boards</span></h3>
+    <p>MLB hasn’t published its ${ny} prospect rankings yet (they usually appear in the spring, and this page shows them by itself when they do). Until then, here are the ${D27SEED.list.length} players on the top 100 of either early public board: ${D27SEED.list.filter(p=>p[3]==='hs').length} high school players and ${D27SEED.list.filter(p=>p[3]==='col').length} in college.</p>
+    <p class="note">Players are listed by the average of their two ranks (a player only on one board counts as 110 on the other). The Flo and DraftBallr columns show each board’s own rank. Rankings change a lot over a college season. Sources (checked ${esc(drDate(D27SEED.asOf))}): ${D27SEED.src.map(([l,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(' · ')}.${pick?` Your club’s estimated pick is about ${pick}; highlighted rows are the players ranked near it.`:''}</p>
+    <div class="filters"><label>Show ${fsel('d27f',[['all','Everyone'],['hs','High school only'],['col','College only'],['h','Hitters only'],['p','Pitchers only']],D27F)}</label></div>
+    <div id="d27seed">${seedTable()}</div>`:'';
   box.innerHTML=main27+yours+seed+`<details class="card" style="margin-top:16px" ${saved?.list?.length?'':'open'}><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">${saved?.list?.length?'Replace or clear your board':'Bring in a full ranking you’re reading (paste)'}</summary>
     <p>Reading a ${ny} ranking somewhere (MLB Pipeline, Baseball America, a mock draft)? Copy the list and paste it here, one player per line, like <code>1. Brendan Lawson, SS, Florida</code>. Rows copied from a web table work too. It stays in this browser and shows above with “Available at your pick?” next to each name.</p>
     <label class="note" for="d27lab">Where the list is from (optional)</label><input id="d27lab" style="display:block;margin:4px 0 8px;min-width:min(100%,320px);background:var(--bg);color:var(--ink);border:1px solid var(--line)" placeholder="e.g. MLB Pipeline, March" value="${esc(saved?.label||'')}">
@@ -3798,6 +4378,7 @@ async function drD27(body){
   $('#d27use').onclick=()=>{const list=d27Parse($('#d27txt').value);const msg=$('#d27msg');
     if(!list.length){msg.textContent='I couldn’t find any players in that. Put one player per line, like “1. Name, SS, School”.';return}
     store.set(D27KEY(ny),JSON.stringify({label:$('#d27lab').value.trim(),at:ymd(new Date()),list}));drD27(body).catch(fail)};
+  const fe=$('#d27f');if(fe)fe.onchange=e=>{D27F=e.target.value;store.set('d27f',D27F);$('#d27seed').innerHTML=seedTable()};
   const c=$('#d27clr');if(c)c.onclick=()=>{try{localStorage.removeItem(D27KEY(ny))}catch(e){}drD27(body).catch(fail)};
   drNext(ny,o).catch(()=>{const el=$('#drnext');if(el)el.innerHTML=''});
 }
@@ -4389,7 +4970,7 @@ function tsDraw(st){
   const off=!me||today.getMonth()>=9||today.getMonth()<3||y<curSeason;
   const rd={};for(const id in S)rd[id]=S[id].runDifferential;const rdR=tsRank(rd,1);
   let pyth='';if(me){const rs=+me.runsScored,ra=+me.runsAllowed,g=me.wins+me.losses;if(rs&&ra&&g){const x=Math.round(g*rs**1.83/(rs**1.83+ra**1.83));const d=me.wins-x;pyth=`Runs say ${x}-${g-x}${Math.abs(d)>=3?` (${d>0?'won '+d+' more':'won '+(-d)+' fewer'} than expected)`:''}`}}
-  const pct=tsPct2(me),status=isNaN(pct)?'':pct>=.53?'Contender':pct<=.47?(past?'Losing team':'Likely seller'):(past?'Middle of the pack':'Bubble team');
+  const pct=tsPct2(me),status=isNaN(pct)?'':pct>=.53?'Contender':pct<=.47?(past?'Losing team':'Likely seller'):(past?'Middle-of-the-pack team':'Bubble team');
   const prev=H?.[y-1],prevMe=prev?.me,dW=me&&prevMe?me.wins-prevMe.wins:null;
   const farmTile=tile('Farm system',F?ordinal(F.rank[tid])+' of 30':st.err.farm?'—':'<span class="spin"></span>',F?`Best: ${(F.by[tid]||[]).slice(0,2).map(p=>esc(p.name)+' ('+LVN[p.lv]+')').join(', ')||'—'}`:st.err.farm?'Couldn’t load minor-league stats':'Ranking all 30 farms…',F?tsTone(F.rank[tid]):'');
   const recTile=tile(`${y} record`,me?`${me.wins}-${me.losses}`:'—',me?`${ordinal(+me.divisionRank)} in the ${esc(DIV[me.divId]||'division')}${me.gamesBack&&me.gamesBack!=='-'?', '+esc(me.gamesBack)+' GB':''}${P&&P.n?' · '+esc(P.t[0].toLowerCase()+P.t.slice(1)):me.clinchIndicator?' · made the playoffs':''}`:'',tsRecTone(me));
@@ -4516,23 +5097,24 @@ function tsTrend(st){const {H,base}=st,y=st.season;
    To add a new tab to the guide: add one line to AG_TABS (key, name, menu, what it does, extra search words). */
 const AG_TABS=[
   ['desk','GM terminal','top bar','Your club’s day at a glance: today’s or next game, upcoming deadlines, injury report (ESPN + MLB injured list), roster alerts (arbitration cases, walk-year players, option decisions, 40-man count), your club’s and the league’s moves, news, labor status and a notes box.','home dashboard overview news alerts notes today injuries deadlines'],
-  ['scores','Scores','Today','Today’s games with live linescores; pick any date.','games score live linescore results yesterday'],
+  ['scores','Scores','Today','Today’s games with live linescores; pick any date, sort by game time, team, division or league, and show only your club, division or league.','games score live linescore results yesterday sort division league'],
   ['standings','Standings','Today','Every division and the wild card race.','standings division wildcard wild card games back record playoff race'],
-  ['cal','Calendar','Today','The front office year: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, the trade deadline, the postseason. Each date links its source. "Add to my calendar" downloads an .ics file.','calendar dates deadline schedule when lockout cba labor spring training opening day trade deadline ics'],
+  ['cal','Calendar','Today','The front office year: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, the trade deadline, the postseason. Each date links its source. "Add to my calendar" downloads an .ics file. The team schedule view shows your club\'s games and opponents month by month.','calendar dates deadline schedule games opponents fixtures home away when lockout cba labor spring training opening day trade deadline ics'],
   ['summary','Team summary','Team','Your club’s overall status and what it does well and badly (e.g. not hitting lefties), 16 areas ranked 1-30, with buttons that open Player finder or Trade finder for each need.','summary strengths weaknesses overview needs how good team rank'],
   ['roster','Roster','Team','The active and 40-man roster for any club, with stats.','roster 40-man active players lineup who is on'],
   ['payroll','Payroll','Team','Every club’s payroll from real contracts (Spotrac): by position, vs league averages, cost per WAR, luxury tax line, money committed each future year, and what-if overrides of any salary.','payroll salary salaries money luxury tax cbt budget commitments contracts spending'],
-  ['farm','Farm system','Team','Minor league affiliates: standings and playoffs, top 30 prospects with estimated 20-80 grades, a comparison of all 30 farm systems, and rosters by level.','farm minors minor league affiliates prospects aaa aa triple-a double-a pipeline system'],
+  ['farm','Farm system','Team','Minor league affiliates: standings and playoffs, each affiliate’s schedule, top 30 prospects with estimated 20-80 grades, the big-league club’s needs now and soon and where the farm can fill them, a comparison of all 30 farm systems, and rosters by level.','farm minors schedule schedules needs weaknesses holes aging contracts expiring depth minor league affiliates prospects aaa aa triple-a double-a pipeline system'],
   ['draft','Draft Room','Team','The amateur draft (every pick since 2010 with slot value and bonus), estimated draft order with lottery odds, Rule 5 Draft (who is eligible), international signings and bonus pools, and the 2027 draft board.','draft picks lottery rule 5 international signing bonus pool slot amateur'],
   ['staff','Staff','Team','Who runs each club: owner, baseball ops head, GM, manager, front office by area, every coach, medical staff and farm managers. "Compare all 30 clubs" lists every club’s leaders.','staff gm general manager manager coaches front office owner president scouting director'],
   ['leaders','Advanced stats','Players','Every hitter and pitcher ranked with percentile shading: WAR, wRC+, FIP, expected stats and more. Click a column to sort; the (i) icons explain each stat.','advanced stats leaders war wrc+ fip xwoba sabermetrics leaderboard best hitters pitchers ranking statcast'],
+  ['mystats','Your stats','Players','Upload your own stat (a CSV from FanGraphs, Baseball Savant, Baseball Reference or your own spreadsheet) and GM Desk adds it as a column in Advanced stats, lets you search by it in the Trade finder and Free agency, and shows it on every player card. Saved only in your browser.','upload my own stats csv import custom stat stuff+ model spreadsheet fangraphs savant add a stat my stats'],
   ['scout','Scouting','Players','Search any player (majors or minors) for a report with estimated 20-80 grades, and keep your own notes. Every player profile also shows stats by year (big-league seasons shaded), a next-season projection row (estimate), pitchers’ win-loss records and each pitcher’s pitch mix (usage %, speed, change from last year).','scouting report grades 20-80 notes search player tools projection projections next year forecast pitch mix arsenal pitches velocity win loss record'],
   ['tags','Player finder','Players','Search every player by strengths (e.g. "bench bat who hits lefties", "ground-ball reliever"), role, position (plain words like "second baseman" or "lefty reliever" work), handedness, club and salary, or look a player up by name; can add him to the trade builder.','player finder search strengths tags hits lefties platoon bench bat reliever fielder speed power find a player'],
   ['top100','Top 100 prospects','Players','The best 100 prospects in baseball by GM Desk’s prospect score, with estimated grades, role, strengths and concerns.','top 100 prospects best prospects rankings pipeline'],
   ['top100i','Top 100 international','Players','The best prospects born outside the U.S., Canada and Puerto Rico.','international prospects foreign latin dominican venezuela japan'],
   ['inj','Injuries','Players','Every injured list stint since 2024 for your 40-man or this winter’s free agents, who is on the IL now, the latest IL moves, and each player’s estimated chance of an IL stint next season.','injuries injury injured list il hurt health medical risk'],
   ['trade','Trade finder','Market','A trade builder: pick up to four clubs, click any players and prospects onto each side and instantly see each club\'s reaction (surplus value, payroll and luxury tax, 40-man room, needs filled, would they accept, and what to add to balance it). Below it, a plain-English or by-name search (e.g. "second baseman who hits .250+ with 20+ HR under 28") for trade targets and free agents, plus team needs.','trade trades target offer deal acquire swap needs package builder balance accept counteroffer three-team'],
-  ['fa','Free agency','Market','Upcoming free agents for this and the next three offseasons (real contracts), ranked by projected WAR, with estimated price and years, fits for your club and an "Add to my payroll" preview.','free agency free agents fa sign signing market available unsigned offseason'],
+  ['fa','Free agency','Market','Upcoming free agents for this and the next four offseasons (real contracts), ranked by projected WAR, with estimated price and years, fits for your club and an "Add to my payroll" preview.','free agency free agents fa sign signing market available unsigned offseason'],
   ['moves','Transactions','Market','The latest league moves: signings, trades, call-ups, injured list moves.','transactions moves signings trades call-ups dfa waivers released'],
   ['media','TV & media','Business','Each club\u2019s local TV deal, its share of national TV and streaming money, and viewership (estimates); feeds the Economics and Finances tabs.','tv television media broadcast streaming rights local tv rsn viewership ratings deal'],
   ['fin','Finances','Business','Each club’s estimated income statement, balance sheet, cash flow, debt and franchise value (built on Forbes 2026 valuations).','finances revenue profit income value valuation debt forbes worth money owner'],
@@ -4734,7 +5316,7 @@ async function viewAgent(){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,scout:viewScout,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
