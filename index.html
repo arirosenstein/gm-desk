@@ -378,6 +378,12 @@ nav>a.agentnav{margin-left:auto}
 .ag-key summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600}
 .ag-key ol{padding-left:1.3em}.ag-key li{margin:.3em 0}
 .ag-on{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--good-bg);color:var(--good)}.ag-off{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--warn-bg);color:var(--warn)}
+/* Pitchers tab: pitch-count cells (one hue, lighter = fewer pitches) and off days */
+td.pc,span.pc{text-align:center;font-variant-numeric:tabular-nums;min-width:36px}span.pc{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid var(--line)}
+.pc.p1{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}.pc.p2{background:color-mix(in srgb,var(--accent) 32%,var(--panel))}
+.pc.p3{background:color-mix(in srgb,var(--accent) 60%,var(--panel));color:var(--on-accent);font-weight:600}.pc.p4{background:var(--accent);color:var(--on-accent);font-weight:700}
+.pc.off{color:var(--mute);font-size:11px;background:repeating-linear-gradient(45deg,transparent 0 4px,var(--hover) 4px 8px)}
+table.pen th.pch{text-align:center;font-size:12px;line-height:1.2}tr.rot-off td{color:var(--mute);font-size:13px;background:var(--hover);padding-top:2px;padding-bottom:2px}
 </style>
 </head>
 <body>
@@ -401,6 +407,7 @@ nav>a.agentnav{margin-left:auto}
     <div class="ng"><button class="nb" type="button">Team</button><div class="nm">
       <a href="#summary">Team summary<span>Status, strengths and weaknesses</span></a>
       <a href="#roster">Roster<span>Active and 40-man roster</span></a>
+      <a href="#pitch">Pitchers<span>Workload, bullpen, rotation schedule</span></a>
       <a href="#payroll">Payroll<span>Salaries, tax line, what-ifs</span></a>
       <a href="#farm">Farm system<span>Minor league affiliates</span></a>
       <a href="#draft">Draft Room<span>Draft, Rule 5, international</span></a>
@@ -5091,6 +5098,7 @@ const AG_TABS=[
   ['cal','Calendar','Today','The front office year: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, the trade deadline, the postseason. Each date links its source. "Add to my calendar" downloads an .ics file. The team schedule view shows your club\'s games and opponents month by month.','calendar dates deadline schedule games opponents fixtures home away when lockout cba labor spring training opening day trade deadline ics'],
   ['summary','Team summary','Team','Your club’s overall status and what it does well and badly (e.g. not hitting lefties), 16 areas ranked 1-30, with buttons that open Player finder or Trade finder for each need.','summary strengths weaknesses overview needs how good team rank'],
   ['roster','Roster','Team','The active and 40-man roster for any club, with stats.','roster 40-man active players lineup who is on'],
+  ['pitch','Pitchers','Team','The club’s pitching staff: workload (innings, pitch counts, rest, back-to-backs, innings jumps), bullpen availability going into any date (pitches each of the last 10 days and who needs a day off), the rotation schedule for the next games or Opening Day (MLB’s announced starters plus a projection from a rotation order you can change) and a log of every start.','pitchers pitching staff rotation starters starting pitcher schedule probable who starts bullpen relievers availability available rest workload usage pitch count innings fatigue tired days rest consumption'],
   ['payroll','Payroll','Team','Every club’s payroll from real contracts (Spotrac): by position, vs league averages, cost per WAR, luxury tax line, money committed each future year, and what-if overrides of any salary.','payroll salary salaries money luxury tax cbt budget commitments contracts spending'],
   ['farm','Farm system','Team','Minor league affiliates: standings and playoffs, each affiliate’s schedule, top 30 prospects with estimated 20-80 grades, the big-league club’s needs now and soon and where the farm can fill them, a comparison of all 30 farm systems, and rosters by level.','farm minors schedule schedules needs weaknesses holes aging contracts expiring depth minor league affiliates prospects aaa aa triple-a double-a pipeline system'],
   ['draft','Draft Room','Team','The amateur draft (every pick since 2010 with slot value and bonus), estimated draft order with lottery odds, Rule 5 Draft (who is eligible), international signings and bonus pools, and the 2027 draft board.','draft picks lottery rule 5 international signing bonus pool slot amateur'],
@@ -5302,9 +5310,256 @@ async function viewAgent(){
   keyUI();render();q.focus();
 }
 
+/* ---------- pitchers: workload, bullpen availability, rotation schedule and start log ----------
+   Every appearance (date, innings, pitches, rest) is real, from each pitcher's MLB game log (people/{id}/stats?stats=gameLog).
+   Bullpen availability and the projected rotation are GM Desk rules of thumb, labelled as estimates on the tab.
+   Four views: Workload (how much each arm has been used), Bullpen (who is available going into a date),
+   Rotation (who starts each upcoming game), Start log (every start the club made that season). */
+let PITV=store.get('pitv')||'work',PITD=null;
+const PITC={};
+const PITTABS=[['work','Workload'],['pen','Bullpen availability'],['rot','Rotation schedule'],['log','Start log']];
+const dnum=s=>Math.round(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))/864e5);
+const dadd=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dshort=s=>parseYmd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const tabbr=id=>teams[id]?.abbreviation||teams[id]?.teamName||'';
+async function pitPool(items,n,fn){let i=0;const out=[];await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k],k)}}));return out}
+/* every pitcher the club used in season y, with each appearance he made that season (for any club) and his past big-league innings */
+async function pitLoad(tid,y,onProg){
+  const key=tid+':'+y;if(PITC[key])return PITC[key];
+  const r=await get(`/teams/${tid}/roster?rosterType=fullSeason&season=${y}&hydrate=person`);
+  const ros=(r.roster||[]).filter(x=>x.position?.type==='Pitcher'||x.position?.abbreviation==='TWP');
+  let done=0;
+  const P=(await pitPool(ros,6,async x=>{const pr=x.person;
+    const s=await get(`/people/${pr.id}/stats?stats=gameLog,yearByYear&group=pitching&season=${y}`).catch(()=>({stats:[]}));
+    onProg?.(++done,ros.length);
+    const part=t=>(s.stats||[]).find(v=>v.type?.displayName===t)?.splits||[];
+    const apps=part('gameLog').filter(g=>g.date).map(g=>{const t=g.stat||{};
+      return{d:g.date,pk:g.game?.gamePk||0,gs:(t.gamesStarted||0)>0,ip:ip(t.inningsPitched),ips:t.inningsPitched||'0.0',np:t.numberOfPitches??null,bf:t.battersFaced||0,
+        er:t.earnedRuns||0,k:t.strikeOuts||0,bb:t.baseOnBalls||0,h:t.hits||0,dec:t.wins?'W':t.losses?'L':t.saves?'SV':t.blownSaves?'BS':t.holds?'HLD':'',
+        tm:g.team?.id,opp:g.opponent?.id,oppN:g.opponent?.name||'',home:!!g.isHome}}).sort((a,b)=>a.d.localeCompare(b.d)||a.pk-b.pk);
+    /* big-league innings by year (a season total line wins over per-club lines when a player was traded) */
+    const ipY={},tot={};
+    for(const v of part('yearByYear')){if(v.sport&&v.sport.id!==1)continue;const k=v.season,n=ip(v.stat?.inningsPitched);
+      if(!v.team){ipY[k]=n;tot[k]=1}else if(!tot[k])ipY[k]=(ipY[k]||0)+n}
+    const prev=Object.entries(ipY).filter(([k])=>+k<y).map(([,v])=>v);
+    const mine=apps.filter(a=>a.tm===tid),gs=mine.filter(a=>a.gs).length;
+    return{id:pr.id,n:pr.fullName,h:pr.pitchHand?.code||'',age:pr.currentAge??'',st:x.status?.code||'A',stD:x.status?.description||'',apps,
+      role:gs>=3&&gs>=mine.length/2?'SP':'RP',prevIP:ipY[y-1]||0,hiIP:prev.length?Math.max(...prev):0}})).filter(p=>p.apps.some(a=>a.tm===tid));
+  const dates=[...new Set(P.flatMap(p=>p.apps.filter(a=>a.tm===tid).map(a=>a.d)))].sort();
+  return PITC[key]={P,dates,tid,y};
+}
+/* pitches thrown in an outing; very old games have no pitch count, so estimate ~3.9 a batter */
+const npOf=a=>a.np??Math.round(a.bf*3.9);
+/* the date the bullpen and workload views look at: today during the season, otherwise the day after the club's last game */
+async function pitDefaultDate(y,D){
+  const sc=await seasonCal(y).catch(()=>null),t=ymd(new Date()),st=sc?.regularSeasonStartDate,en=sc?.regularSeasonEndDate;
+  if(st&&en&&t>=st&&t<=dadd(en,1))return{d:t,live:true};
+  const last=D.dates.at(-1);return{d:last?dadd(last,1):t,live:false};
+}
+/* bullpen rule of thumb, going into date d (only outings before d count) */
+function penStatus(p,d,live){
+  const before=p.apps.filter(a=>a.d<d),last=before.at(-1);
+  const on=k=>before.filter(a=>a.d===dadd(d,-k)),np=k=>on(k).reduce((t,a)=>t+npOf(a),0),did=k=>on(k).length>0;
+  const rest=last?dnum(d)-dnum(last.d)-1:null,p3=np(1)+np(2)+np(3),n5=[1,2,3,4,5].filter(did).length;
+  const out=w=>({s:'hot',t:'Needs a day off',w}),lim=w=>({s:'warn',t:'Short outing only',w}),ok=w=>({s:'good',t:'Available',w});
+  let r;
+  if(live&&p.st&&p.st!=='A')r={s:'off',t:p.stD||'Not active',w:'Not on the active roster'};
+  else if(did(1)&&did(2)&&did(3))r=out('Pitched 3 days in a row');
+  else if(did(1)&&did(2))r=out('Pitched each of the last 2 days');
+  else if(np(1)>=30)r=out(`${np(1)} pitches yesterday`);
+  else if(last&&npOf(last)>=40&&rest<2)r=out(`${npOf(last)} pitches ${rest===0?'yesterday':rest+1+' days ago'}`);
+  else if(np(1)>=20)r=lim(`${np(1)} pitches yesterday`);
+  else if(p3>=45)r=lim(`${p3} pitches in the last 3 days`);
+  else if(n5>=3)r=lim('3 outings in the last 5 days');
+  else r=ok(rest==null?'No outings yet':rest===0?'Pitched yesterday (light)':`${rest} day${rest===1?'':'s'} of rest`);
+  return{...r,rest,p3,last};
+}
+/* pitch-count cell shading: one hue (the club's accent), lighter = fewer pitches */
+const npShade=n=>n>=45?'p4':n>=30?'p3':n>=15?'p2':'p1';
+const pitTabs=()=>`<div class="levels" role="tablist" id="pitv">${PITTABS.map(([k,l])=>`<button role="tab" aria-selected="${k===PITV}" aria-pressed="${k===PITV}" data-pv="${k}">${esc(l)}</button>`).join('')}</div>`;
+async function viewPitch(){
+  const tid=teamId,tm=teams[tid];
+  if(PITV==='rot')return viewRotation();
+  const y=season;
+  loading(`Loading every ${tm?.teamName||''} pitcher’s ${y} game log…`);
+  const D=await pitLoad(tid,y,(a,b)=>{const e=main.querySelector('.empty');if(e)e.innerHTML=`<span class="spin"></span>Loading game logs… ${a} of ${b} pitchers`});
+  if(!D.P.length){main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} pitchers</h2></div></div>${pitTabs()}<div class="empty">No ${y} pitching appearances yet for this club. Pick an earlier season at the top, or open the Rotation schedule.</div>`;wirePit();return}
+  const def=await pitDefaultDate(y,D);
+  const lo=D.dates[0],hi=dadd(D.dates.at(-1),1);
+  let d=PITD&&PITD.startsWith(String(y))?PITD:def.d;if(d<lo)d=lo;if(d>hi)d=hi;
+  const live=def.live&&d===def.d;
+  const lastG=D.dates.filter(x=>x<d).at(-1);
+  const when=live?`going into today, ${dshort(d)}`:d===hi?`after the club’s last game (${dshort(D.dates.at(-1))})`:`going into ${dshort(d)}`;
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} pitchers · ${y}</h2><div class="note">Workload and rest from MLB game logs, ${esc(when)} · click a name for his player card</div></div>
+    ${PITV==='log'?'':`<div class="ctl"><label class="s" style="color:var(--mute)">As of <input type="date" id="pitd" value="${esc(d)}" min="${esc(lo)}" max="${esc(hi)}" aria-label="As of date" style="background:var(--panel);color:var(--ink);border-color:var(--line)"></label>${d!==def.d?'<button id="pitdr">Reset date</button>':''}</div>`}</div>
+  ${pitTabs()}<div id="pitout"></div>`;
+  $('#pitout').innerHTML=PITV==='pen'?pitPen(D,d,live,lastG):PITV==='log'?pitLog(D):pitWork(D,d);
+  wirePit();
+  const dp=$('#pitd');if(dp)dp.onchange=e=>{if(e.target.value){PITD=e.target.value;viewPitch().catch(fail)}};
+  const dr=$('#pitdr');if(dr)dr.onclick=()=>{PITD=null;viewPitch().catch(fail)};
+}
+function wirePit(){$('#pitv').onclick=e=>{const b=e.target.closest('[data-pv]');if(!b||b.dataset.pv===PITV)return;PITV=b.dataset.pv;store.set('pitv',PITV);viewPitch().catch(fail)}}
+const pname=p=>`<button class="pl" data-pid="${esc(p.id)}">${esc(p.n)}</button>`;
+const ipFmt=x=>{const w=Math.floor(x+1e-9),o=Math.round((x-w)*3);return o===3?(w+1)+'.0':w+'.'+o};
+/* ---- Workload: how much each pitcher has thrown, and how hard he has been pushed ---- */
+function pitWork(D,d){
+  const rows=D.P.map(p=>{const a=p.apps.filter(x=>x.d<d);if(!a.length)return null;
+    const st=a.filter(x=>x.gs),IP=a.reduce((t,x)=>t+x.ip,0),NP=a.reduce((t,x)=>t+npOf(x),0),inN=n=>a.filter(x=>dnum(d)-dnum(x.d)<=n);
+    const rests=st.slice(1).map((x,i)=>dnum(x.d)-dnum(st[i].d)-1).filter(r=>r>=0&&r<20);
+    const days=[...new Set(a.map(x=>x.d))].map(dnum).sort((x,y)=>x-y);
+    let b2b=0,t34=0;days.forEach((x,i)=>{if(i&&x-days[i-1]===1)b2b++;if(i>=2&&x-days[i-2]<=3)t34++});
+    const sp=p.role==='SP',flags=[];
+    if(sp){if(IP>=120&&IP-p.hiIP>=40)flags.push(['warn',`Big jump: ${Math.round(IP)} IP vs. career high ${Math.round(p.hiIP)}`]);else if(IP>=190)flags.push(['warn','Heavy workload (190+ IP)']);
+      if(st.length>=5&&NP/Math.max(1,a.length)>=100)flags.push(['warn','High pitch counts']);if(rests.filter(r=>r<4).length>=2)flags.push(['warn','Several short-rest starts'])}
+    else{if(a.length>=70)flags.push(['warn','70+ games']);if(inN(7).length>=4)flags.push(['hot',`${inN(7).length} outings in the last week`]);if(t34>=6)flags.push(['warn',`3 games in 4 days ×${t34}`])}
+    return{p,a,st,IP,NP,max:Math.max(...a.map(npOf)),c100:st.filter(x=>npOf(x)>=100).length,rest:rests.length?rests.reduce((t,r)=>t+r,0)/rests.length:null,short:rests.filter(r=>r<4).length,
+      multi:a.filter(x=>!x.gs&&x.ip>1.01).length,b2b,t34,n7:inN(7).reduce((t,x)=>t+npOf(x),0),g7:inN(7).length,n30:inN(30).reduce((t,x)=>t+npOf(x),0),ip30:inN(30).reduce((t,x)=>t+x.ip,0),flags}}).filter(Boolean);
+  if(!rows.length)return '<div class="empty">No appearances before this date.</div>';
+  const SP=rows.filter(r=>r.p.role==='SP').sort((a,b)=>b.IP-a.IP),RP=rows.filter(r=>r.p.role!=='SP').sort((a,b)=>b.a.length-a.a.length);
+  /* club totals (this club's games only) */
+  const club=D.P.flatMap(p=>p.apps.filter(x=>x.tm===D.tid&&x.d<d));
+  const sIP=club.filter(x=>x.gs).reduce((t,x)=>t+x.ip,0),bIP=club.filter(x=>!x.gs).reduce((t,x)=>t+x.ip,0),gS=club.filter(x=>x.gs);
+  const b7=club.filter(x=>!x.gs&&dnum(d)-dnum(x.d)<=7).reduce((t,x)=>t+npOf(x),0),g7=D.dates.filter(x=>x<d&&dnum(d)-dnum(x)<=7).length;
+  const kpi=(l,v,s)=>`<div class="kpi"><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`;
+  const fl=r=>r.flags.map(([c,t])=>`<span class="vb ${c}" style="font-size:12px;font-weight:600;margin:1px 4px 1px 0">${esc(t)}</span>`).join('');
+  const th=h=>`<thead><tr>${h.map((x,i)=>`<th data-i="${i}" scope="col"${x[1]?` title="${esc(x[1])}"`:''}>${esc(x[0])}</th>`).join('')}</tr></thead>`;
+  const n=v=>v==null?'':v;
+  return `<div class="kpis">${kpi('Starters’ innings',ipFmt(sIP),`${Math.round(100*sIP/Math.max(1,sIP+bIP))}% of the club’s innings`)}${kpi('Bullpen innings',ipFmt(bIP),`${Math.round(100*bIP/Math.max(1,sIP+bIP))}% of the club’s innings`)}
+    ${kpi('Pitches per start',gS.length?Math.round(gS.reduce((t,x)=>t+npOf(x),0)/gS.length):'–',`${gS.filter(x=>npOf(x)>=100).length} starts of 100+ pitches`)}
+    ${kpi('Bullpen, last 7 days',`${b7} pitches`,`in ${g7} game${g7===1?'':'s'}`)}</div>
+  <h3>Starters (${SP.length})</h3>
+  <div class="scroll"><table class="d">${th([['Pitcher'],['T','Throws'],['Age'],['GS','Games started'],['IP'],['Pitches','Total pitches thrown'],['P/start','Average pitches per start'],['Max','Most pitches in one game'],['100+','Starts with 100 or more pitches'],['Avg rest','Average days of rest between starts'],['Short rest','Starts on fewer than 4 days of rest'],[`IP ${D.y-1}`,'Big-league innings the season before'],['Last 30 days','Pitches and innings in the 30 days before the date'],['Watch']])}
+  <tbody>${SP.map(r=>`<tr><td>${pname(r.p)}${xlinks(r.p.id)}</td><td class="l">${esc(r.p.h)}</td><td class="l">${esc(r.p.age)}</td><td>${r.st.length}</td><td>${ipFmt(r.IP)}</td><td>${r.NP}</td><td>${r.st.length?Math.round(r.st.reduce((t,x)=>t+npOf(x),0)/r.st.length):''}</td><td>${r.max}</td><td>${r.c100}</td><td>${r.rest==null?'':r.rest.toFixed(1)}</td><td>${r.short}</td><td>${Math.round(r.p.prevIP)||''}</td><td>${r.n30} P · ${ipFmt(r.ip30)} IP</td><td class="l" style="min-width:190px;white-space:normal">${fl(r)}</td></tr>`).join('')}</tbody></table></div>
+  <h3>Relievers (${RP.length})</h3>
+  <div class="scroll"><table class="d">${th([['Pitcher'],['T','Throws'],['Age'],['G','Games'],['IP'],['Pitches','Total pitches thrown'],['P/game','Average pitches per outing'],['Max','Most pitches in one game'],['Multi-inning','Relief outings longer than one inning'],['Back-to-back','Times he pitched on consecutive days'],['3 in 4','Times he pitched 3 games in 4 days'],['Last 7 days','Outings and pitches in the 7 days before the date'],['Last 30 days','Pitches and innings in the 30 days before the date'],['Watch']])}
+  <tbody>${RP.map(r=>`<tr><td>${pname(r.p)}${xlinks(r.p.id)}</td><td class="l">${esc(r.p.h)}</td><td class="l">${esc(r.p.age)}</td><td>${r.a.length}</td><td>${ipFmt(r.IP)}</td><td>${r.NP}</td><td>${Math.round(r.NP/r.a.length)}</td><td>${r.max}</td><td>${r.multi}</td><td>${r.b2b}</td><td>${r.t34}</td><td>${r.g7} G · ${r.n7} P</td><td>${r.n30} P · ${ipFmt(r.ip30)} IP</td><td class="l" style="min-width:190px;white-space:normal">${fl(r)}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Counts every appearance in the ${D.y} season before the date shown, including any games for another club before a trade. Starters are pitchers who started at least half their games for this club. “Watch” flags are GM Desk rules of thumb: a starter 40+ innings past his big-league career high (with 120+ innings), 190+ innings, 100+ pitches a start on average, or two or more starts on short rest; a reliever with 70+ games, 4+ outings in a week, or 3 games in 4 days six or more times. The same innings jump adds to the injury chance on the <a href="#inj">Injuries</a> tab.</p>`;
+}
+/* ---- Bullpen availability: pitches each of the last 10 days, rest, and a rule-of-thumb status ---- */
+function pitPen(D,d,live,lastG){
+  const days=Array.from({length:10},(_,i)=>dadd(d,i-10)),played=new Set(D.dates);
+  const used=D.P.filter(p=>p.apps.some(a=>a.tm===D.tid&&a.d<d&&dnum(d)-dnum(a.d)<=21));
+  const idle=D.P.filter(p=>!used.includes(p)&&p.apps.some(a=>a.tm===D.tid&&a.d<d));
+  const RP=used.filter(p=>p.role!=='SP'),SP=used.filter(p=>p.role==='SP');
+  const ord={good:0,warn:1,hot:2,off:3};
+  const R=RP.map(p=>({p,s:penStatus(p,d,live)})).sort((a,b)=>ord[a.s.s]-ord[b.s.s]||(b.s.rest??99)-(a.s.rest??99));
+  const cnt=k=>R.filter(r=>r.s.s===k).length;
+  const cells=p=>days.map(x=>{const a=p.apps.filter(z=>z.d===x);if(!a.length)return `<td class="pc${played.has(x)?'':' off'}" title="${esc(dshort(x)+(played.has(x)?': did not pitch':': club off day'))}">${played.has(x)?'':'off'}</td>`;
+    const n=a.reduce((t,z)=>t+npOf(z),0);
+    return `<td class="pc ${npShade(n)}" title="${esc(a.map(z=>`${dshort(z.d)} ${z.home?'vs':'@'} ${tabbr(z.opp)||z.oppN}: ${z.ips} IP, ${npOf(z)} pitches${z.np==null?' (est.)':''}${z.gs?', started':''}${z.dec?', '+z.dec:''}`).join(' · '))}">${n}</td>`}).join('');
+  const head=`<th scope="col">Pitcher</th><th scope="col">T</th>${days.map(x=>`<th scope="col" class="pch">${esc(parseYmd(x).toLocaleDateString(undefined,{weekday:'narrow'}))}<br>${+x.slice(5,7)}/${+x.slice(8)}</th>`).join('')}`;
+  const pill=s=>`<span class="vb ${s.s==='off'?'':s.s}"${s.s==='off'?' style="background:var(--hover);color:var(--mute)"':''}>${s.s==='good'?'✓ ':s.s==='warn'?'! ':s.s==='hot'?'✕ ':''}${esc(s.t)}</span>`;
+  const spRows=SP.map(p=>{const st=p.apps.filter(a=>a.gs&&a.d<d).at(-1);if(!st)return null;const r=dnum(d)-dnum(st.d)-1,ready=dadd(st.d,5);
+    return{p,st,r,ready,ok:r>=4}}).filter(Boolean).sort((a,b)=>a.ready.localeCompare(b.ready));
+  return `<div class="kpis"><div class="kpi ts-kg2"><span>Available</span><b>${cnt('good')}</b><small>relievers</small></div><div class="kpi"><span>Short outing only</span><b>${cnt('warn')}</b><small>relievers</small></div><div class="kpi ts-kb2"><span>Need a day off</span><b>${cnt('hot')}</b><small>relievers</small></div>
+    <div class="kpi"><span>Bullpen, last 3 days</span><b>${R.reduce((t,r)=>t+r.s.p3,0)} pitches</b><small>${lastG?'last game '+esc(dshort(lastG)):''}</small></div></div>
+  <h3>Bullpen, going into ${esc(dshort(d))}</h3>
+  <div class="scroll"><table class="d pen"><thead><tr>${head}<th scope="col">Rest</th><th scope="col" title="Pitches in the 3 days before">Last 3 days</th><th scope="col">Status</th></tr></thead>
+  <tbody>${R.map(({p,s})=>`<tr><td>${pname(p)}</td><td class="l">${esc(p.h)}</td>${cells(p)}<td>${s.rest==null?'':s.rest+'d'}</td><td>${s.p3}</td><td class="l">${pill(s)}<div class="note" style="margin:2px 0 0">${esc(s.w)}</div></td></tr>`).join('')}</tbody></table></div>
+  <p class="note pclegend">Pitches thrown each day: <span class="pc p1">1-14</span> <span class="pc p2">15-29</span> <span class="pc p3">30-44</span> <span class="pc p4">45+</span> · blank = club played, he didn’t · <span class="pc off">off</span> = club off day. Hover a number for the game.</p>
+  <h3>Starters: next turn</h3>
+  <div class="scroll"><table class="d"><thead><tr>${head}<th scope="col">Last start</th><th scope="col">Rest so far</th><th scope="col">Ready</th></tr></thead>
+  <tbody>${spRows.map(x=>`<tr><td>${pname(x.p)}</td><td class="l">${esc(x.p.h)}</td>${cells(x.p)}<td class="l">${esc(dshort(x.st.d))} · ${esc(x.st.ips)} IP, ${npOf(x.st)} P</td><td>${x.r}d</td><td class="l">${x.ok?'<span class="vb good">✓ On regular rest</span>':`<span class="vb warn">${esc(dshort(x.ready))}</span>`}</td></tr>`).join('')}</tbody></table></div>
+  ${idle.length?`<p class="note">Not used by the club in the 3 weeks before this date (injured, sent down or traded): ${idle.map(p=>esc(p.n)).join(', ')}.</p>`:''}
+  <p class="estnote"><b>What’s real and what’s estimated.</b> Every outing, pitch count and day of rest is <b>real</b>, from MLB’s game logs. The status is a <b>GM Desk rule of thumb</b>, not the club’s own plan: a reliever <b>needs a day off</b> after pitching the last 2 days in a row, after 30+ pitches yesterday, or after 40+ pitches with less than 2 days of rest; he is good for a <b>short outing only</b> after 20-29 pitches yesterday, 45+ pitches in the last 3 days, or 3 outings in the last 5 days. Starters are ready on regular rest after 4 full days off.${live?' Players not on the active roster today are marked as such.':''}</p>`;
+}
+/* ---- Start log: every game the club started that season ---- */
+function pitLog(D){
+  const S=D.P.flatMap(p=>{const all=p.apps.filter(a=>a.gs);return all.filter(a=>a.tm===D.tid).map(a=>{const i=all.indexOf(a),pr=all[i-1];return{p,a,rest:pr?dnum(a.d)-dnum(pr.d)-1:null}})}).sort((x,y)=>y.a.d.localeCompare(x.a.d)||y.a.pk-x.a.pk);
+  if(!S.length)return '<div class="empty">No starts yet this season.</div>';
+  const qs=a=>a.ip>=6&&a.er<=3;
+  const by={};for(const s of S)(by[s.p.id]??={p:s.p,l:[]}).l.push(s);
+  const sum=Object.values(by).sort((a,b)=>b.l.length-a.l.length);
+  const rs=l=>l.map(s=>s.rest).filter(r=>r!=null&&r<20);
+  return `<h3>By starter</h3><div class="scroll"><table class="d"><thead><tr><th data-i="0" scope="col">Pitcher</th><th data-i="1" scope="col">GS</th><th data-i="2" scope="col">IP/start</th><th data-i="3" scope="col">P/start</th><th data-i="4" scope="col" title="Quality start: 6+ innings, 3 or fewer earned runs">QS</th><th data-i="5" scope="col">ERA</th><th data-i="6" scope="col">Avg rest</th><th data-i="7" scope="col">Short rest</th><th data-i="8" scope="col">Last start</th></tr></thead>
+   <tbody>${sum.map(({p,l})=>{const IP=l.reduce((t,s)=>t+s.a.ip,0),r=rs(l);return `<tr><td>${pname(p)}${xlinks(p.id)}</td><td>${l.length}</td><td>${(IP/l.length).toFixed(1)}</td><td>${Math.round(l.reduce((t,s)=>t+npOf(s.a),0)/l.length)}</td><td>${l.filter(s=>qs(s.a)).length}</td><td>${IP?(9*l.reduce((t,s)=>t+s.a.er,0)/IP).toFixed(2):''}</td><td>${r.length?(r.reduce((t,x)=>t+x,0)/r.length).toFixed(1):''}</td><td>${r.filter(x=>x<4).length}</td><td class="l">${esc(dshort(l[0].a.d))}</td></tr>`}).join('')}</tbody></table></div>
+  <h3>Every start (${S.length}), newest first</h3><div class="scroll"><table class="d"><thead><tr>${['Date','Opponent','Starter','IP','Pitches','H','ER','BB','K','Days rest','Result'].map((h,i)=>`<th data-i="${i}" scope="col">${h}</th>`).join('')}</tr></thead>
+   <tbody>${S.map(({p,a,rest})=>`<tr><td class="l" data-s="${esc(a.d)}">${esc(dshort(a.d))}</td><td class="l">${a.home?'vs':'@'} ${esc(tabbr(a.opp)||a.oppN)}</td><td>${pname(p)}</td><td>${esc(a.ips)}</td><td>${npOf(a)}</td><td>${a.h}</td><td>${a.er}</td><td>${a.bb}</td><td>${a.k}</td><td${rest!=null&&rest<4?' style="color:var(--hot);font-weight:600"':''}>${rest??''}</td><td class="l">${esc(a.dec)}${qs(a)?' <span class="note">QS</span>':''}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">Every game the club started in ${D.y}, from MLB game logs. Days rest counts full days off since the pitcher’s previous start (for any club). QS = quality start (6+ innings, 3 or fewer earned runs). Result is the pitcher’s own decision (W or L), if he got one.</p>`;
+}
+/* ---- Rotation schedule: who starts each upcoming game ----
+   MLB's announced probable pitchers are used where they exist; every other game is projected from the rotation order
+   (yours, saved in this browser, or GM Desk's suggestion), with days of rest for each start. */
+async function viewRotation(){
+  const tid=teamId,tm=teams[tid];
+  loading(`Building the ${tm?.teamName||''} rotation…`);
+  const t0=ymd(new Date()),sc=await seasonCal(curSeason).catch(()=>null);
+  const live=!!(sc?.regularSeasonStartDate&&sc?.regularSeasonEndDate&&t0>=sc.regularSeasonStartDate&&t0<=sc.regularSeasonEndDate);
+  const yN=live?curSeason:NY();
+  const [ros,sch,D]=await Promise.all([
+    get(`/teams/${tid}/roster?rosterType=40Man&hydrate=person(stats(type=season,season=${curSeason},group=pitching))`).catch(()=>({roster:[]})),
+    get(live?`/schedule?sportId=1&teamId=${tid}&startDate=${t0}&endDate=${dadd(t0,70)}&gameType=R,F,D,L,W&hydrate=probablePitcher,team`
+      :`/schedule?sportId=1&teamId=${tid}&season=${yN}&gameType=R&hydrate=probablePitcher,team`).catch(()=>({dates:[]})),
+    live?pitLoad(tid,curSeason).catch(()=>null):null]);
+  const pit=(ros.roster||[]).filter(x=>x.position?.type==='Pitcher'||x.position?.abbreviation==='TWP').map(x=>{const s=(x.person.stats||[]).find(v=>v.group?.displayName==='pitching')?.splits?.[0]?.stat||{};
+    return{id:x.person.id,n:x.person.fullName,h:x.person.pitchHand?.code||'',st:x.status?.code||'A',stD:x.status?.description||'',gs:s.gamesStarted||0,ipn:ip(s.inningsPitched),era:s.era||''}});
+  const byId=Object.fromEntries(pit.map(p=>[p.id,p]));
+  /* last start of every pitcher (this season, in season only) */
+  const lastSt={};if(D)for(const p of D.P)for(const a of p.apps)if(a.gs&&a.d<t0)lastSt[p.id]=a.d;
+  /* suggested order: in season, the club's last five starters in the order they pitched (so the next man up is first);
+     otherwise the healthy pitchers with the most starts last season */
+  let sug;
+  if(live&&D){const recent=Object.entries(lastSt).filter(([id])=>byId[id]&&byId[id].st==='A').sort((a,b)=>b[1].localeCompare(a[1])).slice(0,5).map(([id])=>+id);sug=recent.reverse()}
+  if(!sug||sug.length<5){const more=pit.filter(p=>p.st==='A'&&!(sug||[]).includes(p.id)&&p.gs>0).sort((a,b)=>b.gs-a.gs||b.ipn-a.ipn).map(p=>p.id);sug=[...(sug||[]),...more].slice(0,6)}
+  const KEY='rot.'+tid;let cfg={};try{cfg=JSON.parse(store.get(KEY)||'{}')}catch(e){}
+  const size=cfg.n===6?6:5,skip=!!cfg.skip,N=+cfg.g||30;
+  const order=Array.from({length:size},(_,i)=>{const v=cfg.o?.[i];return v&&byId[v]?v:sug[i]??null});
+  const custom=!!cfg.o;
+  const save=c=>{store.set(KEY,JSON.stringify({...cfg,...c}));viewRotation().catch(fail)};
+  /* the games */
+  const games=(sch.dates||[]).flatMap(d=>d.games.map(g=>({...g,_d:d.officialDate||d.date}))).filter(g=>g._d>=t0&&!/Postponed|Cancel|Final/.test(g.status?.detailedState||'')&&[g.teams.home.team.id,g.teams.away.team.id].includes(tid))
+    .sort((a,b)=>a._d.localeCompare(b._d)||a.gameDate.localeCompare(b.gameDate)).slice(0,N);
+  const side=g=>g.teams.home.team.id===tid?'home':'away',opp=g=>g.teams[side(g)==='home'?'away':'home'];
+  /* project */
+  const last={...lastSt},n=order.filter(Boolean).length,ord=order.filter(Boolean);
+  let ptr=0;if(live){const done=ord.map((id,i)=>[i,last[id]||'']).filter(x=>x[1]).sort((a,b)=>b[1].localeCompare(a[1]));if(done.length)ptr=(done[0][0]+1)%n}
+  const rows=[];let prevD=null;
+  for(const g of games){
+    if(prevD)for(let x=dadd(prevD,1);x<g._d;x=dadd(x,1))rows.push({off:x});
+    prevD=g._d;
+    const pp=g.teams[side(g)].probablePitcher;let id=null,src='proj';
+    if(pp){id=pp.id;src='mlb';const i=ord.indexOf(id);if(i>=0)ptr=(i+1)%n}
+    else if(n){let pick=null;
+      if(skip){const rested=ord.map((x,i)=>[x,i]).filter(([x])=>!last[x]||dnum(g._d)-dnum(last[x])-1>=4);if(rested.length)pick=rested[0]}
+      if(!pick)pick=[ord[ptr],ptr];id=pick[0];ptr=(pick[1]+1)%n}
+    const rest=id&&last[id]?dnum(g._d)-dnum(last[id])-1:null;if(id)last[id]=g._d;
+    rows.push({g,id,nm:byId[id]?.n||pp?.fullName||'',src,rest,spot:ord.indexOf(id)});
+  }
+  const starts={};rows.forEach(r=>{if(r.id)starts[r.id]=(starts[r.id]||0)+1});
+  const opt=(sel)=>`<option value="">(nobody)</option>`+pit.slice().sort((a,b)=>b.gs-a.gs||a.n.localeCompare(b.n)).map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.n)} (${esc(p.h)}HP${p.gs?`, ${p.gs} GS in ${curSeason}`:''}${p.st!=='A'?', '+esc(p.stD):''})</option>`).join('');
+  const restCell=r=>r==null?'<span class="note">first start</span>':r<4?`<span class="vb hot">${r} · short rest</span>`:r===4?`${r}`:`<span class="vb good">${r} · extra rest</span>`;
+  const tmTxt=g=>g.status?.startTimeTBD?'TBD':new Date(g.gameDate).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const first=games[0];
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} pitchers · rotation</h2><div class="note">${live?`The next ${games.length} games, starting today`:games.length?`The first ${games.length} games of ${yN}, from Opening Day (${esc(dshort(first._d))})`:`${yN} schedule`} · MLB’s announced starters where there are any, the rest projected from your rotation order</div></div>
+    <div class="ctl"><label class="s" style="color:var(--mute)">Show <select id="rotg" aria-label="How many games" style="background:var(--panel);color:var(--ink);border-color:var(--line)">${[15,30,60].map(v=>`<option${v===N?' selected':''}>${v}</option>`).join('')}</select> games</label></div></div>
+  ${pitTabs()}
+  <section class="card" style="margin:12px 0"><h3 style="margin-top:6px">Rotation order${custom?' <span class="note">(yours, saved in this browser)</span>':' <span class="note">(GM Desk’s suggestion)</span>'}</h3>
+   <div class="filters" id="rotsel">${order.map((v,i)=>`<label>No. ${i+1} <select data-slot="${i}" aria-label="Starter number ${i+1}" style="background:var(--panel);color:var(--ink);border-color:var(--line)">${opt(v)}</select></label>`).join('')}</div>
+   <div class="filters"><label>Rotation <select id="rotn" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><option value="5"${size===5?' selected':''}>5-man</option><option value="6"${size===6?' selected':''}>6-man</option></select></label>
+    <label class="cb"><input type="checkbox" id="rotskip"${skip?' checked':''}> Use off days to skip the back of the rotation (the highest starter with 4+ days of rest goes)</label>
+    ${custom?'<button id="rotreset">Back to the suggestion</button>':''}</div>
+   <p class="note" style="margin-bottom:4px">${live?'Suggested order: the club’s last five starters in the order they pitched, so the next man up is No. 1’s turn after the last one.':`Suggested order: the healthy 40-man pitchers with the most big-league starts in ${curSeason}. Change any spot to try a different rotation; free-agent signings show up once they’re on the 40-man roster.`}</p>
+   ${order.filter(Boolean).map(id=>byId[id]).filter(p=>p&&p.st!=='A').map(p=>`<p class="note" style="color:var(--hot)">${esc(p.n)} is on the ${esc(p.stD||'inactive list')}.</p>`).join('')}
+  </section>
+  ${games.length?`<div class="kpis">${ord.map((id,i)=>`<div class="kpi"><span>No. ${i+1}</span><b>${starts[id]||0} start${starts[id]===1?'':'s'}</b><small>${esc(byId[id]?.n||'')}</small></div>`).join('')}</div>
+  <div class="scroll"><table class="d rot"><thead><tr><th scope="col">Date</th><th scope="col">Game</th><th scope="col">Time</th><th scope="col" class="l">Starter</th><th scope="col" class="l">Spot</th><th scope="col">Days rest</th><th scope="col">Source</th></tr></thead>
+  <tbody>${rows.map(r=>r.off?`<tr class="rot-off"><td class="l">${esc(dshort(r.off))}</td><td class="l" colspan="6">Off day</td></tr>`
+    :`<tr><td class="l">${esc(dshort(r.g._d))}${r.g===first&&!live?' <span class="tag" style="background:var(--accent-bg);color:var(--accent)">Opening Day</span>':''}</td><td class="l">${side(r.g)==='home'?'vs':'@'} ${esc(teams[opp(r.g).team.id]?.name||opp(r.g).team.name||'')}${r.g.doubleHeader&&r.g.doubleHeader!=='N'?` <span class="note">game ${r.g.gameNumber}</span>`:''}</td><td class="l">${esc(tmTxt(r.g))}</td>
+     <td class="l">${r.id?`<button class="pl" data-pid="${esc(r.id)}">${esc(r.nm)}</button>`:'<span class="note">Pick a rotation</span>'}</td><td class="l">${r.spot>=0?'No. '+(r.spot+1):'<span class="note">spot start</span>'}</td><td>${r.id?restCell(r.rest):''}</td>
+     <td class="l">${r.src==='mlb'?'<span class="vb good">Announced by MLB</span>':'<span class="note">Projected</span>'}</td></tr>`).join('')}</tbody></table></div>`
+  :`<div class="empty">MLB hasn’t published the ${tm?.teamName||''} ${yN} schedule yet. Your rotation order above is saved and the projection appears here once it’s out.</div>`}
+  <p class="estnote"><b>What’s real and what’s estimated.</b> The schedule and any announced probable starters are <b>real</b>, live from MLB (clubs usually name starters a few days ahead). Every other starter is a <b>projection</b>: the rotation goes in order${skip?', except that after an off day the highest starter with 4+ days of rest takes the ball':''}, and an announced starter resets the order to the man after him. Rainouts, injuries and spot starts will change it. Days of rest count full days off since the pitcher’s last start${live?'':' (the first time through the rotation has none)'}. The team calendar for the whole season is on the <a href="#cal">Calendar</a> tab’s team schedule.</p>`;
+  wirePit();
+  $('#rotsel').onchange=e=>{const s=e.target.closest('[data-slot]');if(!s)return;const o=order.slice();o[+s.dataset.slot]=+s.value||null;save({o})};
+  $('#rotn').onchange=e=>save({n:+e.target.value,o:cfg.o?order.slice(0,+e.target.value):undefined});
+  $('#rotskip').onchange=e=>save({skip:e.target.checked});
+  $('#rotg').onchange=e=>save({g:+e.target.value});
+  const rr=$('#rotreset');if(rr)rr.onclick=()=>{delete cfg.o;save({})};
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,pitch:viewPitch,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),agent:viewAgent};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
