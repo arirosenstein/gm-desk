@@ -157,7 +157,9 @@ button.x{min-height:36px;min-width:36px;padding:0;font-size:20px;line-height:1;b
 .tb-send{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:10px 0;background:var(--bg);min-height:56px}
 .tb-send .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .tb-chip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 0;border-top:1px solid var(--line)}.tb-chip:first-of-type{border-top:0}.tb-chip .v{margin-left:auto}
-.tb-chip select{min-height:32px;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:14px}
+.tb-get{font-size:14px;margin:-4px 0 8px;padding:0 2px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.tb-get .lbl,.tb-dest .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.tb-dest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.tb-dest button{min-height:34px;padding:2px 12px;font-size:14px;border-radius:99px}.tb-dest button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
+.tb-chip .tb-to{color:var(--ink)}.tb-chip select{min-height:32px;font-weight:600;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:14px}
 .tb-tabs{margin:0 0 8px}.tb-tabs button{min-height:36px}
 input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .tb-lhead,.tb-row .main{display:grid;grid-template-columns:minmax(0,1fr) 2.6em 2.2em 6.2em 4.4em 4.6em;gap:6px;align-items:center}
@@ -1410,14 +1412,20 @@ function tbSuggest(X,E){
   const inDeal=new Set(TB.picks.map(p=>p.id)),prot=tbProt(),S=[];
   const pool=tid=>[...X.byTeam[tid].mlb,...X.byTeam[tid].pro.slice(0,40)].filter(a=>!inDeal.has(a.id)&&!(tid===teamId&&prot.has(a.id)));
   for(const e of Object.values(E)){if(e.tid===teamId||e.verdict==='yes'||e.verdict==='none')continue;
-    const need=-e.net+.5,src=Object.values(E).filter(x=>x.tid!==e.tid).sort((a,b)=>(b.tid===teamId)-(a.tid===teamId)||b.net-a.net)[0];if(!src)continue;
-    const c=pool(src.tid).map(a=>({a,w:tbW(a,e.tid,X)})).filter(x=>x.w>.5);
+    const need=-e.net+.5,srcs=Object.values(E).filter(x=>x.tid!==e.tid).sort((a,b)=>(b.tid===teamId)-(a.tid===teamId)||b.net-a.net);
+    /* your club first; in a three- or four-club deal, also the other club with the most to spare */
+    const spare=srcs.filter(x=>x.tid!==teamId&&x.net>.5).sort((a,b)=>b.net-a.net)[0];
+    for(const src of [srcs[0],spare].filter((x,i,arr)=>x&&arr.indexOf(x)===i)){
+    /* another club only gives what it can spare and still say yes */
+    const cap=src.tid===teamId?Infinity:src.net+src.tol;
+    const c=pool(src.tid).map(a=>({a,w:tbW(a,e.tid,X),k:tbW(a,src.tid,X)})).filter(x=>x.w>.5&&x.k<=cap);
     const one=c.filter(x=>x.w>=need).sort((x,y)=>x.w-y.w).slice(0,3);
     one.forEach(x=>S.push({to:e.tid,from:src.tid,ids:[x.a.id],w:x.w,why:`gets the ${teams[e.tid]?.teamName} to yes`}));
     if(one.length<3){const top=c.sort((x,y)=>y.w-x.w).slice(0,14);let best=null;
-      for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const w=top[i].w+top[j].w;if(w>=need&&(!best||w<best.w))best={ids:[top[i].a.id,top[j].a.id],w}}
+      for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const w=top[i].w+top[j].w;if(w>=need&&top[i].k+top[j].k<=cap&&(!best||w<best.w))best={ids:[top[i].a.id,top[j].a.id],w}}
       if(best)S.push({to:e.tid,from:src.tid,ids:best.ids,w:best.w,why:`together they get the ${teams[e.tid]?.teamName} to yes`});
-      else if(top.length)S.push({to:e.tid,from:src.tid,ids:top.slice(0,2).map(x=>x.a.id),w:top[0].w+(top[1]?.w||0),why:'still short, but closes most of the gap'})}}
+      else if(top.length){const two=top[1]&&top[0].k+top[1].k<=cap?top.slice(0,2):top.slice(0,1);
+        S.push({to:e.tid,from:src.tid,ids:two.map(x=>x.a.id),w:two.reduce((t,x)=>t+x.w,0),why:'still short, but closes most of the gap'})}}}}
   const me=E[teamId];
   if(me&&me.verdict!=='none'&&me.net<-me.tol&&Object.values(E).every(e=>e.tid===teamId||e.verdict==='yes')){
     /* you're overpaying: take a piece back, or ask for something extra */
@@ -1436,7 +1444,8 @@ function tbNorm(X){
   if(TB.teams.length>1)TB.picks.forEach(p=>{if(!p.to)p.to=tbDest(p.from)});
   TB.picks=TB.picks.filter(p=>TB.teams.includes(p.from)&&TB.teams.includes(p.to)&&p.from!==p.to&&(!X||X.A[p.id]?.team===p.from));
 }
-const tbDest=from=>from===teamId?TB.teams.find(t=>t!==teamId):teamId;
+/* where a clicked player goes: the club picked in his column's "Send to" buttons, else you (or, for your players, the first other club) */
+const tbDest=from=>{const d=TBUI.dest[from];return d&&d!==from&&TB.teams.includes(d)?d:from===teamId?TB.teams.find(t=>t!==teamId):teamId};
 /* add a player to the deal (his club joins it if needed; a fifth club replaces the last one) */
 function tbAdd(id,from,to){
   tbNorm(TBX);from=+from;if(!from||TB.picks.some(p=>p.id===id))return;
@@ -1447,7 +1456,7 @@ function tbAdd(id,from,to){
 const tbSgn=v=>(v<0?'−':'+')+$m(Math.abs(v));
 const tbVal=v=>`<span class="${v>=0?'vpos':'vneg'}">${tbSgn(v)}</span>`;
 const tbLvl=a=>a.kind==='pro'?`FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} WAR`;
-let TBUI={tab:{},q:{}};
+let TBUI={tab:{},q:{},dest:{}};
 async function tradeBuilder(box){
   box.innerHTML='<div class="empty"><span class="spin"></span>Loading every club’s 40-man roster and farm system for the trade builder…</div>';
   const X=await tbCtx(t=>{box.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`});
@@ -1462,12 +1471,14 @@ async function tradeBuilder(box){
     return L.map(a=>`<div class="tb-row${inDeal.has(a.id)?' on':''}"><button type="button" class="main" data-tbp="${a.id}" aria-pressed="${inDeal.has(a.id)}" title="${esc(a.line)}${a.ctl?' · '+esc(a.ctl):''}">
       <span class="nm">${inDeal.has(a.id)?'✓ ':''}${esc(a.name)}</span><span>${esc(a.pos)}</span><span>${esc(a.age)}</span><span class="note">${esc(tbLvl(a))}</span><span class="note">${a.on40?$m(a.sal):'minors'}</span><span>${tbVal(a.v)}</span></button>
       ${tid===teamId?`<button type="button" class="lk${prot.has(a.id)?' on':''}" data-tblock="${a.id}" aria-pressed="${prot.has(a.id)}" title="${prot.has(a.id)?'Untouchable: never suggested':'Mark untouchable'}" aria-label="Untouchable">${prot.has(a.id)?'🔒':'🔓'}</button>`:''}</div>`).join('')};
-  const col=tid=>{const out=TB.picks.filter(p=>p.from===tid),tab=TBUI.tab[tid]||'mlb',st=tbSit(X,tid),T=X.PD.teams[tid];
+  const col=tid=>{const out=TB.picks.filter(p=>p.from===tid),inc=TB.picks.filter(p=>p.to===tid),dst=tbDest(tid),tab=TBUI.tab[tid]||'mlb',st=tbSit(X,tid),T=X.PD.teams[tid];
     return `<div class="card tb-col" data-col="${tid}"><div class="tb-h"><div><b>${esc(teams[tid]?.name||'')}</b> ${tid===teamId?'<span class="badge you">Your club</span>':''}<div class="note">${esc(st)} · payroll ${$m(T?.sum.total)} · 40-man ${T?.players.length??'—'}</div></div>
       ${tid!==teamId?`<button type="button" class="x" data-tbrm="${tid}" aria-label="Remove ${esc(teams[tid]?.teamName||'')} from the deal">×</button>`:''}</div>
       <div class="tb-send"><div class="lbl">${esc(nm(tid))} send</div>${out.length?out.map(p=>{const a=X.A[p.id];return `<div class="tb-chip"><button class="pl" data-pid="${a.id}">${esc(a.name)}</button><span class="note">${esc(a.pos)} · ${esc(tbLvl(a))}</span>
-        ${TB.teams.length>2?`<label class="note">to ${fsel('tbto-'+a.id,TB.teams.filter(t=>t!==tid).map(t=>[t,nm(t)]),p.to)}</label>`:`<span class="note">to ${esc(nm(p.to))}</span>`}
+        ${TB.teams.length>2?`<label class="note tb-to">to ${fsel('tbto-'+a.id,TB.teams.filter(t=>t!==tid).map(t=>[t,nm(t)]),p.to)}</label>`:`<span class="note">to ${esc(nm(p.to))}</span>`}
         <span class="v">${tbVal(a.v)}</span><button type="button" class="x" data-tbx="${a.id}" aria-label="Take ${esc(a.name)} out of the deal">×</button></div>`}).join(''):'<div class="note" style="padding:6px 2px">Click players below to put them in the deal.</div>'}</div>
+      ${inc.length?`<div class="tb-get"><span class="lbl">${esc(nm(tid))} get</span> ${inc.map(p=>`<span class="tb-gi"><b>${esc(X.A[p.id].name)}</b> <span class="note">from ${esc(nm(p.from))}</span></span>`).join('')}</div>`:''}
+      ${TB.teams.length>2?`<div class="tb-dest" role="group" aria-label="Send ${esc(nm(tid))} players you click to"><span class="lbl">Players you click go to</span>${TB.teams.filter(t=>t!==tid).map(t=>`<button type="button" aria-pressed="${t===dst}" data-tbdest="${tid}:${t}">${esc(nm(t))}</button>`).join('')}</div>`:''}
       <div class="levels tb-tabs" role="tablist"><button type="button" aria-pressed="${tab==='mlb'}" data-tbtab="${tid}:mlb">40-man (${X.byTeam[tid].mlb.length})</button><button type="button" aria-pressed="${tab==='pro'}" data-tbtab="${tid}:pro">Prospects</button></div>
       <input class="tb-filter" data-tbf="${tid}" value="${esc(TBUI.q[tid]||'')}" placeholder="Filter: name or position (e.g. second baseman, lefty reliever)" autocomplete="off" aria-label="Filter ${esc(nm(tid))} players">
       <div class="tb-lhead"><span>Player</span><span>Pos</span><span>Age</span><span>WAR / grade</span><span>${PY()} salary</span><span>Value</span></div>
@@ -1495,7 +1506,7 @@ async function tradeBuilder(box){
       <button type="button" id="tbbal"${act?'':' disabled'}>Balance it for me</button><button type="button" id="tbclr"${act?'':' disabled'}>Clear deal</button></div>
       <div class="tb-cols">${TB.teams.map(col).join('')}</div>
       <h3 style="margin-top:18px">How each club reacts</h3>
-      ${act?`<div class="tb-verdict ${allYes&&me.verdict!=='no'?'yes':allYes?'close':'no'}">${allYes?(me.verdict==='no'?`<b>They’d take it, but you’re overpaying by about ${$m(-me.net)}.</b> See the suggestions below to get value back.`:`<b>This deal works for every club.</b> Each one gets at least as much as it gives.`):`<b>Not there yet.</b> ${parts.filter(e=>e.verdict!=='yes').map(e=>`The ${esc(teams[e.tid]?.teamName)} are about ${$m(-e.net)} short`).join('; ')}.`}</div>`:'<p class="note">Click players on either side to build a deal. You can add up to four clubs, and every player you add changes the numbers below instantly.</p>'}
+      ${act?`<div class="tb-verdict ${allYes&&me.verdict!=='no'?'yes':allYes?'close':'no'}">${allYes?(me.verdict==='no'?`<b>They’d take it, but you’re overpaying by about ${$m(-me.net)}.</b> See the suggestions below to get value back.`:`<b>This deal works for every club.</b> Each one gets at least as much as it gives.`):`<b>Not there yet.</b> ${parts.filter(e=>e.verdict!=='yes').map(e=>`The ${esc(teams[e.tid]?.teamName)} are about ${$m(-e.net)} short`).join('; ')}.`}</div>`:'<p class="note">Click players on either side to build a deal. You can add up to four clubs, and every player you add changes the numbers below instantly. With three or more clubs, pick where each club’s players go with its “Players you click go to” buttons, or change any player’s destination in his “to” menu.</p>'}
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
@@ -1508,6 +1519,7 @@ async function tradeBuilder(box){
     box.querySelectorAll('[data-tbsug]').forEach(b=>b.onclick=()=>{const s=S[+b.dataset.tbsug];s.ids.forEach(id=>{if(!TB.picks.some(p=>p.id===id))TB.picks.push({id,from:s.from,to:s.to})});tbSave();draw()});
     box.querySelectorAll('[data-tbx]').forEach(b=>b.onclick=()=>{TB.picks=TB.picks.filter(p=>p.id!==+b.dataset.tbx);tbSave();draw()});
     box.querySelectorAll('[data-tbrm]').forEach(b=>b.onclick=()=>{const id=+b.dataset.tbrm;TB.teams=TB.teams.filter(t=>t!==id);TB.picks=TB.picks.filter(p=>p.from!==id&&p.to!==id);tbNorm(X);tbSave();draw()});
+    box.querySelectorAll('[data-tbdest]').forEach(b=>b.onclick=()=>{const[f,t]=b.dataset.tbdest.split(':').map(Number);TBUI.dest[f]=t;draw()});
     box.querySelectorAll('[data-tbtab]').forEach(b=>b.onclick=()=>{const[t,k]=b.dataset.tbtab.split(':');TBUI.tab[t]=k;draw()});
     TB.picks.forEach(p=>{const s=$('#tbto-'+p.id);if(s)s.onchange=()=>{p.to=+s.value;tbSave();draw()}});
     const bindList=el=>{el.querySelectorAll('[data-tbp]').forEach(b=>b.onclick=()=>{const id=+b.dataset.tbp,a=X.A[id];if(TB.picks.some(p=>p.id===id))TB.picks=TB.picks.filter(p=>p.id!==id);else TB.picks.push({id,from:a.team,to:tbDest(a.team)});tbSave();draw()});
