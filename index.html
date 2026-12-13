@@ -139,6 +139,9 @@ button.chip{cursor:pointer}.airead{background:var(--panel);border:1px solid var(
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 .mv{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:12px}
 .mv .ty{font-size:12px;color:var(--mute)}
+.xl{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle;white-space:nowrap}.xl a{font-size:10.5px;font-weight:600;line-height:1;padding:2px 4px;border:1px solid var(--line);border-radius:4px;color:var(--mute);text-decoration:none}.xl a:hover{color:var(--ink);border-color:var(--mute)}
+.xlb{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.xlb a{font-size:13px;font-weight:600;padding:3px 10px;border:1px solid var(--field-line);background:var(--field2);border-radius:999px;color:var(--chalk);text-decoration:none}.xlb a:hover{border-color:var(--chalk2)}
+.src{font-size:12px;margin-left:6px;white-space:nowrap}
 .res{display:flex;flex-direction:column;gap:6px;margin-top:8px}.res button{text-align:left;min-height:44px}
 /* player name suggestions under a search box (acAttach) */
 .ac{position:absolute;left:0;right:0;top:100%;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgb(0 0 0/.22);margin-top:4px;max-height:380px;overflow:auto;padding:4px}
@@ -391,7 +394,7 @@ nav>a.agentnav{margin-left:auto}
   </nav>
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
-<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:var(--chalk2)"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
+<dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:var(--chalk2)"></div><div id="dx2" class="xlb"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
 <script>window.GM_CT_READY=new Promise(r=>window.__ctDone=r);setTimeout(()=>window.__ctDone(),10000);</script>
 <!-- real contracts (data file next to this page; falls back to the live site copy if this page was opened on its own) -->
 <!-- front-office snapshot (data file next to this page; falls back to the live site copy) -->
@@ -457,6 +460,18 @@ applyTeamTheme(teamId);
 const loading=t=>main.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`;
 const fail=e=>main.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`;
 
+/* ---------- links out to each player's real pages and each move's official source ----------
+   Both sites take MLB's own player id, so no lookup is needed: Baseball Reference's redirect sends it to the player's
+   major league page (or his minor league "register" page if he hasn't reached the majors), and MLB.com/player/<id> works for every pro.
+   MLB.com keeps each club's official transaction log by month at mlb.com/<club>/roster/transactions/<year>/<month>. */
+const bbrefUrl=id=>`https://www.baseball-reference.com/redirect.fcgi?player=1&mlb_ID=${encodeURIComponent(id)}`;
+const mlbUrl=id=>`https://www.mlb.com/player/${encodeURIComponent(id)}`;
+const xlinks=id=>id?`<span class="xl"><a href="${bbrefUrl(id)}" target="_blank" rel="noopener" title="Baseball Reference page (opens in a new tab)">BR</a><a href="${mlbUrl(id)}" target="_blank" rel="noopener" title="MLB.com page (opens in a new tab)">MLB</a></span>`:'';
+const clubSlug=id=>{const n=(teams[id]?.teamName||'').toLowerCase().replace(/[^a-z]/g,'');return n};
+const txUrl=t=>{const id=[t.toTeam?.id,t.fromTeam?.id].find(i=>teams[i]),d=String(t.effectiveDate||t.date||'').slice(0,7).split('-');
+  return id&&d.length===2?`https://www.mlb.com/${clubSlug(id)}/roster/transactions/${d[0]}/${d[1]}`:'https://www.mlb.com/transactions'};
+const txSrc=t=>`<a class="src" href="${txUrl(t)}" target="_blank" rel="noopener" title="${esc(teams[[t.toTeam?.id,t.fromTeam?.id].find(i=>teams[i])]?.name||'MLB')}'s official transaction log on MLB.com, ${esc(String(t.date||'').slice(0,7))}">MLB.com report ↗</a>`;
+
 /* ---------- sortable stat tables ---------- */
 const HIT=[['G','gamesPlayed'],['PA','plateAppearances'],['AVG','avg'],['OBP','obp'],['SLG','slg'],['OPS','ops'],['HR','homeRuns'],['RBI','rbi'],['SB','stolenBases'],['BB%',s=>s.plateAppearances?(100*s.baseOnBalls/s.plateAppearances).toFixed(1):''],['K%',s=>s.plateAppearances?(100*s.strikeOuts/s.plateAppearances).toFixed(1):'']];
 const PIT=[['G','gamesPlayed'],['GS','gamesStarted'],['W-L',s=>s.wins!=null?s.wins+'-'+(s.losses??0):''],['IP','inningsPitched'],['ERA','era'],['WHIP','whip'],['K','strikeOuts'],['BB','baseOnBalls'],['K/9','strikeoutsPer9Inn'],['BB/9','walksPer9Inn'],['SV','saves']];
@@ -469,7 +484,7 @@ function statTable(players,cols,opt={}){
   const leaders=cols.map((c,i)=>{const nums=rows.map(r=>parseFloat(r.cells[i+4])).filter(n=>!isNaN(n));if(nums.length<3||['G','GS','PA','IP'].includes(c[0])||Math.max(...nums)===Math.min(...nums))return null;return LOWBEST.has(c[0])?Math.min(...nums):Math.max(...nums)});
   const id='t'+Math.random().toString(36).slice(2,8);
   return `<div class="scroll"><table class="d" id="${id}"><thead><tr>${head.map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr${r.p.cls?` class="${r.p.cls}"`:''}>${r.cells.map((c,i)=>{
-    if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
+    if(i===0)return `<td><button class="pl" data-pid="${esc(r.p.id)}">${esc(c)}</button>${xlinks(r.p.id)}${r.p.note?`<span class="tag">${esc(r.p.note)}</span>`:''}</td>`;
     const lead=i>=4&&leaders[i-4]!==null&&parseFloat(c)===leaders[i-4]&&opt.lead!==false;
     return `<td class="${i<3?'l':''}${lead?' lead':''}">${esc(c)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
@@ -929,7 +944,7 @@ function advTable(rows,cols,extra=[]){
   if(!rows.length)return '<div class="empty">No players match.</div>';
   const pcts=cols.map(([k,,dir])=>{if(!dir)return null;const v=rows.map(r=>num(r[k])).filter(x=>!isNaN(x)).sort((a,b)=>a-b);return x=>{if(isNaN(x)||v.length<5)return null;let lo=0,hi=v.length;while(lo<hi){const m=(lo+hi)>>1;v[m]<x?lo=m+1:hi=m}const p=lo/(v.length-1);return dir>0?p:1-p}});
   const shade=p=>{if(p==null)return '';const a=(Math.abs(p-.5)*.8).toFixed(2);return p>=.5?`background:rgba(200,70,60,${a})`:`background:rgba(55,105,185,${a})`};
-  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3&&i<4+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button></td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3&&i<4+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button>${xlinks(r.id)}</td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const fsel=(id,opts,val)=>`<select id="${id}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
 
@@ -2217,7 +2232,7 @@ async function viewInj(){
   try{const st=new Date(today);st.setDate(st.getDate()-30);
     const r=await get(`/transactions?startDate=${ymd(st)}&endDate=${ymd(today)}&sportId=1`);
     const mv=(r.transactions||[]).filter(t=>t.description&&/injured list/i.test(t.description)&&teams[t.toTeam?.id]).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,40);
-    if($('#imv'))$('#imv').innerHTML=mv.length?mv.map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(abbr(t.toTeam?.id))}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">history</button>`:''}</div></div>`).join(''):`<p class="note">No injured list moves by big-league clubs in the last 30 days${today.getMonth()>=10||today.getMonth()<2?' (normal in the offseason)':''}.</p>`}catch(e){if($('#imv'))$('#imv').innerHTML='<p class="note">Couldn’t load recent moves.</p>'}
+    if($('#imv'))$('#imv').innerHTML=mv.length?mv.map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(abbr(t.toTeam?.id))}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">history</button>${xlinks(t.person.id)}`:''}${txSrc(t)}</div></div>`).join(''):`<p class="note">No injured list moves by big-league clubs in the last 30 days${today.getMonth()>=10||today.getMonth()<2?' (normal in the offseason)':''}.</p>`}catch(e){if($('#imv'))$('#imv').innerHTML='<p class="note">Couldn’t load recent moves.</p>'}
 }
 
 /* ---------- transactions ---------- */
@@ -2232,7 +2247,7 @@ async function viewMoves(){
   <div class="filters"><label>Period ${fsel('mdays',[['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days']],days)}</label><label>Type ${fsel('mtype',[['all','All types'],...types.map(t=>[t,t])],MV.type||'all')}</label><label>Club ${fsel('mclub',[['all','All clubs'],['mine','My club only']],MV.club||'all')}</label><label>Search<input id="mq" placeholder="Player or word"></label></div><div id="mout"></div>`;
   const draw=()=>{const q=$('#mq').value.toLowerCase();
     const rows=all.filter(t=>(MV.type&&MV.type!=='all'?t.typeDesc===MV.type:true)&&(MV.club==='mine'?(t.toTeam?.id===teamId||t.fromTeam?.id===teamId):true)&&(!q||t.description.toLowerCase().includes(q)));
-    $('#mout').innerHTML=rows.length?`<p class="note">${rows.length} moves${rows.length>400?' · showing the latest 400':''}</p>`+rows.slice(0,400).map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`).join(''):'<div class="empty">No moves match.</div>'};
+    $('#mout').innerHTML=rows.length?`<p class="note">${rows.length} moves${rows.length>400?' · showing the latest 400':''}</p>`+rows.slice(0,400).map(t=>`<div class="mv"><div class="note">${esc(parseYmd(t.date).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">player card</button>${xlinks(t.person.id)}`:''}${txSrc(t)}</div></div>`).join(''):'<div class="empty">No moves match.</div>'};
   const save=()=>store.set('mv',JSON.stringify(MV));
   $('#mdays').onchange=e=>{MV.days=e.target.value;save();viewMoves().catch(fail)};
   $('#mtype').onchange=e=>{MV.type=e.target.value;save();draw()};$('#mclub').onchange=e=>{MV.club=e.target.value;save();draw()};$('#mq').oninput=draw;
@@ -2406,7 +2421,7 @@ function pitchMixBlock(A,name){
   </tbody></table></div><p class="note">From MLB pitch tracking: ${total?total.toLocaleString()+' pitches in '+A.y:A.y}. Usage = share of all his pitches; speed changes of 1 mph or more are coloured (green faster, red slower) and usage changes of 3 points or more are in bold.</p>`;
 }
 async function openPlayer(id){
-  const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';if(!d.open)d.showModal();
+  const d=$('#dlg');$('#dn').textContent='Loading…';$('#dm').textContent='';$('#dx2').innerHTML=`<a href="${bbrefUrl(id)}" target="_blank" rel="noopener">Baseball Reference ↗</a><a href="${mlbUrl(id)}" target="_blank" rel="noopener">MLB.com ↗</a>`;$('#dbody').innerHTML='<div class="empty"><span class="spin"></span></div>';if(!d.open)d.showModal();
   try{
     const p=(await get(`/people/${id}?hydrate=currentTeam,stats(group=[hitting,pitching],type=[yearByYear],leagueListId=mlb_milb)`)).people[0];
     $('#dn').textContent=p.fullName+(p.primaryNumber?' #'+p.primaryNumber:'');
@@ -3546,7 +3561,7 @@ async function viewDesk(quiet){
   let rec=null;(stand?.records||[]).forEach(r=>r.teamRecords.forEach(t=>{if(t.team.id===tid)rec={w:t.wins,l:t.losses,rk:t.divisionRank,div:DIV[r.division?.id]}}));
   const up=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=d0).slice(0,6);
   const nd=up[0];
-  const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">report</button>`:''}</div></div>`;
+  const moveRow=t=>`<div class="mv"><div class="note">${esc(fmtD(t.date))}<div class="ty">${esc(t.typeDesc||'')}</div></div><div>${esc(t.description)}${t.person?` <button class="pl" data-pid="${esc(t.person.id)}" style="font-size:14px">player card</button>${xlinks(t.person.id)}`:''}${txSrc(t)}</div></div>`;
   const bigL=(lMoves||[]).filter(t=>['TR','SFA','SGN','CLW','REL'].includes(t.typeCode)&&t.description&&!/minor league contract/i.test(t.description)).filter((t,i,a)=>a.findIndex(u=>u.description===t.description)===i).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);
   const news=(j,n)=>(j?.articles||[]).filter(a=>a.headline&&(a.categories||[]).filter(c=>c.type==='league').every(c=>c.leagueId===10)).slice(0,n).map(a=>`<li><a href="${esc(a.links?.web?.href||'#')}" target="_blank" rel="noopener">${esc(a.headline)}</a><div class="note">${esc(a.description||'')} · ${esc(ago(a.published))}</div></li>`).join('');
   const lst=(arr,f)=>arr.length?arr.map(f).join(', '):'<span class="note">None</span>';
