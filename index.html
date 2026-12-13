@@ -203,6 +203,22 @@ input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .tgt td.tgw{white-space:normal;min-width:14em;max-width:34em}.tgt td.tgw div{margin:2px 0}
 @media(max-width:600px){.tgl li{grid-template-columns:1fr;gap:2px}}
 .ctsum{border:1px solid var(--line);border-left:4px solid var(--field2,#1f4f8f);border-radius:10px;padding:10px 14px;margin:0 0 16px}.ctsum .big{font:700 22px/1.2 "Barlow Condensed",sans-serif}.ctsum .row{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:6px;font-size:15px}.ctsum .row b{font-weight:700}
+.fneeds td.nc{text-align:center;min-width:92px}.nc b{display:block;font-size:13px}.nc small{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;margin:auto}
+.nc.ok{background:var(--good-bg)}.nc.ok b{color:var(--good)}.nc.weak,.nc.thin,.nc.age{background:var(--warn-bg)}.nc.weak b,.nc.thin b,.nc.age b{color:var(--warn)}
+.nc.open{background:var(--bad-bg)}.nc.open b{color:var(--hot)}.nc.farm{background:var(--accent-bg);box-shadow:inset 0 0 0 2px var(--accent)}.nc.farm b{color:var(--accent)}.nc small.fh{color:var(--accent);font-weight:600}
+.nlegend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.nlegend .nc{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px}
+.nlegend .ok{color:var(--good)}.nlegend .weak,.nlegend .thin,.nlegend .age{color:var(--warn)}.nlegend .open{color:var(--hot)}.nlegend .farm{color:var(--accent)}
+.vb{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:1px 10px;margin-bottom:2px}.vb.good{background:var(--good-bg);color:var(--good)}.vb.warn{background:var(--warn-bg);color:var(--warn)}.vb.hot{background:var(--bad-bg);color:var(--hot)}
+.fneeds .fh_{font-size:13px;color:var(--mute);font-weight:600}.fneeds .fh_.c{text-align:center}.fneeds td.wrapr{white-space:normal;max-width:260px}.fneeds tr.top_ td{border-bottom:0;padding-bottom:2px}.fneeds tr.sub_ td{padding-top:2px;white-space:normal;font-size:14px}.fneeds tr.sub_:hover,.fneeds tr.top_:hover{background:none}.fneeds .why_{margin-bottom:2px}
+.fneeds tr.v-no td:first-child{box-shadow:inset 4px 0 var(--hot)}.fneeds tr.v-help td:first-child{box-shadow:inset 4px 0 var(--good)}.fneeds tr.v-later td:first-child{box-shadow:inset 4px 0 var(--warn)}.fneeds tr.v-set td:first-child{box-shadow:inset 4px 0 var(--line)}
+.kpi b.up{color:var(--good)}.kpi b.dn{color:var(--hot)}.fneeds .up{color:var(--good);font-weight:600}.fneeds .dn{color:var(--hot);font-weight:600}
+.needsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin:14px 0}.nbox{background:var(--panel);border:1px solid var(--line);border-top:4px solid;border-radius:12px;padding:10px 14px}.nbox.good{border-top-color:var(--good)}.nbox.hot{border-top-color:var(--hot)}.nbox ul{margin:6px 0;padding-left:18px}.nbox li{margin:4px 0}
+.smon{margin:0 0 14px}.smon h4{margin:0 0 6px;font:700 20px "Barlow Condensed",sans-serif}.smon h4 .note{font:400 14px Barlow,sans-serif}
+.sgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.sh{font-size:12px;color:var(--mute);text-align:center;font-weight:600}
+.sd{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:58px;padding:2px 4px;font-size:12px;line-height:1.25}.sd.e{background:transparent;border-color:transparent}.sd.today{outline:2px solid var(--accent)}
+.sd .dn_{display:block;color:var(--mute);font-size:11px}.sg{border-radius:4px;padding:1px 3px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}.sg.h{background:var(--accent-bg)}
+.sg b{display:block;font-weight:700}.sg i{display:block;font-style:normal;color:var(--mute)}.sg em{display:block;font-style:normal;font-size:11px;color:var(--accent);font-weight:600}.sg.w b{color:var(--good)}.sg.l b{color:var(--hot)}.sg.off{color:var(--mute);text-decoration:line-through}
+@media(max-width:640px){.sd{min-height:44px;font-size:10px}}
 .estnote{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:10px;padding:10px 14px;font-size:15px;margin:0 0 16px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:16px}
 .kpis.k6{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}.kpis.kdesk{grid-template-columns:repeat(auto-fit,minmax(165px,1fr));margin-bottom:12px}
@@ -700,12 +716,12 @@ function orgRecords(mt,S,P){
 const pctS=v=>fmt(v,3);
 async function viewFarm(){
   const tm=teams[teamId],v=FS.view;
-  const T=[['sum','Standings & playoffs'],['pros','Top prospects'],['cmp','Compare all 30 farm systems'],['ros','Rosters by level']];
-  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">The ${season} season for the club’s minor league teams (called affiliates): how each one did, the best prospects and how the system compares with the other 29 clubs</div></div></div>
+  const T=[['sum','Standings & playoffs'],['sch','Schedules'],['pros','Top prospects'],['need','Needs & farm help'],['cmp','Compare all 30 farm systems'],['ros','Rosters by level']];
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} farm system</h2><div class="note">The ${season} season for the club’s minor league teams (called affiliates): how each one did, their schedules, the best prospects, where they can fill the big-league club’s needs and how the system compares with the other 29 clubs</div></div></div>
   <div class="levels" role="tablist">${T.map(([k,l])=>`<button aria-pressed="${k===v}" data-fv="${k}">${esc(l)}</button>`).join('')}</div><div id="farmtop"><div class="empty"><span class="spin"></span>Loading…</div></div>`;
   main.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{FS.view=b.dataset.fv;store.set('farmView',FS.view);viewFarm().catch(fail)});
   const body=$('#farmtop');
-  try{await ({sum:farmSum,pros:farmPros,cmp:farmCmp,ros:farmRosters}[v]||farmSum)(body)}
+  try{await ({sum:farmSum,sch:farmSched,pros:farmPros,need:farmNeeds,cmp:farmCmp,ros:farmRosters}[v]||farmSum)(body)}
   catch(e){body.innerHTML=`<div class="empty">Couldn't load MLB data (${esc(e.message)}). Check your internet connection and reload.</div>`}
 }
 async function farmSum(body){
@@ -826,6 +842,141 @@ async function farmRosters(body){
   const r=await get(`/teams/${af.id}/roster?rosterType=fullSeason&season=${season}&hydrate=person(stats(type=season,season=${season},sportId=${af.sport.id},group=[hitting,pitching]))`);
   const ro=r.roster||[];
   $('#farmbody').innerHTML=`<p class="note">${esc(af.name)} (${esc(LEVEL[af.sport.id])}${af.league?.name?', '+esc(af.league.name):''}) · ${ro.length} players used this season</p>${ro.length?rosterSections(ro):'<div class="empty">No roster published for this club.</div>'}`;
+}
+/* ---------- Farm system: each affiliate's schedule ----------
+   Live from MLB's /schedule for one minor league club and season. Next season's schedule is shown once MLB publishes it. */
+const FSCH={};
+const schShort=t=>t?.shortName||t?.locationName||t?.teamName||t?.name||'';
+async function farmSched(body){
+  const mt=await milbTeams();
+  const affs=Object.values(mt).filter(t=>t.org===teamId).sort((a,b)=>a.lv-b.lv||a.name.localeCompare(b.name));
+  if(!affs.length){body.innerHTML='<div class="empty">No affiliates found for this season.</div>';return}
+  if(!affs.find(t=>t.id===farmLevel))farmLevel=affs[0].id;
+  const af=affs.find(t=>t.id===farmLevel);
+  const yrs=[...new Set([PY(),season])].sort((a,b)=>b-a);
+  if(!yrs.includes(FSCH.yr))FSCH.yr=yrs[0];
+  body.innerHTML=`<div class="levels">${affs.map(t=>`<button aria-pressed="${t.id===farmLevel}" data-saff="${t.id}"><b>${esc(LEVEL[t.lv])}</b> · ${esc(t.name)}</button>`).join('')}</div>
+  ${yrs.length>1?`<div class="levels">${yrs.map(y=>`<button aria-pressed="${y===FSCH.yr}" data-syr="${y}">${y} schedule</button>`).join('')}</div>`:''}
+  <div id="schbody"><div class="empty"><span class="spin"></span>Loading the ${esc(af.name)} ${FSCH.yr} schedule…</div></div>`;
+  body.querySelectorAll('[data-saff]').forEach(b=>b.onclick=()=>{farmLevel=+b.dataset.saff;farmSched(body).catch(fail)});
+  body.querySelectorAll('[data-syr]').forEach(b=>b.onclick=()=>{FSCH.yr=+b.dataset.syr;farmSched(body).catch(fail)});
+  const yr=FSCH.yr;
+  const r=await get(`/schedule?sportId=${af.lv}&teamId=${af.id}&season=${yr}&gameType=R,F,D,L,W,C&hydrate=team,venue`).catch(()=>({dates:[]}));
+  const gs=[],seen=new Set();
+  for(const d of r.dates||[])for(const g of d.games||[]){if(seen.has(g.gamePk))continue;seen.add(g.gamePk);
+    const home=g.teams?.home?.team?.id===af.id,me=home?g.teams.home:g.teams.away,op=home?g.teams.away:g.teams.home;
+    const st=g.status||{},fin=st.abstractGameState==='Final'&&me.score!=null&&op.score!=null,off=/postpon|cancel|suspend/i.test(st.detailedState||'');
+    gs.push({d:g.officialDate||d.date,t:g.gameDate,home,op:op.team,opn:schShort(op.team),venue:g.venue?.name||'',fin,off,state:st.detailedState||'',
+      res:fin?(me.score>op.score?'W':me.score<op.score?'L':'T'):'',sc:fin?`${me.score}-${op.score}`:'',po:g.gameType!=='R',ser:g.seriesDescription||''})}
+  const box=$('#schbody');if(!box)return;
+  if(!gs.length){const other=yrs.find(y=>y!==yr);
+    box.innerHTML=`<div class="empty">MLB hasn’t published the ${esc(af.name)} ${yr} schedule yet.${other?` <button class="chip" id="schother">Show ${other} instead</button>`:''}</div>`;
+    if(other)$('#schother').onclick=()=>{FSCH.yr=other;farmSched(body).catch(fail)};return}
+  gs.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:String(a.t).localeCompare(String(b.t)));
+  const reg=gs.filter(g=>!g.po),played=gs.filter(g=>g.fin),W=played.filter(g=>g.res==='W').length,Lo=played.filter(g=>g.res==='L').length;
+  const nowS=ymd(today),next=gs.find(g=>!g.fin&&!g.off&&g.d>=nowS);
+  const fmtD=s=>parseYmd(s).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const tm=s=>{if(!s)return '';const d=new Date(s);return d.getUTCHours()===0&&d.getUTCMinutes()===0||isNaN(d)?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+  /* most-played opponents */
+  const opc={};reg.forEach(g=>opc[g.opn]=(opc[g.opn]||0)+1);const topOp=Object.entries(opc).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const byDay={};gs.forEach(g=>(byDay[g.d]??=[]).push(g));
+  const months=[...new Set(gs.map(g=>g.d.slice(0,7)))];
+  const cell=g=>`<div class="sg ${g.off?'off':g.res==='W'?'w':g.res==='L'?'l':''}${g.home?' h':''}" title="${esc((g.home?'Home vs ':'Away at ')+g.op?.name+(g.venue?' · '+g.venue:'')+(g.ser?' · '+g.ser:'')+(g.off?' · '+g.state:''))}">${g.home?'vs':'@'} ${esc(g.opn)}${g.fin?`<b>${g.res} ${g.sc}</b>`:g.off?`<b>${esc(/postpon/i.test(g.state)?'PPD':g.state)}</b>`:tm(g.t)?`<i>${tm(g.t)}</i>`:''}${g.po?'<em>Playoffs</em>':''}</div>`;
+  const cal=m=>{const [y,mo]=m.split('-').map(Number),first=new Date(y,mo-1,1),n=new Date(y,mo,0).getDate(),pad=first.getDay();
+    const mg=gs.filter(g=>g.d.startsWith(m)),mw=mg.filter(g=>g.res==='W').length,ml=mg.filter(g=>g.res==='L').length,hm=mg.filter(g=>g.home).length;
+    let c='';for(let i=0;i<pad;i++)c+='<div class="sd e"></div>';
+    for(let d=1;d<=n;d++){const k=`${m}-${String(d).padStart(2,'0')}`,day=byDay[k]||[];c+=`<div class="sd${day.length?'':' e'}${k===nowS?' today':''}"><span class="dn_">${d}</span>${day.map(cell).join('')}</div>`}
+    return `<div class="smon"><h4>${first.toLocaleDateString('en-US',{month:'long',year:'numeric'})} <span class="note">${mg.length} games · ${hm} home${mw+ml?` · ${mw}-${ml}`:''}</span></h4>
+    <div class="sgrid">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="sh">${x}</div>`).join('')}${c}</div></div>`};
+  box.innerHTML=`<div class="kpis">
+    <div class="kpi mine"><span>${esc(af.name)}</span><b>${reg.length}</b><small>${esc(LEVEL[af.lv])} games in ${yr} · ${reg.filter(g=>g.home).length} home, ${reg.filter(g=>!g.home).length} away</small></div>
+    <div class="kpi"><span>${played.length?'Record in these games':'Season'}</span><b>${played.length?`${W}-${Lo}`:fmtD(gs[0].d)}</b><small>${played.length?`${played.length} played${gs.some(g=>g.po)?', playoffs included':''}`:`opens · ends ${fmtD(gs.at(-1).d)}`}</small></div>
+    <div class="kpi"><span>Next game</span><b style="font-size:24px">${next?(next.home?'vs ':'@ ')+esc(next.opn):'—'}</b><small>${next?fmtD(next.d)+(tm(next.t)?' · '+tm(next.t):''):'none scheduled'}</small></div>
+    <div class="kpi"><span>Plays most</span><b style="font-size:24px">${topOp.map(([n])=>esc(n)).join(', ')||'—'}</b><small>${topOp.map(([,c])=>c).join(', ')} games</small></div></div>
+  <p class="note">Each day shows the opponent (“vs” is at home, shaded; “@” is away), then the result or the start time in your time zone. <span class="sg w" style="display:inline-block"><b>W</b></span> win, <span class="sg l" style="display:inline-block"><b>L</b></span> loss. Hover a game for the ballpark. Schedule and results are MLB’s official ones and can change (rainouts, doubleheaders).</p>
+  ${months.map(cal).join('')}`;
+}
+
+/* ---------- Farm system: where the big-league club is thin now or soon, and whether the farm can fill it ----------
+   Uses the 40-man roster, this season's MLB stats (WAR by position, same as the Roster tab), real contracts (contracts.js)
+   and the Top prospects pool. Ready-by years and verdicts are GM Desk estimates. */
+const NEED_FIT={C:['C'],'1B':['1B','DH'],'2B':['2B','DH'],'3B':['3B','1B','DH'],SS:['SS','2B','3B','DH'],LF:['LF','RF','DH'],RF:['RF','LF','DH'],CF:['CF','LF','RF','DH'],OF:['LF','CF','RF','DH'],IF:['2B','3B','SS','1B'],DH:['DH']};
+const NEED_AGE=35;
+/* when a prospect could help in the majors: Triple-A next season, then a year per level below, a year sooner for the very best */
+const etaOf=p=>Math.max(PY(),PY()+({11:0,12:1,13:2,14:3,16:4}[p.lv]??4)-(p.fv>=60&&p.lv>11?1:0));
+const prospectFits=p=>{if(p.isP){const s=p.st||{};return (s.gamesStarted||0)>=(s.gamesPlayed||1)/2?['SP','RP']:['RP']}return NEED_FIT[p.pos]||['DH']};
+/* the last season the club controls a player: his contract (or free agency year) from contracts.js, otherwise six years from his debut */
+function ctrlThrough(id,debut){const c=ctOf(id);
+  const svc=debut?Math.max(0,PY()-+String(debut).slice(0,4)):0,est=PY()+Math.max(0,5-svc);
+  if(c){const e=c.k==='con'?ctEnd(c):c.fa?c.fa-1:Math.max(ctEnd(c)||0,est);if(e)return{y:e,real:c.k==='con'||!!c.fa,opt:ctOpts(c).filter(o=>o.y>e).map(o=>o.y)}}
+  return{y:est,real:false,opt:[]}}
+async function farmNeeds(body){
+  body.innerHTML='<div class="empty"><span class="spin"></span>Loading the 40-man roster, every MLB player’s season, contracts and every prospect…</div>';
+  const [ro,L,pool]=await Promise.all([get(`/teams/${teamId}/roster?rosterType=40Man&hydrate=person`),league(),milbPool(),ctLoad()]);
+  const tm=teams[teamId],YRS=[0,1,2,3].map(i=>PY()+i),thisYr=today.getFullYear();
+  const H={},Pi={};L.H.forEach(r=>H[r.id]=r);L.Pi.forEach(r=>Pi[r.id]=r);
+  const ranks={};teamNeeds(L).forEach(n=>ranks[n.b]=n);
+  /* every 40-man player in one position group, with playing time, WAR, age and control */
+  const grp={};BUCKETS.forEach(b=>grp[b]=[]);
+  for(const e of ro.roster||[]){const p=e.person||{},id=p.id,ab=e.position?.abbreviation||p.primaryPosition?.abbreviation;
+    const isP=e.position?.type==='Pitcher'||ab==='P';
+    const row=isP?Pi[id]:H[id];
+    let b=isP?(row?.Pos||'RP'):(ab==='OF'?'LF':ab);if(ab==='TWP')b=Pi[id]?'SP':'DH';if(!BUCKETS.includes(b))continue;
+    const age=+(p.currentAge||L.P[id]?.age)||null,ctl=ctrlThrough(id,p.mlbDebutDate||L.P[id]?.debut);
+    grp[b].push({id,name:p.fullName,age,war:row?.WAR??null,pt:isP?(b==='SP'?(row?.GS||0)*6+(row?.IP||0):(row?.IP||0)+(row?.WAR||0)*20):(row?.PA||0),ctl,il:e.status&&e.status.code!=='A'?e.status.description:''})}
+  BUCKETS.forEach(b=>grp[b].sort((x,y)=>y.pt-x.pt||(y.war??-9)-(x.war??-9)));
+  const ageIn=(p,y)=>p.age?p.age+(y-thisYr):null;
+  const mine=pool.filter(p=>p.org===teamId).map(p=>({...p,eta:etaOf(p),fits:prospectFits(p)}));
+  const cands=b=>mine.filter(p=>p.fits.includes(b)&&p.fv>=45).sort((x,y)=>(x.fits[0]===b?0:1)-(y.fits[0]===b?0:1)||y.fv-x.fv||x.eta-y.eta||y.rs-x.rs);
+  const rows=BUCKETS.map(b=>{
+    const g=grp[b],rk=ranks[b],weakNow=rk&&rk.rank>=21,pit=b==='SP'||b==='RP',want=b==='SP'?5:b==='RP'?5:1,top=g.slice(0,want);
+    const C=cands(b);
+    const cells=YRS.map((y,i)=>{let st,txt,who=[];
+      if(pit){const n=top.filter(p=>p.ctl.y>=y).length,need=b==='SP'?4:3;
+        st=n>=need?'ok':n===need-1?'thin':'open';txt=`${n} of ${want} signed`;if(st==='ok'&&weakNow&&i===0)st='weak'}
+      else{const s=top[0];
+        if(!s||s.ctl.y<y){st='open';txt=s?`${esc(s.name.split(' ').slice(-1)[0])} gone`:'nobody'}
+        else{const a=ageIn(s,y);txt=`${esc(s.name.split(' ').slice(-1)[0])}${a?' ('+a+')':''}`;st=a>=NEED_AGE?'age':weakNow&&i<2?'weak':'ok'}}
+      if(st!=='ok'){const f=C.find(p=>p.fv>=50&&p.eta<=y);if(f){who=[f];if(st==='open'||st==='thin')st='farm'}}
+      return{y,st,txt,who}});
+    const needAt=cells.find(c=>c.st!=='ok');
+    const best=C[0]||null;
+    let v,vt;
+    if(!needAt){v='set';vt=`Covered through ${YRS.at(-1)}.`+(best?` Depth in the farm: ${esc(best.name)}.`:'')}
+    else{const ny=needAt.y,ready=C.filter(p=>p.fv>=50&&p.eta<=ny),later=C.filter(p=>p.fv>=50&&p.eta<=ny+2||p.fv>=45&&p.eta<=ny);
+      if(ready.length){v='help';vt=`${esc(ready[0].name)} (${esc(ready[0].pos)}, ${esc(LVN[ready[0].lv])}, est. grade ${ready[0].fv}) could be ready by ${ready[0].eta}${ready.length>1?`, with ${ready.slice(1,3).map(p=>esc(p.name)).join(' and ')} behind him`:''}.`}
+      else if(later.length){v='later';vt=`${esc(later[0].name)} (${esc(later[0].pos)}, ${esc(LVN[later[0].lv])}, est. grade ${later[0].fv}) is the best bet, ready about ${later[0].eta}. That’s ${later[0].eta>ny?'after the need starts in '+ny:'in time, but as a fringe regular'}, so plan a stopgap.`}
+      else{v='no';vt=`No prospect graded 45+ who plays ${b==='SP'?'in the rotation':b==='RP'?'in relief':POSNAME[b].toLowerCase()} is close. Look to a <a href="#trade">trade</a> or <a href="#fa">free agency</a>.`}}
+    return{b,g,top,rk,weakNow,cells,needAt,v,vt,C}});
+  const VL={set:['Set','good'],help:['Farm can help','good'],later:['Farm help comes later','warn'],no:['Farm can’t help','hot']};
+  const why=x=>{const c=x.needAt;if(!c)return '';const s=x.top[0];
+    if(c.st==='weak'||x.weakNow&&c.y===PY())return `Weak now: ${ordinal(x.rk.rank)} of 30 in ${season} WAR here.`;
+    if(c.st==='age')return `${esc(s.name)} turns ${ageIn(s,c.y)} in ${c.y}.`;
+    if(x.b==='SP'||x.b==='RP')return `Only ${c.txt.replace(' signed','')} regulars under contract in ${c.y}.`;
+    return s?`${esc(s.name)}’s ${s.ctl.real?'contract runs':'club control runs (est.)'} through ${s.ctl.y}${s.ctl.opt.length?' (club option '+s.ctl.opt.join(', ')+')':''}.`:`Nobody on the 40-man plays here.`};
+  const nWeak=rows.filter(x=>x.weakNow).length,nNeed=rows.filter(x=>x.needAt).length,nHelp=rows.filter(x=>x.v==='help').length,nNo=rows.filter(x=>x.v==='no').length;
+  const CELL={ok:'Covered',weak:'Weak',age:'Aging',thin:'Thin',open:'Open',farm:'Farm fills'};
+  body.innerHTML=`<div class="estnote"><b>This is a planning estimate.</b> It looks at who is on the ${esc(tm?.teamName||'')} 40-man roster now, how each position did in ${season} (WAR, the same numbers as the Roster tab), when each regular’s contract ends (real contracts from Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}) and how old he’ll be, then checks the farm’s prospects (estimated grades from the Top prospects tab) for someone who plays there and could be ready in time. “Ready by” is a rule of thumb: Triple-A next season, then about a year for each level below, a year sooner for the very best prospects.</div>
+  <div class="kpis">
+    <div class="kpi mine"><span>Weak spots now</span><b class="${nWeak?'dn':'up'}">${nWeak}</b><small>positions in the bottom third of MLB in ${season}</small></div>
+    <div class="kpi"><span>Needs by ${YRS.at(-1)}</span><b>${nNeed}</b><small>weak, aging or a contract ending</small></div>
+    <div class="kpi"><span>Farm can help</span><b class="up">${nHelp}</b><small>a 50+ prospect ready in time</small></div>
+    <div class="kpi"><span>Farm can’t help</span><b class="${nNo?'dn':''}">${nNo}</b><small>look to trades or free agency</small></div></div>
+  <div class="nlegend">${Object.entries(CELL).map(([k,l])=>`<span class="nc ${k}">${l}</span>`).join('')}</div>
+  <div class="scroll"><table class="d fneeds"><thead><tr><td class="l fh_">Position</td><td class="fh_">${season} rank</td><td class="l fh_">Regular now</td>${YRS.map(y=>`<td class="fh_ c">${y}</td>`).join('')}<td class="l fh_">Verdict</td></tr></thead><tbody>
+  ${rows.map(x=>{const s=x.top[0];
+    return `<tr class="v-${x.v} top_"><td class="l"><b>${esc(x.b)}</b><br><span class="note">${esc(POSNAME[x.b])}</span></td>
+    <td><span class="${x.rk?.rank>=21?'dn':x.rk?.rank<=10?'up':''}">${x.rk?ordinal(x.rk.rank):'—'}</span></td>
+    <td class="l wrapr">${x.b==='SP'||x.b==='RP'?x.top.length?x.top.map(p=>`<button class="pl" data-pid="${p.id}">${esc(p.name.split(' ').slice(-1)[0])}</button><span class="note">&nbsp;’${String(p.ctl.y).slice(2)}</span>`).join(', '):'<span class="note">nobody</span>':s?`<button class="pl" data-pid="${s.id}">${esc(s.name)}</button><br><span class="note">${s.age?'age '+s.age+' · ':''}${s.war!=null?fmt(s.war,1)+' WAR · ':''}through ${s.ctl.y}${s.ctl.real?'':' (est.)'}</span>`:'<span class="note">nobody on the 40-man</span>'}</td>
+    ${x.cells.map(c=>`<td class="nc ${c.st}"><b>${CELL[c.st]}</b><small>${c.st==='farm'?esc(c.who[0].name):c.txt}</small>${c.who.length&&c.st!=='farm'?`<small class="fh">+ ${esc(c.who[0].name)}</small>`:''}</td>`).join('')}
+    <td class="l"><span class="vb ${VL[x.v][1]}">${VL[x.v][0]}</span></td></tr>
+    <tr class="v-${x.v} sub_"><td></td><td colspan="${4+YRS.length}" class="l"><div class="why_">${why(x)} ${x.vt}</div>
+    <div class="note">Farm options: ${x.C.length?x.C.slice(0,3).map(p=>`<button class="pl" data-pid="${p.id}">${esc(p.name)}</button> (${esc(p.pos)}, ${p.age}, ${esc(LVN[p.lv])}, grade <b style="color:${gradeColor(p.fv)}">${p.fv}</b>, ready ~${p.eta})`).join(' · '):'none graded 45+'}</div></td></tr>`}).join('')}
+  </tbody></table></div>
+  ${(()=>{const no=rows.filter(x=>x.v==='no'),help=rows.filter(x=>x.v==='help');return `<div class="needsum">
+    <div class="nbox good"><h4>Where the farm can help</h4>${help.length?'<ul>'+help.map(x=>`<li><b>${esc(POSNAME[x.b])}</b>: ${x.vt}</li>`).join('')+'</ul>':'<p class="note">No position has a 50+ prospect lined up in time.</p>'}</div>
+    <div class="nbox hot"><h4>Where it can’t</h4>${no.length?'<ul>'+no.map(x=>`<li><b>${esc(POSNAME[x.b])}</b> (from ${x.needAt.y}): ${why(x)}</li>`).join('')+'</ul><p class="note">Search for a fit on the <a href="#trade">Trade finder</a> or <a href="#fa">Free agency</a> tab.</p>':'<p class="note">Every need has at least some farm help coming.</p>'}</div></div>`})()}
+  <p class="note"><b>How each year is coloured.</b> <b>Covered</b>: the regular (the player who played most there in ${season}, or the top ${'5'} starters or relievers) is under contract and under ${NEED_AGE}. <b>Weak</b>: under contract, but the club ranked in the bottom third of MLB in WAR at the spot (shown for the next two seasons). <b>Aging</b>: he’ll be ${NEED_AGE} or older that season. A name after “+” is a farm prospect who could step in. <b>Thin</b> or <b>Open</b>: his contract (or club control) has ended, or fewer than 4 of 5 starters (3 of 5 relievers) are signed. <b>Farm fills</b>: a prospect graded 50 or better who plays there could be ready that year. Prospects can fill nearby spots (a shortstop can play second or third, a center fielder the corners, any hitter DH); their main position is listed first. So the same prospect can be the answer at more than one spot; he can only fill one. Contracts without a file entry use six years of club control from the player’s debut (marked est.). Players are on the current 40-man roster, so free agents who left are already gone.</p>`;
 }
 /* ---------- shared numbers ---------- */
 const ip=x=>{if(x==null||x==='')return 0;const[a,b='0']=String(x).split('.');return +a+(+b)/3};
@@ -4653,7 +4804,7 @@ const AG_TABS=[
   ['summary','Team summary','Team','Your club’s overall status and what it does well and badly (e.g. not hitting lefties), 16 areas ranked 1-30, with buttons that open Player finder or Trade finder for each need.','summary strengths weaknesses overview needs how good team rank'],
   ['roster','Roster','Team','The active and 40-man roster for any club, with stats.','roster 40-man active players lineup who is on'],
   ['payroll','Payroll','Team','Every club’s payroll from real contracts (Spotrac): by position, vs league averages, cost per WAR, luxury tax line, money committed each future year, and what-if overrides of any salary.','payroll salary salaries money luxury tax cbt budget commitments contracts spending'],
-  ['farm','Farm system','Team','Minor league affiliates: standings and playoffs, top 30 prospects with estimated 20-80 grades, a comparison of all 30 farm systems, and rosters by level.','farm minors minor league affiliates prospects aaa aa triple-a double-a pipeline system'],
+  ['farm','Farm system','Team','Minor league affiliates: standings and playoffs, each affiliate’s schedule, top 30 prospects with estimated 20-80 grades, the big-league club’s needs now and soon and where the farm can fill them, a comparison of all 30 farm systems, and rosters by level.','farm minors schedule schedules needs weaknesses holes aging contracts expiring depth minor league affiliates prospects aaa aa triple-a double-a pipeline system'],
   ['draft','Draft Room','Team','The amateur draft (every pick since 2010 with slot value and bonus), estimated draft order with lottery odds, Rule 5 Draft (who is eligible), international signings and bonus pools, and the 2027 draft board.','draft picks lottery rule 5 international signing bonus pool slot amateur'],
   ['staff','Staff','Team','Who runs each club: owner, baseball ops head, GM, manager, front office by area, every coach, medical staff and farm managers. "Compare all 30 clubs" lists every club’s leaders.','staff gm general manager manager coaches front office owner president scouting director'],
   ['leaders','Advanced stats','Players','Every hitter and pitcher ranked with percentile shading: WAR, wRC+, FIP, expected stats and more. Click a column to sort; the (i) icons explain each stat.','advanced stats leaders war wrc+ fip xwoba sabermetrics leaderboard best hitters pitchers ranking statcast'],
