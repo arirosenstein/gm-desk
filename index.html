@@ -73,6 +73,7 @@ h2{font-size:32px}h3{font-size:22px;margin:24px 0 8px}
 .g .live{color:var(--hilite);font-weight:600}
 .g .t{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;align-items:center;font-size:17px;padding:4px 0}
 .g .t b{font:700 20px "Barlow Condensed",sans-serif}.g .t .sc{font:700 28px "Barlow Condensed",sans-serif;color:var(--chalk);min-width:1.4em;text-align:right}
+.g.mine{box-shadow:0 0 0 3px var(--hilite)}h3.sc-mine{color:var(--accent)}
 .g .t.lose{opacity:.7}.g .t .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ls{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
 .ls td,.ls th{padding:2px 3px;text-align:center;border-top:1px solid var(--field-line);color:#d5dae1}.ls th{color:var(--chalk2);font-weight:500}
@@ -257,6 +258,14 @@ ul.news{list-style:none;padding:0;margin:0}ul.news li{padding:8px 0;border-botto
 table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:top}
 .new{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--accent-bg);color:var(--accent);font-weight:600}
 .stalert{background:var(--warn-bg);border:1px solid var(--warn-line);color:var(--ink);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:15px}
+.sch-m{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.sch-h{font-size:12px;color:var(--mute);text-align:center;font-weight:600;padding:2px 0}
+.sch-c{min-height:68px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--panel);font-size:13px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.sch-c.home{background:var(--accent-bg);border-color:var(--accent)}.sch-c.off{background:transparent;border-style:dashed;opacity:.55}.sch-c.pad{visibility:hidden}
+.sch-c.today{box-shadow:0 0 0 2px var(--accent)}.sch-n{font-size:11px;color:var(--mute)}
+.sch-g{display:flex;flex-direction:column;color:var(--ink);text-decoration:none;line-height:1.2;border-radius:4px}.sch-g:hover,.sch-g:focus-visible{text-decoration:underline}
+.sch-g .o{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sch-g .w{color:var(--good);font-weight:600}.sch-g .l{color:var(--hot);font-weight:600}.sch-g .tm{color:var(--mute);font-size:12px}
+@media (max-width:560px){.sch-m{gap:2px}.sch-c{padding:2px 3px;font-size:11px;min-height:56px}.sch-g .tm{font-size:10px}}
 .cal-m{border-top:2px solid var(--line);padding-top:14px;margin-top:20px}
 .cal-r{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.cal-r.past{opacity:.55}
 .cal-r.mine{background:var(--accent-bg);border-radius:8px;padding:10px 8px;border-bottom:0;margin:4px 0}
@@ -327,7 +336,7 @@ nav>a.agentnav{margin-left:auto}
     <div class="ng"><button class="nb" type="button">Today</button><div class="nm">
       <a href="#scores">Scores<span>Live and final games</span></a>
       <a href="#standings">Standings<span>Divisions and wild card</span></a>
-      <a href="#cal">Calendar<span>Key league dates and deadlines</span></a>
+      <a href="#cal">Calendar<span>League dates and your team’s schedule</span></a>
     </div></div>
     <div class="ng"><button class="nb" type="button">Team</button><div class="nm">
       <a href="#summary">Team summary<span>Status, strengths and weaknesses</span></a>
@@ -479,11 +488,38 @@ async function viewScores(){
   const label=parseYmd(scoreDate).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
   main.innerHTML=`<div class="head"><div><h2>${isToday?'Today’s games':'Scores'}</h2><div class="note">${esc(label)}${!isToday&&scoreDate<ymd(today)?' · most recent day with games is shown by default':''}</div></div>
    <div class="ctl"><button id="prev">← Day before</button><input type="date" id="dpick" value="${esc(scoreDate)}" aria-label="Pick a date" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><button id="next">Day after →</button><button id="tod">Today</button></div></div>
-   ${games.length?`<div class="games">${games.map(gameCard).join('')}</div>`:'<div class="empty">No MLB games on this day.</div>'}`;
+   ${games.length?`<div class="filters" id="sctl"><label>Sort by <select id="ssort" aria-label="Sort games by">${SSORT.map(([k,l])=>`<option value="${k}"${k===SC.sort?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+     <label>Show <select id="sshow" aria-label="Which games to show">${SSHOW.map(([k,l])=>`<option value="${k}"${k===SC.show?' selected':''}>${esc(l)}</option>`).join('')}</select></label></div>
+     <div id="sout">${scoreGroups(games)}</div>`:'<div class="empty">No MLB games on this day.</div>'}`;
+  if(games.length)$('#sctl').onchange=e=>{SC[e.target.id==='ssort'?'sort':'show']=e.target.value;store.set('scorev',JSON.stringify(SC));$('#sout').innerHTML=scoreGroups(games)};
   const shift=n=>{const d=parseYmd(scoreDate);d.setDate(d.getDate()+n);scoreDate=ymd(d);viewScores().catch(fail)};
   $('#prev').onclick=()=>shift(-1);$('#next').onclick=()=>shift(1);$('#tod').onclick=()=>{scoreDate=ymd(today);viewScores().catch(fail)};
   $('#dpick').onchange=e=>{if(e.target.value){scoreDate=e.target.value;viewScores().catch(fail)}};
   if(games.some(g=>g.status.abstractGameState==='Live'))liveTimer=setInterval(()=>{if(location.hash==='#scores')viewScores().catch(()=>{})},30000);
+}
+/* Scores: sort or group the day's games by team, division or league, and narrow them to your club, division or league */
+const LGN={103:"American League",104:"National League"},DIVORD=[201,202,200,204,205,203];
+const SSORT=[['time','Game time'],['team','Team (A–Z)'],['div','Division'],['lg','League']];
+const SSHOW=[['all','All games'],['mine','My club only'],['div','My division'],['lg','My league']];
+let SC=(()=>{try{return{sort:'time',show:'all',...JSON.parse(store.get('scorev')||'{}')}}catch(e){return{sort:'time',show:'all'}}})();
+function scoreGroups(games){
+  const me=teams[teamId],ids=g=>[g.teams.away.team.id,g.teams.home.team.id],dv=id=>teams[id]?.division?.id,lg=id=>teams[id]?.league?.id;
+  const keep={all:()=>true,mine:g=>ids(g).includes(teamId),div:g=>ids(g).some(id=>dv(id)===me?.division?.id),lg:g=>ids(g).some(id=>lg(id)===me?.league?.id)}[SC.show]||(()=>true);
+  const gs=games.filter(keep);
+  if(!gs.length)return `<div class="empty">No ${esc(SSHOW.find(x=>x[0]===SC.show)?.[1].toLowerCase()||'')} games on this day.</div>`;
+  const nm=id=>teams[id]?.name||'';const mine=g=>ids(g).includes(teamId)?0:1;
+  const grid=l=>`<div class="games">${l.map(gameCard).join('')}</div>`;
+  if(SC.sort==='time')return grid(gs.slice().sort((a,b)=>mine(a)-mine(b)||a.gameDate.localeCompare(b.gameDate)));
+  if(SC.sort==='team'){const first=g=>ids(g).map(nm).sort((a,b)=>a.localeCompare(b))[0]||'';return grid(gs.slice().sort((a,b)=>mine(a)-mine(b)||first(a).localeCompare(first(b))))}
+  /* division or league: an interleague (or cross-division) game shows under both clubs' groups; your club's group comes first */
+  const by=SC.sort==='div'?dv:lg,myK=by(teamId);
+  const order=(SC.sort==='div'?DIVORD:[103,104]).slice().sort((a,b)=>(b===myK)-(a===myK));
+  const name=k=>SC.sort==="div"?DIV[k]:LGN[k];
+  const grp=new Map(order.map(k=>[k,[]]));const other=[];
+  for(const g of gs){const ks=[...new Set(ids(g).map(by).filter(k=>grp.has(k)))];if(ks.length)ks.forEach(k=>grp.get(k).push(g));else other.push(g)}
+  const part=(t,l,k)=>l.length?`<h3${k===myK?' class="sc-mine"':''}>${esc(t)} <span class="note">${l.length} game${l.length>1?'s':''}</span></h3>${grid(l.sort((a,b)=>mine(a)-mine(b)||a.gameDate.localeCompare(b.gameDate)))}`:'';
+  return [...grp].map(([k,l])=>part(name(k),l,k)).join('')+part('Other games',other)+
+    `<p class="note">A game between clubs from two different ${SC.sort==='div'?'divisions':'leagues'} is listed under both.</p>`;
 }
 function gameCard(g){
   const a=g.teams.away,h=g.teams.home,ls=g.linescore,st=g.status.abstractGameState;
@@ -493,7 +529,8 @@ function gameCard(g){
   let line='';
   if(ls?.innings?.length){const inn=ls.innings;
     line=`<table class="ls"><tr><th></th>${inn.map(i=>`<th>${i.num}</th>`).join('')}<th>R</th><th>H</th><th>E</th></tr>${['away','home'].map(sd=>`<tr><td style="text-align:left">${esc(g.teams[sd].team.abbreviation||'')}</td>${inn.map(i=>`<td>${i[sd]?.runs??''}</td>`).join('')}<td class="rhe">${ls.teams[sd].runs??''}</td><td class="rhe">${ls.teams[sd].hits??''}</td><td class="rhe">${ls.teams[sd].errors??''}</td></tr>`).join('')}</table>`}
-  return `<article class="g"><div class="st"><span>${status}</span><span>${esc(g.seriesDescription&&g.gameType!=='R'?g.seriesDescription:g.venue?.name||'')}</span></div>${row(a)}${row(h)}${line}</article>`;
+  const my=[a.team.id,h.team.id].includes(teamId);
+  return `<article class="g${my?' mine':''}"><div class="st"><span>${status}</span><span>${esc(g.seriesDescription&&g.gameType!=='R'?g.seriesDescription:g.venue?.name||'')}</span></div>${row(a)}${row(h)}${line}</article>`;
 }
 async function viewStandings(){
   loading('Loading standings…');
@@ -3239,12 +3276,76 @@ const evWhen=x=>x.d?(x.e?`${fmtD(x.d)} – ${fmtD(x.e)}`:fmtD(x.d,{weekday:'shor
 const isOpen=x=>!['done','cancelled'].includes(x.s);
 function labor(){const old=dayDiff(LABOR.asOf)<-21;return `<div class="estnote" role="note"><b>Labor status, checked ${esc(fmtD(LABOR.asOf,{month:'long',day:'numeric',year:'numeric'}))}:</b> ${esc(LABOR.text)}${old?' <b>This note is more than three weeks old; the news on the GM terminal is live.</b>':''} <span class="note">Sources: ${srcLinks(LABOR.src)}</span></div>`}
 let CALF=JSON.parse(store.get('calf')||'{"past":false}');
+/* Calendar has two views: the front office year (league dates) and the selected club's game schedule (games and opponents only) */
+let CALV=store.get('calv')||'fo',SCHY=null,SCHSP=store.get('schsp')==='1';
+const calTabs=()=>`<div class="levels" role="tablist" id="calv">${[['fo','Front office dates'],['sched',(teams[teamId]?.teamName||'Team')+' schedule']].map(([k,l])=>`<button role="tab" aria-selected="${k===CALV}" aria-pressed="${k===CALV}" data-cv="${k}">${esc(l)}</button>`).join('')}</div>`;
+const wireCalTabs=()=>$('#calv').onclick=e=>{const b=e.target.closest('[data-cv]');if(!b||b.dataset.cv===CALV)return;CALV=b.dataset.cv;store.set('calv',CALV);viewCal().catch(fail)};
+async function viewTeamSched(){
+  const tid=teamId,tm=teams[tid];
+  const y=SCHY||=NY();
+  loading(`Loading the ${tm?.name||''} ${y} schedule…`);
+  const types=(SCHSP?'S,':'')+'R,F,D,L,W';
+  const s=await get(`/schedule?sportId=1&teamId=${tid}&season=${y}&gameType=${types}&hydrate=team`);
+  const games=(s.dates||[]).flatMap(d=>d.games.map(g=>({...g,_d:d.officialDate||d.date}))).filter(g=>g.teams?.home?.team?.id===tid||g.teams?.away?.team?.id===tid);
+  const seen=new Set(),G=games.filter(g=>{const k=g.gamePk+':'+g._d;if(seen.has(k))return false;seen.add(k);return true}).sort((a,b)=>a._d.localeCompare(b._d)||a.gameDate.localeCompare(b.gameDate));
+  const side=g=>g.teams.home.team.id===tid?'home':'away',opp=g=>g.teams[side(g)==='home'?'away':'home'];
+  const abbr=t=>teams[t.team.id]?.abbreviation||t.team.abbreviation||t.team.teamName||t.team.name||'';
+  const oname=t=>teams[t.team.id]?.name||t.team.name||'';
+  const fin=g=>g.status?.abstractGameState==='Final'&&g.teams.home.score!=null&&!/Postponed|Cancel|Suspended/.test(g.status.detailedState);
+  const res=g=>{if(!fin(g))return null;const m=g.teams[side(g)],o=opp(g);return{w:m.score>o.score,t:`${m.score>o.score?'W':m.score<o.score?'L':'T'} ${m.score}-${o.score}`}};
+  const tmTxt=g=>g.status?.startTimeTBD?'TBD':new Date(g.gameDate).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const reg=G.filter(g=>g.gameType==='R'),done=reg.filter(fin);const W=done.filter(g=>res(g).w).length;
+  const t0=ymd(new Date()),nxt=G.find(g=>g._d>=t0&&!fin(g)&&!/Postponed|Cancel/.test(g.status?.detailedState||''));
+  const years=[NY(),...Array.from({length:6},(_,i)=>curSeason-i)].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a);
+  /* month grids */
+  const byDay={};for(const g of G)(byDay[g._d]??=[]).push(g);
+  const months=[...new Set(G.map(g=>g._d.slice(0,7)))];
+  const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const cell=d=>{const gs=byDay[d]||[];const home=gs.some(g=>side(g)==='home');
+    return `<div class="sch-c${gs.length?(home?' home':' away'):' off'}${d===t0?' today':''}"><span class="sch-n">${+d.slice(8)}</span>${gs.map(g=>{const r=res(g),o=opp(g),pp=/Postponed|Cancel|Suspended/.test(g.status?.detailedState||'');
+      const tag=g.gameType==='S'?'ST ':g.gameType!=='R'?'PS ':'';
+      return `<a class="sch-g" href="#scores" data-sd="${esc(g._d)}" title="${esc(`${side(g)==='home'?'vs':'at'} ${oname(o)}${g.venue?.name?' · '+g.venue.name:''}${g.gameType!=='R'?' · '+(g.seriesDescription||''):''}`)}"><span class="o">${tag}${side(g)==='home'?'vs':'@'} ${esc(abbr(o))}</span><span class="${r?(r.w?'w':'l'):pp?'l':'tm'}">${esc(r?r.t:pp?g.status.detailedState:tmTxt(g))}</span></a>`}).join('')}</div>`};
+  const grid=m=>{const f=parseYmd(m+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
+    const mg=G.filter(g=>g._d.startsWith(m)),md=mg.filter(g=>g.gameType==='R'&&fin(g)),mw=md.filter(g=>res(g).w).length;
+    return `<section class="sch-mo"><h3 class="cal-m">${esc(f.toLocaleDateString(undefined,{month:'long',year:'numeric'}))} <span class="note">${mg.length} game${mg.length===1?'':'s'}${md.length?` · went ${mw}-${md.length-mw}`:''}</span></h3>
+     <div class="sch-m">${wd.map(x=>`<div class="sch-h">${x}</div>`).join('')}${'<div class="sch-c pad"></div>'.repeat(f.getDay())}${Array.from({length:n},(_,i)=>cell(m+'-'+String(i+1).padStart(2,'0'))).join('')}</div></section>`};
+  /* record against each opponent */
+  const O={};for(const g of reg){const o=opp(g),k=o.team.id;const x=O[k]??={t:o,n:0,h:0,w:0,l:0,next:null};x.n++;if(side(g)==='home')x.h++;const r=res(g);if(r)r.w?x.w++:x.l++;else if(!x.next&&g._d>=t0)x.next=g._d}
+  const OL=Object.values(O).sort((a,b)=>b.n-a.n||oname(a.t).localeCompare(oname(b.t)));
+  main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} ${y} Schedule</h2><div class="note">Games and opponents only, live from MLB’s schedule · shaded days are home games · click a game for its score</div></div>
+    <div class="ctl"><select id="schy" aria-label="Season" style="background:var(--panel);color:var(--ink);border-color:var(--line)">${years.map(v=>`<option${v===y?' selected':''}>${v}</option>`).join('')}</select>
+    <label class="cb" style="display:flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="schsp"${SCHSP?' checked':''}> Spring training</label>
+    ${G.length?'<button id="schics">Add games to my calendar (.ics)</button>':''}</div></div>
+  ${calTabs()}
+  ${G.length?`<div class="kpis">
+    <div class="kpi"><span>Regular season</span><b>${reg.length} games</b><small>${reg.filter(g=>side(g)==='home').length} home · ${reg.filter(g=>side(g)==='away').length} away</small></div>
+    <div class="kpi"><span>Record so far</span><b>${done.length?W+'-'+(done.length-W):'—'}</b><small>${done.length?`${done.length} of ${reg.length} played`:'No games played yet'}</small></div>
+    <div class="kpi mine"><span>Next game</span><b>${nxt?esc(fmtD(nxt._d,{month:'short',day:'numeric'})):'—'}</b><small>${nxt?`${side(nxt)==='home'?'vs':'at'} ${esc(oname(opp(nxt)))}${nxt.gameType==='S'?' (spring)':''}`:'None scheduled'}</small></div>
+    <div class="kpi"><span>Opponents</span><b>${OL.length}</b><small>clubs on the regular-season schedule</small></div></div>
+    ${months.map(grid).join('')}
+    ${OL.length?`<h3>Opponents</h3><div class="scroll"><table class="d"><thead><tr>${['Opponent','Games','Home','Away','Record vs','Next'].map((h,i)=>`<th data-i="${i}" scope="col"${i===0?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
+      ${OL.map(x=>`<tr><td class="l">${esc(oname(x.t))}</td><td>${x.n}</td><td>${x.h}</td><td>${x.n-x.h}</td><td>${x.w+x.l?x.w+'-'+x.l:'—'}</td><td>${x.next?esc(fmtD(x.next)):'—'}</td></tr>`).join('')}</tbody></table></div>`:''}`
+   :`<div class="empty">MLB hasn’t published a ${y} schedule for the ${esc(tm?.name||'club')} yet.</div>`}
+  <p class="note">Source: MLB Stats API schedule, live. “ST” = spring training, “PS” = postseason. Game times are in your time zone; “TBD” means MLB hasn’t set a time yet.</p>`;
+  wireCalTabs();
+  $('#schy').onchange=e=>{SCHY=+e.target.value;viewTeamSched().catch(fail)};
+  $('#schsp').onchange=e=>{SCHSP=e.target.checked;store.set('schsp',SCHSP?'1':'0');viewTeamSched().catch(fail)};
+  main.querySelectorAll('[data-sd]').forEach(a=>a.onclick=()=>{scoreDate=a.dataset.sd});
+  const ib=$('#schics');if(ib)ib.onclick=()=>{const st=ymd(new Date()).replace(/-/g,'');const z=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GM Desk//Team schedule//EN',`X-WR-CALNAME:${(tm?.name||'')} ${y} schedule`];
+    G.forEach(g=>{const b=new Date(g.gameDate),e=new Date(b.getTime()+3*36e5),o=opp(g);
+      L.push('BEGIN:VEVENT',`UID:gmdesk-${g.gamePk}-${g._d}@gm-desk`,`DTSTAMP:${st}T000000Z`,...(g.status?.startTimeTBD?[`DTSTART;VALUE=DATE:${g._d.replace(/-/g,'')}`]:[`DTSTART:${z(b)}`,`DTEND:${z(e)}`]),
+        `SUMMARY:${((side(g)==='home'?tm?.teamName+' vs ':tm?.teamName+' at ')+(teams[o.team.id]?.teamName||o.team.name)).replace(/[,;]/g,'\\$&')}`,`LOCATION:${(g.venue?.name||'').replace(/[,;]/g,'\\$&')}`,'END:VEVENT')});
+    L.push('END:VCALENDAR');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'}));a.download=`${(tm?.teamName||'team').toLowerCase().replace(/\W+/g,'-')}-${y}-schedule.ics`;a.click()};
+}
 async function viewCal(){
+  if(CALV==='sched')return viewTeamSched();
   loading('Building the calendar…');
   const {all,cx,sc}=await calEvents(teamId);const tm=teams[teamId];
   const nxt=all.filter(x=>isOpen(x)&&x.d&&(x.e||x.d)>=ymd(new Date())).slice(0,4);
   main.innerHTML=`<div class="head"><div><h2>Front office calendar</h2><div class="note">The 2026-27 MLB year, every date linked to its source · gold = ${esc(tm?.name||'your club')} · past dates greyed</div></div>
     <div class="ctl"><button id="ics">Add to my calendar (.ics)</button></div></div>
+  ${calTabs()}
   ${labor()}
   <h3 style="margin-top:4px">Coming up</h3>
   <div class="kpis">${nxt.map(x=>{const n=dayDiff(x.d);return `<div class="kpi${x.c==='mine'?' mine':''}"><span>${esc(evWhen(x))}</span><b>${n<=0?'Now':n+' days'}</b><small>${esc(x.t)}</small></div>`}).join('')}</div>
@@ -3262,6 +3363,7 @@ async function viewCal(){
       <div><b>${esc(x.t)}</b> <span class="cal-s s-${x.s}">${esc(CSTAT[x.s])}</span>${x.conf?' <span class="cal-s s-api">From MLB</span>':''} <span class="note">· ${esc(CCAT[x.c])}</span>
       ${x.n?`<div>${esc(x.n)}</div>`:''}${x.mine?`<div class="cal-mine">${x.mine}</div>`:''}<div class="note">Source: ${srcLinks(x.src||[])}</div></div></div>`}
     $('#cout').innerHTML=h||'<div class="empty">Nothing to show with these filters.</div>'};
+  wireCalTabs();
   $('#cfil').onchange=e=>{const c=e.target.dataset.c;if(c)CALF[c]=e.target.checked;else CALF.past=e.target.checked;store.set('calf',JSON.stringify(CALF));draw()};
   $('#ics').onclick=()=>{const st=ymd(new Date()).replace(/-/g,'');const nx=s=>{const d=parseYmd(s);d.setDate(d.getDate()+1);return ymd(d).replace(/-/g,'')};
     const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//GM Desk//Front office calendar//EN','X-WR-CALNAME:MLB front office calendar'];
@@ -4393,9 +4495,9 @@ function tsDraw(st){
    To add a new tab to the guide: add one line to AG_TABS (key, name, menu, what it does, extra search words). */
 const AG_TABS=[
   ['desk','GM terminal','top bar','Your club’s day at a glance: today’s or next game, upcoming deadlines, injury report (ESPN + MLB injured list), roster alerts (arbitration cases, walk-year players, option decisions, 40-man count), your club’s and the league’s moves, news, labor status and a notes box.','home dashboard overview news alerts notes today injuries deadlines'],
-  ['scores','Scores','Today','Today’s games with live linescores; pick any date.','games score live linescore results yesterday'],
+  ['scores','Scores','Today','Today’s games with live linescores; pick any date, sort by game time, team, division or league, and show only your club, division or league.','games score live linescore results yesterday sort division league'],
   ['standings','Standings','Today','Every division and the wild card race.','standings division wildcard wild card games back record playoff race'],
-  ['cal','Calendar','Today','The front office year: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, the trade deadline, the postseason. Each date links its source. "Add to my calendar" downloads an .ics file.','calendar dates deadline schedule when lockout cba labor spring training opening day trade deadline ics'],
+  ['cal','Calendar','Today','The front office year: free agency, option and qualifying offer deadlines, Rule 5, non-tenders, arbitration, the labor deal and lockout, spring training, Opening Day, the draft, the trade deadline, the postseason. Each date links its source. "Add to my calendar" downloads an .ics file. The team schedule view shows your club\'s games and opponents month by month.','calendar dates deadline schedule games opponents fixtures home away when lockout cba labor spring training opening day trade deadline ics'],
   ['summary','Team summary','Team','Your club’s overall status and what it does well and badly (e.g. not hitting lefties), 16 areas ranked 1-30, with buttons that open Player finder or Trade finder for each need.','summary strengths weaknesses overview needs how good team rank'],
   ['roster','Roster','Team','The active and 40-man roster for any club, with stats.','roster 40-man active players lineup who is on'],
   ['payroll','Payroll','Team','Every club’s payroll from real contracts (Spotrac): by position, vs league averages, cost per WAR, luxury tax line, money committed each future year, and what-if overrides of any salary.','payroll salary salaries money luxury tax cbt budget commitments contracts spending'],
