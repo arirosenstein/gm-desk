@@ -2818,9 +2818,28 @@ $('#dx').onclick=()=>$('#dlg').close();
 
 /* ---------- economics (all money figures are estimates; attendance and capacity are live from MLB) ---------- */
 /* per club: [avg ticket $, cheapest beer $, hot dog $, parking $, payroll $M, local TV $M, sponsorship & other local $M]
-   Seeds: avg tickets from the 2025 Way ticket study where published (NYY, HOU, CHC, LAD, WSH, BOS, MIA, ARI, CWS, CIN, PIT), others estimated;
-   beer from The Big Lead 2026 ballpark beer survey; hot dogs from USA Today's 2023 survey; parking, payroll, TV and sponsorship are rough estimates. */
-const ECO={108:[32,4.62,7,20,200,110,60],109:[25.15,5.13,6.99,25,185,30,45],110:[33,11.29,8.25,25,165,55,50],111:[43.55,10.79,6.25,34,200,95,90],112:[55.1,10.78,6.5,40,195,75,100],113:[25.58,7.7,6.29,20,115,35,40],114:[28,5.14,4.5,20,100,25,40],115:[30,3.08,6.99,20,120,25,40],116:[30,5.44,6.29,20,140,40,45],117:[64.29,7.71,7.39,25,225,65,70],118:[29,5.14,6.95,20,130,30,40],119:[54.24,7.19,6.99,35,320,200,130],120:[46.02,15.4,7.49,30,110,45,50],121:[45,7.71,7,35,320,110,90],133:[40,7.19,7.79,25,85,15,30],134:[26.93,9.16,4.85,20,90,30,35],135:[42,5.14,7.75,25,210,30,60],136:[38,5.14,4,25,160,50,55],137:[44,9.25,7.75,35,190,60,85],138:[36,5.39,7.75,25,165,55,55],139:[35,5.14,5.5,20,90,30,30],140:[37,8.22,6.99,25,210,60,65],141:[40,4.56,4.65,25,250,70,60],142:[34,5.13,3.99,25,135,25,45],143:[42,7.9,4.63,25,285,75,75],144:[38,5.13,3.99,25,215,85,80],145:[25.58,10.79,5.49,25,75,40,35],146:[23.61,5.14,3,20,70,20,30],147:[67.75,6.17,5.99,35,290,150,140],158:[29,8.72,4,20,125,30,45]};
+   Prices re-checked December 2026. Baseline for every club is Way's 2025 game-day cost study (published by Stacker, April 2026):
+   average ticket, 16 oz beer, hot dog and average parking near the park, as of March 2025, before tax. Parking rounded to the dollar.
+   Where a 2026 team announcement or local news report gave an everyday price, it replaces Way's figure; ECOSRC below says which
+   prices were checked against a 2026 source and which are still estimates. The Athletics' ticket and parking are estimates
+   (Way has no Sacramento figure). Payroll, TV and sponsorship are rough estimates. */
+const ECO={108:[28,4.5,9,12,200,110,60],109:[25.15,4.99,2.99,18,185,30,45],110:[35,5,4,20,165,55,50],111:[43.55,10.79,6.25,34,200,95,90],112:[55.1,10.78,6.67,29,195,75,100],113:[25.58,7.7,6.5,15,115,35,40],114:[32,5.14,4.5,32,100,25,40],115:[26.98,3.08,7,24,120,25,40],116:[40,5,3,24,140,40,45],117:[64.29,7.71,6.17,31,225,65,70],118:[30,5,4,38,130,30,40],119:[54.24,16,8,10,320,200,130],120:[46.02,9,7.99,21,110,45,50],121:[38,7.71,7.19,27,320,110,90],133:[40,7.19,7,25,85,15,30],134:[26.93,9.16,5.09,16,90,30,35],135:[35,14.99,8.49,28,210,30,60],136:[32,5,5,23,160,50,55],137:[37,9.25,7.71,26,190,60,85],138:[33,5,7.75,16,165,55,55],139:[28,5.14,5,10,90,30,30],140:[35,11.5,7.19,30,210,60,65],141:[35,4.56,5,20,250,70,60],142:[30,4.99,4.1,12,135,25,45],143:[43.3,11.79,4.99,18,285,75,75],144:[35,5.13,4.1,18,215,85,80],145:[25.58,10.79,5,16,75,40,35],146:[23.61,5,3,24,70,20,30],147:[67.75,6.17,3.08,33,290,150,140],158:[28,8.72,4,15,125,30,45]};
+/* where each club's starting beer and hot dog prices come from; clubs not listed use Way's 2025 study (see above) */
+const ECOSRC={
+  108:'Beer $4.50 (12 oz can) and hot dog about $9 checked at Angel Stadium in May 2026 (KPBS)',
+  109:'Beer $4.99 (12 oz) and hot dog $2.99 are the everyday 2026 value-menu prices (Daily Meal, SeatGeek, March 2026)',
+  110:'Beer $5 (select beers) and hot dog $4 are everyday 2026 prices (SeatGeek, March 2026)',
+  115:'Beer $3 is the Rooftop price before first pitch only (Daily Meal, 2026); most beers cost more. Hot dog is an estimate',
+  116:'Beer $5 (12 oz can) is the everyday 2026 price (Daily Meal, SeatGeek). The $3 hot dog is the 313 Tuesday price; other nights cost more',
+  118:'Beer $5 (can) and hot dog $4 are the 2026 value-menu prices at select stands (Kansas City Star, 2026)',
+  120:'Beer $9 is the everyday 2026 price (WTOP, March 2026). Hot dog is from Way’s 2025 study',
+  133:'Beer and hot dog from Way’s 2025 study; ticket and parking are estimates',
+  135:'Beer $14.99 (Bud/Bud Light, cheapest listed) and hot dog $8.49 from the 2026 Petco Park menu (Petco Park Insider; KPBS May 2026 matches)',
+  136:'Beer $5 (12 oz Keystone Light or Miller High Life) and hot dog $5 are on the Mariners’ official 2026 value menu',
+  138:'Beer $5 is the everyday 2026 Budweiser Terrace draft (Daily Meal, 2026). Hot dog is from Way’s 2025 study',
+  143:'Beer $11.79 (small domestic can) and hot dog $4.99 are everyday prices (Philadelphia Inquirer, August 2025)',
+  146:'Beer $5 (12 oz draft) and hot dog $3 are on the 2026 “3 o 5” menu at every home game (Daily Meal, 2026)',
+};
 /* how much of each dollar the club keeps, and what a typical fan buys at the base price */
 const KEEP={tix:1,food:.45,merch:.35,jersey:.3,park:1},PERFAN={beer:.6,dog:.35,car:.33,jersey:.015},NATIONAL=140e6,OTHERCOST=170e6;
 const SENS={low:[.35,.45,'Loyal fans: price changes barely move attendance'],normal:[.6,.7,'Typical: a 10% price rise loses about 6% of walk-up demand'],high:[.9,1,'Price-sensitive market: fans leave quickly when prices rise']};
@@ -2935,7 +2954,7 @@ async function viewEcon(){
     <li>The club keeps all ticket and parking money, about 45% of food sales (the concession company keeps the rest), about 35% of team-store sales and about 30% of jersey sales.</li>
     <li>National TV, streaming and central MLB money is about $140M per club. Revenue sharing: each club pays 48% of its net local revenue into a pool that is split evenly among all 30 clubs.</li>
     <li>Luxury tax uses the ${TAXLINE[season]?season:'2026'} line of $${luxTax(0,season,1).line}M with the current deal’s rates and surcharges. The labor deal expired after the 2026 season, so future rules may change.</li>
-    <li>Sources for starting prices: Way average-ticket study (2025), The Big Lead ballpark beer survey (2026), USA Today concessions survey (2023). Everything else is estimated. Your changes are saved on this computer.</li></ul></details>`;
+    <li>Sources for starting prices: Way’s game-day cost study (2025 prices, published April 2026) for every club’s average ticket, beer, hot dog and parking, replaced by 2026 team or news prices where found. ${esc(ECOSRC[teamId]||'This club’s prices are all from Way’s 2025 study and have not been checked against a 2026 menu.')}. Jersey price is Nike’s $175 Limited jersey. Team-store and other food spending per fan are estimates. Your changes are saved on this computer.</li></ul></details>`;
 
   const draw=()=>{
     const r=econFull(teamId,x,D,bases),r0=econFull(teamId,b,D,bases);
