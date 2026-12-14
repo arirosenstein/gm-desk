@@ -1061,7 +1061,7 @@ function depthChart(groups){
   const active=x=>!x.entry.status||x.entry.status.code==='A';
   const order={
     hit:(a,b)=>active(b)-active(a)||(b.row?.PA||0)-(a.row?.PA||0)||(b.war??-9)-(a.war??-9),
-    SP:(a,b)=>active(b)-active(a)||(b.row?.GS||0)-(a.row?.GS||0)||(b.row?.IP||0)-(a.row?.IP||0),
+    SP:(a,b)=>active(b)-active(a)||(b.war??-9)-(a.war??-9)||(b.row?.GS||0)-(a.row?.GS||0)||(b.row?.IP||0)-(a.row?.IP||0),
     RP:(a,b)=>active(b)-active(a)||(b.row?.SV||0)-(a.row?.SV||0)||(b.war??-9)-(a.war??-9)||(b.row?.G||0)-(a.row?.G||0)
   };
   const line=(x,cls)=>{const st=x.entry.status,il=st&&st.code!=='A'?`<span class="il" title="${esc(st.description)}">${/injur/i.test(st.description)?'IL':'out'}</span>`:'';
@@ -1082,7 +1082,7 @@ function depthChart(groups){
     <path d="M500 640 L70 210 M500 640 L930 210" stroke="#fff" stroke-width="3"/>
     <g fill="#fff"><rect x="631" y="491" width="16" height="16" transform="rotate(45 639 499)"/><rect x="492" y="352" width="16" height="16" transform="rotate(45 500 360)"/><rect x="353" y="491" width="16" height="16" transform="rotate(45 361 499)"/><path d="M491 632 h18 v8 l-9 8 l-9 -8 Z"/></g>
   </svg>`;
-  return `<h3>Depth chart</h3><p class="note">Each card shows who plays there, starter first in bold, then backups, ordered by how much they played this season. Players are placed by their main position. The number on the right is their ${season} WAR. “IL” means on the injured list, “out” means not active right now (for example sent to the minors). Click a name for the player’s card.</p>
+  return `<h3>Depth chart</h3><p class="note">Each card shows who plays there, starter first in bold, then backups, ordered by how much they played this season (the rotation is ordered by WAR, so the ace is first). Players are placed by their main position. The number on the right is their ${season} WAR. “IL” means on the injured list, “out” means not active right now (for example sent to the minors). Click a name for the player’s card.</p>
   <div class="dc-wrap"><div class="dc">${field}
   ${['CF','LF','RF','SS','2B','3B','1B','C','DH'].map(b=>card(b,b==='DH'?'DH':POSNAME[b],3)).join('')}
   ${card('SP','Rotation',6,true)}${card('RP','Bullpen',8,true)}
@@ -5358,6 +5358,21 @@ function pitLog(D){
 /* ---- Rotation schedule: who starts each upcoming game ----
    MLB's announced probable pitchers are used where they exist; every other game is projected from the rotation order
    (yours, saved in this browser, or GM Desk's suggestion), with days of rest for each start. */
+/* rate each pitcher for the rotation order: projected runs saved over a replacement-level starter (5.10 ERA) across his projected
+   innings, plus recent recognition (each Cy Young won +12, each All-Star pick +3, last three seasons). Fills p.rv, p.sp, p.pera, p.pip, p.aw. */
+const ROTR={};
+async function rotRate(pit){
+  const need=pit.map(p=>p.id).filter(id=>!ROTR[id]),Y=pjYear();
+  for(let i=0;i<need.length;i+=25){const c=need.slice(i,i+25);
+    try{const r=await get(`/people?personIds=${c.join(',')}&hydrate=awards,stats(group=[pitching],type=[yearByYear],leagueListId=mlb_milb)`);
+      for(const x of r.people||[]){const pr=projectPitcher(x),aw=(x.awards||[]).filter(a=>+a.season>=Y-3);
+        const cy=aw.filter(a=>/^(AL|NL)CY$/.test(a.id)||/cy young/i.test(a.name||'')),as=aw.filter(a=>/^(AL|NL)AS$/.test(a.id)||/^(AL|NL|MLB) All-Star$/i.test(a.name||''));
+        const cyYrs=[...new Set(cy.map(a=>a.season))].sort(),asYrs=[...new Set(as.map(a=>a.season))];
+        const era=pr?+pr.stat.era:null,IP=pr?parseFloat(pr.stat.inningsPitched):0;
+        ROTR[x.id]={sp:!!pr?.sp,era,IP,rv:pr?(5.10-era)*IP/9+12*cyYrs.length+3*asYrs.length:null,
+          aw:[cyYrs.length?'Cy Young '+cyYrs.map(y=>"'"+String(y).slice(2)).join(', '):'',asYrs.length?asYrs.length+'x All-Star':''].filter(Boolean).join(', ')}}}catch(e){}}
+  for(const p of pit){const r=ROTR[p.id];if(!r)continue;p.sp=r.sp;p.rv=r.rv;p.aw=r.aw;if(r.era!=null){p.pera=r.era.toFixed(2);p.pip=Math.round(r.IP)}}
+}
 async function viewRotation(){
   const tid=teamId,tm=teams[tid];
   loading(`Building the ${tm?.teamName||''} rotation…`);
@@ -5374,11 +5389,17 @@ async function viewRotation(){
   const byId=Object.fromEntries(pit.map(p=>[p.id,p]));
   /* last start of every pitcher (this season, in season only) */
   const lastSt={};if(D)for(const p of D.P)for(const a of p.apps)if(a.gs&&a.d<t0)lastSt[p.id]=a.d;
-  /* suggested order: in season, the club's last five starters in the order they pitched (so the next man up is first);
-     otherwise the healthy pitchers with the most starts last season */
+  /* how good each arm is: his next-season projection (last 3 seasons, majors and minors, regressed and age-adjusted, the same one
+     shown on player cards) turned into runs saved over a replacement-level starter, plus a nudge for recent Cy Young votes won and All-Star picks */
+  await rotRate(pit);
+  const val=p=>p.rv??-99;
+  /* suggested order. Who's in the rotation: in season, the club's last five starters; otherwise the healthy pitchers projected
+     as starters (or who started last season), best first. The order: the best pitcher is No. 1 (the ace), the next best No. 2, and so on.
+     In season the real turn order is kept, just turned so the ace is listed first; the next man up is still worked out from the last starts. */
   let sug;
-  if(live&&D){const recent=Object.entries(lastSt).filter(([id])=>byId[id]&&byId[id].st==='A').sort((a,b)=>b[1].localeCompare(a[1])).slice(0,5).map(([id])=>+id);sug=recent.reverse()}
-  if(!sug||sug.length<5){const more=pit.filter(p=>p.st==='A'&&!(sug||[]).includes(p.id)&&p.gs>0).sort((a,b)=>b.gs-a.gs||b.ipn-a.ipn).map(p=>p.id);sug=[...(sug||[]),...more].slice(0,6)}
+  if(live&&D){const recent=Object.entries(lastSt).filter(([id])=>byId[id]&&byId[id].st==='A').sort((a,b)=>b[1].localeCompare(a[1])).slice(0,5).map(([id])=>+id).reverse();
+    if(recent.length){const top=recent.reduce((b,id,i)=>val(byId[id])>val(byId[recent[b]])?i:b,0);sug=[...recent.slice(top),...recent.slice(0,top)]}}
+  if(!sug||sug.length<5){const more=pit.filter(p=>p.st==='A'&&!(sug||[]).includes(p.id)&&(p.sp||p.gs>=5)).sort((a,b)=>val(b)-val(a)||b.gs-a.gs).map(p=>p.id);sug=[...(sug||[]),...more].slice(0,6)}
   const KEY='rot.'+tid;let cfg={};try{cfg=JSON.parse(store.get(KEY)||'{}')}catch(e){}
   const size=cfg.n===6?6:5,skip=!!cfg.skip,N=+cfg.g||30;
   const order=Array.from({length:size},(_,i)=>{const v=cfg.o?.[i];return v&&byId[v]?v:sug[i]??null});
@@ -5404,7 +5425,7 @@ async function viewRotation(){
     rows.push({g,id,nm:byId[id]?.n||pp?.fullName||'',src,rest,spot:ord.indexOf(id)});
   }
   const starts={};rows.forEach(r=>{if(r.id)starts[r.id]=(starts[r.id]||0)+1});
-  const opt=(sel)=>`<option value="">(nobody)</option>`+pit.slice().sort((a,b)=>b.gs-a.gs||a.n.localeCompare(b.n)).map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.n)} (${esc(p.h)}HP${p.gs?`, ${p.gs} GS in ${curSeason}`:''}${p.st!=='A'?', '+esc(p.stD):''})</option>`).join('');
+  const opt=(sel)=>`<option value="">(nobody)</option>`+pit.slice().sort((a,b)=>(b.sp||b.gs>=5)-(a.sp||a.gs>=5)||val(b)-val(a)||a.n.localeCompare(b.n)).map(p=>`<option value="${p.id}"${p.id===sel?' selected':''}>${esc(p.n)} (${esc(p.h)}HP${p.pera?`, proj. ${p.pera} ERA, ${p.pip} IP`:p.gs?`, ${p.gs} GS in ${curSeason}`:''}${p.aw?', '+esc(p.aw):''}${p.st!=='A'?', '+esc(p.stD):''})</option>`).join('');
   const restCell=r=>r==null?'<span class="note">first start</span>':r<4?`<span class="vb hot">${r} · short rest</span>`:r===4?`${r}`:`<span class="vb good">${r} · extra rest</span>`;
   const tmTxt=g=>g.status?.startTimeTBD?'TBD':new Date(g.gameDate).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   const first=games[0];
@@ -5416,7 +5437,7 @@ async function viewRotation(){
    <div class="filters"><label>Rotation <select id="rotn" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><option value="5"${size===5?' selected':''}>5-man</option><option value="6"${size===6?' selected':''}>6-man</option></select></label>
     <label class="cb"><input type="checkbox" id="rotskip"${skip?' checked':''}> Use off days to skip the back of the rotation (the highest starter with 4+ days of rest goes)</label>
     ${custom?'<button id="rotreset">Back to the suggestion</button>':''}</div>
-   <p class="note" style="margin-bottom:4px">${live?'Suggested order: the club’s last five starters in the order they pitched, so the next man up is No. 1’s turn after the last one.':`Suggested order: the healthy 40-man pitchers with the most big-league starts in ${curSeason}. Change any spot to try a different rotation; free-agent signings show up once they’re on the 40-man roster.`}</p>
+   <p class="note" style="margin-bottom:4px">${live?'Suggested order: the club’s last five starters, kept in the order they’ve been pitching and listed from the best of them (the ace) as No. 1. “Best” blends projected ERA and innings with recent Cy Young and All-Star recognition.':`Suggested order: the healthy 40-man starters, best first, so the ace is No. 1. “Best” blends his projected ${pjYear()} ERA and innings (from his last three seasons, the same projection as on his player card) with recent Cy Young and All-Star recognition. Change any spot to try a different rotation; free-agent signings show up once they’re on the 40-man roster.`}</p>
    ${order.filter(Boolean).map(id=>byId[id]).filter(p=>p&&p.st!=='A').map(p=>`<p class="note" style="color:var(--hot)">${esc(p.n)} is on the ${esc(p.stD||'inactive list')}.</p>`).join('')}
   </section>
   ${games.length?`<div class="kpis">${ord.map((id,i)=>`<div class="kpi"><span>No. ${i+1}</span><b>${starts[id]||0} start${starts[id]===1?'':'s'}</b><small>${esc(byId[id]?.n||'')}</small></div>`).join('')}</div>
