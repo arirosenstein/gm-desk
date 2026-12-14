@@ -361,8 +361,6 @@ table.ts-rc td.ts-cg{background:color-mix(in srgb,var(--good) 26%,var(--panel))}
 table.ts-tr th.on,table.ts-tr td.on{box-shadow:inset 2px 0 0 var(--accent),inset -2px 0 0 var(--accent)}table.ts-tr th.on{background:var(--accent-bg)}table.ts-tr th button.pl{font-weight:700}
 .ts-years{list-style:none;margin:0;padding:0;display:grid;gap:8px}.ts-years li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}.ts-years li.on{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
 .ts-yh{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.ts-yb{margin-top:4px;font-size:14px}.ts-dot{width:12px;height:12px;border-radius:50%;display:inline-block;background:var(--line)}.ts-dot.t-g{background:var(--good)}.ts-dot.t-g2{background:color-mix(in srgb,var(--good) 55%,var(--panel))}.ts-dot.t-b{background:var(--hot)}.ts-dot.t-b2{background:color-mix(in srgb,var(--hot) 55%,var(--panel))}
-.posh.pv-g{border-top-color:var(--good)}.posh.pv-b{border-top-color:var(--hot)}.posh.pv-b2{border-top-color:color-mix(in srgb,var(--hot) 45%,var(--line))}
-.pv-tag{font-size:13px;font-weight:600;border-radius:99px;padding:1px 10px;border:1px solid var(--line);background:var(--hover);color:var(--mute);align-self:center}.pv-tag.pv-g{background:var(--good-bg);color:var(--good);border-color:var(--good)}.pv-tag.pv-b{background:var(--bad-bg);color:var(--hot);border-color:var(--hot)}.pv-tag.pv-b2{background:var(--bad-bg);color:var(--hot);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
 td.pv-g{background:var(--good-bg)}td.pv-b{background:var(--bad-bg)}.ts-list a{color:inherit}
 .ts-needs{list-style:none;margin:0;padding:0}.ts-needs li{margin:0 0 8px}.ts-nd{min-height:40px;margin-right:6px}
 table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:var(--mute);background:var(--bg);text-transform:uppercase;font-size:12px;letter-spacing:.05em}
@@ -2223,14 +2221,6 @@ async function viewPayroll(){
   const myPW=perWar(me.total,me.war),lgPW=mlbTot/Math.max(mlbWar,1);
   const posRows=BUCKETS.map(b=>({b,s:cmp(t=>t.pos[b]?.sal||0),w:me.pos[b]?.war||0,mlbPW:perWar(ids.reduce((a,id)=>a+(T[id].pos[b]?.sal||0),0),ids.reduce((a,id)=>a+(T[id].pos[b]?.war||0),0))}));
   const pwCell=(v,ref)=>v==null?'<td class="note">—</td>':`<td class="${ref&&v<ref*.85?'up pv-g':ref&&v>ref*1.15?'dn pv-b':''}">${$m(v)}</td>`;
-  /* value verdicts for each position section header (WAR priced at the MLB rate for that spot) */
-  const posV=x=>{const pw=perWar(x.s.club,x.w),ref=x.mlbPW||lgPW;
-    if(x.s.club<1&&x.w<.5)return {k:'b2',t:'Empty spot',why:`${fmt(x.w,1)} WAR from ${$m(x.s.club)}`};
-    if(x.w>=1&&pw!=null&&pw<ref*.8)return {k:'g',t:'Good value',why:`${$m(pw)} per WAR (MLB ${$m(ref)} at this spot)`};
-    if(x.s.club>=8&&(pw==null||pw>ref*1.25))return {k:'b',t:x.w<1?'Paying a lot for little':'Pricey for what it gives',why:pw==null?`${$m(x.s.club)} for ${fmt(x.w,1)} WAR`:`${$m(pw)} per WAR (MLB ${$m(ref)} at this spot)`};
-    if(x.w<.5)return {k:'b2',t:'Little production',why:`${fmt(x.w,1)} WAR from ${$m(x.s.club)}`};
-    return {k:'',t:'Fair price',why:pw!=null?`${$m(pw)} per WAR (MLB ${$m(ref)})`:''}};
-  posRows.forEach(x=>x.v=posV(x));
   const plTable=(list,ref=lgPW)=>{
     if(!list.length)return '<p class="note">Nobody on the 40-man roster is listed here right now.</p>';
     list=[...list].sort((a,b)=>b.sal-a.sal);
@@ -2252,7 +2242,7 @@ async function viewPayroll(){
   <p class="note">What the club owes each season until its last contract runs out. Dark blue is signed contracts (real salaries for each year, including signing bonuses and money the club pays for players on other teams’ books where reported). Light blue on top is club, mutual and vesting options, which aren’t guaranteed and aren’t in the total. Yellow is projected arbitration salaries and pink is pre-arb players at about the minimum, until each can become a free agent. Green is anything you typed in, grey a model estimate. Hover a bar for the breakdown.</p>
   <section class="card ep" id="pfut"></section>
   <h3>Players by position</h3>
-  ${posRows.map(x=>`<div class="posh pv-${x.v.k||'m'}" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="pv-tag pv-${x.v.k||'m'}" title="${esc(x.v.why)}">${esc(x.v.t)}</span><span class="note">Club <b>${$m(x.s.club)}</b> · ${fmt(x.w,1)} WAR</span><button data-shop="${x.b}" style="min-height:36px;margin-left:auto">Shop in Trade Finder</button></div>${plTable(groups[x.b]||[],x.mlbPW||lgPW)}`).join('')}
+  ${posRows.map(x=>`<div class="posh" id="pay-${x.b}"><h3>${esc(POSNAME[x.b])} (${(groups[x.b]||[]).length})</h3><span class="note">Club <b>${$m(x.s.club)}</b> · ${fmt(x.w,1)} WAR</span><button data-shop="${x.b}" style="min-height:36px;margin-left:auto">Shop in Trade Finder</button></div>${plTable(groups[x.b]||[],x.mlbPW||lgPW)}`).join('')}
   ${groups.X?`<div class="posh"><h3>Other position players (${groups.X.length})</h3></div>${plTable(groups.X)}`:''}
   <h3>Who the money goes to, year by year ($M)</h3><p class="note">Grouped by position. Plain numbers are signed salaries, grey numbers are projections (arbitration or estimates), italics are option years and green cells are numbers you entered.</p><div id="pfuttab"></div>
   <h3>Change many players at once (optional)</h3>
