@@ -1765,10 +1765,14 @@ const acRow=(name,sub)=>`<b>${esc(name)}</b> <span class="note">${esc(sub)}</spa
 
 /* ---------- trade builder: click players and prospects onto each side and see how every club reacts ----------
    Value is surplus value in $M, the way front offices talk about trades:
-   - Big leaguers (everyone on a 40-man roster): projected WAR x what a win costs on the free-agent market ($9M in the
-     coming season, +3% a year), minus his salary, for every season of control left (the contract file's real schedule,
-     with arbitration raises estimated), aging him each year and discounting later years 8% a year. Club option years
-     only count if they'd be worth picking up. Big contracts can be worth less than nothing.
+   - Big leaguers (everyone on a 40-man roster): projected WAR x what a win costs on the free-agent market, minus his
+     salary, for every season of control left (the contract file's real schedule, with arbitration raises estimated,
+     up to 15 seasons), aging him each year and discounting later years 8% a year. Club option years only count if
+     they'd be worth picking up. Big contracts can be worth less than nothing.
+     The price of a win follows FanGraphs' free-agent studies (Ben Clemens, Feb 2026, signings 2020-2026): clubs pay
+     more per win for stars, because a 6-win player in one roster spot is worth more than three 2-win players in three.
+     Per win: under 1 WAR $7.4M, 1-2 $8.6M, 2-3 $10.5M, 3-4 $11.1M, 4+ $13.2M (2025-26 market), growing 5% a year.
+     Aging uses the same study's assumption: about 0.4 WAR lost a year from age 27 (a little gained before 26).
    - Prospects: from where he ranks among every prospect in baseball (the Farm system tab's ranking), on a scale like
      published prospect-value studies: a top-15 prospect is worth roughly $75-110M, a top-100 about $35-50M, a 50 grade $10M.
    - Each club weighs value by its situation: contenders pay more for this season's wins, likely sellers want years
@@ -1778,14 +1782,17 @@ const TB=JSON.parse(store.get('tbdeal')||'null')||{teams:[],picks:[],v:2};
 /* older saves had a trade partner picked automatically (often the Royals): drop clubs that have no players in the deal */
 if(!TB.v){if(!TB.picks?.length)TB.teams=[];TB.v=2}
 const tbSave=()=>store.set('tbdeal',JSON.stringify(TB));
-const TB_DPW=9,TB_PV=[[0,110],[15,75],[45,50],[110,32],[260,18],[520,8],[900,3.5],[1500,1.5],[4000,.4]];
+/* what a season of w WAR is worth in $M at 2025-26 free-agent prices: the price per win rises with the player's level */
+const TB_WP=[[0,0],[1,7.4],[2,17.2],[3,31.5],[4,44.4],[5,66]];
+const tbWinPrice=w=>{if(w<=0)return w*7.4;for(let k=1;k<TB_WP.length;k++){const[a,va]=TB_WP[k-1],[b,vb]=TB_WP[k];if(w<=b)return va+(vb-va)*(w-a)/(b-a)}return w*13.2};
+const TB_DPW=14,TB_PV=[[0,110],[15,75],[45,50],[110,32],[260,18],[520,8],[900,3.5],[1500,1.5],[4000,.4]];
 const tbProVal=i=>{for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(i<=b)return va+(vb-va)*(i-a)/(b-a)}return .3};
-const tbAgeK=a=>a<26?1.05:a<29?1:a<32?.93:.86;
+const tbAge=(w,a)=>a<26?w+.2:a>=27&&w>0?Math.max(0,w-.4):w;
 function tbMlbVal(p,r){
   let w=r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85;w=Math.max(w,-.5);
-  const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,10);if(!sched.length)sched.push([PY(),p.sal,'vet']);
+  const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,15);if(!sched.length)sched.push([PY(),p.sal,'vet']);
   let age=+p.age||28,y0=0,fut=0;
-  sched.forEach(([y,sal,k],i)=>{if(i){w*=tbAgeK(age);age++}let v=w*TB_DPW*1.03**i-(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
+  sched.forEach(([y,sal,k],i)=>{if(i){w=tbAge(w,age);age++}let v=tbWinPrice(w)*1.05**(i+1)-(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
   /* only guaranteed money can make a player a real burden: a club can option, non-tender or release a struggling
      pre-arbitration or arbitration player, so those are never worth much less than nothing */
   if(p.ct?.k!=='con'&&p.src!=='est'||p.svc<6){y0=Math.max(y0,-.5);fut=Math.max(fut,-.5)}
@@ -1972,7 +1979,7 @@ async function tradeBuilder(box){
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
-      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is surplus value: what a player’s projected wins are worth on the free-agent market (about $${TB_DPW}M per win) minus his salary, for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Big contracts can be worth less than nothing. Prospects are valued from where they rank among every prospect in baseball (the Farm system tab’s estimate). Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
+      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is surplus value: what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star, since clubs pay more per win for stars) minus his salary, for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Big contracts can be worth less than nothing. Prospects are valued from where they rank among every prospect in baseball (the Farm system tab’s estimate). Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
     /* events */
     acAttach($('#tbq'),q=>nameFind(Object.values(X.A),q,10).map(a=>({a,html:acRow(a.name,`${a.pos} · ${abbr(a.team)} · ${a.kind==='pro'?'FV '+a.fv+(a.lv?' '+LVN[a.lv]:''):tbLvl(a)} · ${tbSgn(a.v)}`)})),it=>{tbAdd(it.a.id,it.a.team);draw()});
     const addClub=id=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()};
