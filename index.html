@@ -352,6 +352,22 @@ table.ts-tr th.on,table.ts-tr td.on{box-shadow:inset 2px 0 0 var(--accent),inset
 td.pv-g{background:var(--good-bg)}td.pv-b{background:var(--bad-bg)}.ts-list a{color:inherit}
 .ts-needs{list-style:none;margin:0;padding:0}.ts-needs li{margin:0 0 8px}.ts-nd{min-height:40px;margin-right:6px}
 table.ts-rc td{white-space:nowrap}table.ts-rc tr.ts-g td{font-weight:700;color:var(--mute);background:var(--bg);text-transform:uppercase;font-size:12px;letter-spacing:.05em}
+/* Message board tab (#board) */
+.mb-new{margin-bottom:16px}.mb-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.mb-row label,.mb-lab{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:4px}.mb-lab{margin-bottom:4px}
+.mb-row input,.mb-row select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px;font:inherit}
+.mb-row .mb-subj{flex:1 1 280px}
+.mb-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.mb-imp{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.mb-imp input{position:absolute;width:1px;height:1px;opacity:0}.mb-imp:focus-within{outline:2px solid var(--accent);outline-offset:1px}
+.mb-post{margin-bottom:12px;padding:10px 16px 12px}.mb-pinned{border-left:4px solid var(--accent)}
+.mb-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.mb-h h3{margin:0;flex-basis:100%}
+.mb-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.mb-body a{color:var(--accent)}
+.mb-tools{display:flex;flex-wrap:wrap;gap:6px}.mb-tools button{min-height:36px;font-size:14px}
+.mb-replies{margin-top:10px;border-left:2px solid var(--line);padding-left:12px}
+.mb-reply{padding:6px 0;border-bottom:1px solid var(--line)}.mb-reply:last-child{border-bottom:0}
+.mb-reply .note{display:flex;align-items:center;gap:6px}.mb-reply button.x{margin-left:auto;min-height:28px;min-width:28px;font-size:16px}
+.mb-slot textarea{min-height:80px;margin-top:8px}
 /* Pitchers tab: pitch-count cells (one hue, lighter = fewer pitches) and off days */
 td.pc,span.pc{text-align:center;font-variant-numeric:tabular-nums;min-width:36px}span.pc{display:inline-block;padding:0 6px;border-radius:4px;border:1px solid var(--line)}
 .pc.p1{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}.pc.p2{background:color-mix(in srgb,var(--accent) 32%,var(--panel))}
@@ -386,6 +402,7 @@ table.pen th.pch{text-align:center;font-size:12px;line-height:1.2}tr.rot-off td{
       <a href="#farm">Farm system<span>Minor league affiliates</span></a>
       <a href="#draft">Draft Room<span>Draft, Rule 5, international</span></a>
       <a href="#staff">Staff<span>Front office and coaches</span></a>
+      <a href="#board">Message board<span>Posts and replies for your front office</span></a>
     </div></div>
     <div class="ng"><button class="nb" type="button">Players</button><div class="nm">
       <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
@@ -5342,9 +5359,92 @@ async function viewRotation(){
   const rr=$('#rotreset');if(rr)rr.onclick=()=>{delete cfg.o;save({})};
 }
 
+/* ---------- Message board (#board) ----------
+   Front-office posts and replies. GM Desk has no server, so like desk notes and player-card notes the board is
+   saved in this browser (localStorage key "board"). Export downloads it as a .json file; Import merges a file someone
+   else exported (posts and replies are matched by id, so importing the same file twice adds nothing). */
+const MB_TOPICS=['General','Trades','Free agency','Scouting','Player development','Medical','Draft','Business'];
+const MB=(()=>{try{const x=JSON.parse(store.get('board')||'{}');return{posts:Array.isArray(x.posts)?x.posts:[]}}catch(e){return{posts:[]}}})();
+const MBF=(()=>{try{return{topic:'all',...JSON.parse(store.get('boardf')||'{}')}}catch(e){return{topic:'all'}}})();
+const mbSave=()=>store.set('board',JSON.stringify({v:1,posts:MB.posts}));
+const mbId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mbLast=p=>Math.max(p.ts,...(p.replies||[]).map(r=>r.ts));
+const mbWhen=ts=>{const d=new Date(ts),s=(Date.now()-ts)/1000;
+  if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+' min ago';
+  return d.toLocaleString(undefined,{month:'short',day:'numeric',...(d.getFullYear()!==today.getFullYear()?{year:'numeric'}:{}),hour:'numeric',minute:'2-digit'})};
+/* message text: escaped, line breaks kept, web links and GM Desk tab links (#trade, #fa …) made clickable */
+const mbText=t=>esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`)
+  .replace(/(^|[\s(])#([a-z0-9]+)\b/g,(m,a,k)=>VIEWS[k]?`${a}<a href="#${k}">#${k}</a>`:m);
+let mbSeen=+(store.get('boardseen')||0);
+function viewBoard(){
+  const me=store.get('boardme')||'',seen=mbSeen;mbSeen=Date.now();store.set('boardseen',mbSeen);
+  main.innerHTML=`<div class="head"><div><h2>Message board</h2><div class="note">Posts and replies for your front office. Saved in this browser; use Export and Import to share the board with staff on other computers.</div></div>
+    <div class="ctl"><button id="mbexp">Export board (.json)</button><label class="mb-imp"><input type="file" id="mbimp" accept=".json,application/json">Import a board</label></div></div>
+  <section class="card mb-new"><h3>New post</h3>
+    <div class="mb-row"><label>Your name<input id="mbme" value="${esc(me)}" placeholder="e.g. Asst. GM" maxlength="60" autocomplete="name"></label>
+      <label>Topic ${fsel('mbtopic',MB_TOPICS,MBF.last||'General')}</label>
+      <label class="mb-subj">Subject<input id="mbsubj" placeholder="e.g. Bullpen targets before the deadline" maxlength="140"></label></div>
+    <label class="mb-lab" for="mbbody">Message</label><textarea id="mbbody" placeholder="Write your message. Type #trade, #fa, #payroll and so on to link a GM Desk tab."></textarea>
+    <div class="mb-act"><button class="go" id="mbpost">Post</button><span class="note" id="mbmsg">Ctrl+Enter also posts.</span></div></section>
+  <div class="filters"><label>Topic ${fsel('mbf',[['all','All topics'],...MB_TOPICS.map(t=>[t,t])],MBF.topic)}</label><label>Search<input id="mbq" placeholder="Word, name or player"></label><label class="cb"><input type="checkbox" id="mbpin"${MBF.pin?' checked':''}> Pinned only</label></div>
+  <div id="mbout"></div>`;
+  const draw=()=>{const q=$('#mbq').value.trim().toLowerCase();
+    const hit=p=>!q||[p.title,p.body,p.by,p.topic,...(p.replies||[]).flatMap(r=>[r.body,r.by])].join(' ').toLowerCase().includes(q);
+    const list=MB.posts.filter(p=>(MBF.topic==='all'||p.topic===MBF.topic)&&(!MBF.pin||p.pin)&&hit(p)).sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)||mbLast(b)-mbLast(a));
+    const isNew=ts=>seen&&ts>seen;
+    $('#mbout').innerHTML=!MB.posts.length?'<div class="empty">No posts yet. Write the first one above.</div>':!list.length?'<div class="empty">No posts match.</div>':
+      `<p class="note">${list.length} post${list.length>1?'s':''}${list.length<MB.posts.length?` of ${MB.posts.length}`:''}</p>`+list.map(p=>`<article class="card mb-post${p.pin?' mb-pinned':''}" data-mbp="${esc(p.id)}">
+        <div class="mb-h"><span class="chip">${esc(p.topic)}</span>${p.pin?'<span class="badge you">Pinned</span>':''}${isNew(mbLast(p))?'<span class="badge yes">New</span>':''}
+          ${p.title?`<h3>${esc(p.title)}</h3>`:''}</div>
+        <div class="note"><b>${esc(p.by||'Someone')}</b> · ${esc(mbWhen(p.ts))}${p.ed?' · edited':''}</div>
+        <div class="mb-body">${mbText(p.body)}</div>
+        <div class="mb-tools"><button data-mbr="${esc(p.id)}">Reply</button><button data-mbpin="${esc(p.id)}">${p.pin?'Unpin':'Pin'}</button><button data-mbe="${esc(p.id)}">Edit</button><button data-mbd="${esc(p.id)}">Delete</button></div>
+        ${(p.replies||[]).length?`<div class="mb-replies">${p.replies.map(r=>`<div class="mb-reply"><div class="note"><b>${esc(r.by||'Someone')}</b> · ${esc(mbWhen(r.ts))}${isNew(r.ts)?' <span class="badge yes">New</span>':''}<button class="x" title="Delete reply" aria-label="Delete reply" data-mbrd="${esc(p.id)}|${esc(r.id)}">×</button></div><div class="mb-body">${mbText(r.body)}</div></div>`).join('')}</div>`:''}
+        <div class="mb-slot"></div></article>`).join('')};
+  const name=()=>{const v=$('#mbme').value.trim();store.set('boardme',v);return v};
+  const find=id=>MB.posts.find(p=>p.id===id);
+  const flash=t=>{const m=$('#mbmsg');m.textContent=t;setTimeout(()=>{if(m.isConnected)m.textContent='Ctrl+Enter also posts.'},4000)};
+  const post=()=>{const body=$('#mbbody').value.trim(),title=$('#mbsubj').value.trim();
+    if(!body&&!title){flash('Write a message first.');$('#mbbody').focus();return}
+    const topic=$('#mbtopic').value;MBF.last=topic;store.set('boardf',JSON.stringify(MBF));
+    MB.posts.push({id:mbId(),ts:Date.now(),by:name(),topic,title,body,replies:[]});mbSave();mbSeen=Date.now();store.set('boardseen',mbSeen);
+    $('#mbbody').value='';$('#mbsubj').value='';flash('Posted.');draw()};
+  $('#mbpost').onclick=post;
+  $('#mbbody').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();post()}};
+  $('#mbme').onchange=name;
+  $('#mbf').onchange=e=>{MBF.topic=e.target.value;store.set('boardf',JSON.stringify(MBF));draw()};
+  $('#mbpin').onchange=e=>{MBF.pin=e.target.checked;store.set('boardf',JSON.stringify(MBF));draw()};
+  $('#mbq').oninput=draw;
+  /* one box under a post for a reply or an edit */
+  const box=(art,label,val,ok)=>{const s=art.querySelector('.mb-slot');
+    s.innerHTML=`<textarea aria-label="${esc(label)}">${esc(val)}</textarea><div class="mb-act"><button class="go">${esc(label)}</button><button>Cancel</button></div>`;
+    const ta=s.querySelector('textarea'),[go,no]=s.querySelectorAll('button');ta.focus();
+    go.onclick=()=>{const v=ta.value.trim();if(v)ok(v)};no.onclick=()=>s.innerHTML='';
+    ta.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();go.click()}else if(e.key==='Escape')no.click()}};
+  $('#mbout').onclick=e=>{const b=e.target.closest('button');if(!b)return;const art=b.closest('[data-mbp]');
+    if(b.dataset.mbr){box(art,'Reply','',v=>{const p=find(b.dataset.mbr);(p.replies=p.replies||[]).push({id:mbId(),ts:Date.now(),by:name(),body:v});mbSave();mbSeen=Date.now();store.set('boardseen',mbSeen);draw()})}
+    else if(b.dataset.mbe){const p=find(b.dataset.mbe);box(art,'Save',p.body,v=>{p.body=v;p.ed=Date.now();mbSave();draw()})}
+    else if(b.dataset.mbpin){const p=find(b.dataset.mbpin);p.pin=!p.pin;mbSave();draw()}
+    else if(b.dataset.mbd){const s=art.querySelector('.mb-slot');
+      s.innerHTML=`<div class="mb-act"><span>Delete this post and its replies?</span><button class="go">Delete</button><button>Keep</button></div>`;
+      const[y,n]=s.querySelectorAll('button');y.focus();y.onclick=()=>{MB.posts=MB.posts.filter(p=>p.id!==b.dataset.mbd);mbSave();draw()};n.onclick=()=>s.innerHTML=''}
+    else if(b.dataset.mbrd){const[pid,rid]=b.dataset.mbrd.split('|'),p=find(pid);p.replies=p.replies.filter(r=>r.id!==rid);mbSave();draw()}};
+  $('#mbexp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({gmDeskBoard:1,exported:new Date().toISOString(),posts:MB.posts},null,1)],{type:'application/json'}));a.download=`message-board-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove()};
+  $('#mbimp').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';
+    try{const x=JSON.parse(await f.text()),inc=Array.isArray(x)?x:x.posts;if(!Array.isArray(inc))throw 0;let np=0,nr=0;
+      inc.forEach(p=>{if(!p||!p.id||!p.ts)return;const have=find(p.id);
+        if(!have){MB.posts.push({id:String(p.id),ts:+p.ts,by:String(p.by||''),topic:MB_TOPICS.includes(p.topic)?p.topic:'General',title:String(p.title||''),body:String(p.body||''),pin:!!p.pin,ed:p.ed,replies:(p.replies||[]).filter(r=>r&&r.id&&r.ts).map(r=>({id:String(r.id),ts:+r.ts,by:String(r.by||''),body:String(r.body||'')}))});np++;nr+=(p.replies||[]).length}
+        else{const ids=new Set((have.replies=have.replies||[]).map(r=>r.id));(p.replies||[]).forEach(r=>{if(r&&r.id&&r.ts&&!ids.has(r.id)){have.replies.push({id:String(r.id),ts:+r.ts,by:String(r.by||''),body:String(r.body||'')});nr++}});
+          have.replies.sort((a,b)=>a.ts-b.ts);if((p.ed||0)>(have.ed||0)){have.body=String(p.body||'');have.title=String(p.title||'');have.ed=p.ed}}});
+      mbSave();draw();flash(np||nr?`Imported ${np} new post${np===1?'':'s'} and ${nr} new repl${nr===1?'y':'ies'}.`:'Nothing new in that file.')}
+    catch(err){flash('That file isn’t a GM Desk message board export.')}};
+  draw();
+  return Promise.resolve();
+}
+
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,pitch:viewPitch,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl')};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,pitch:viewPitch,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),board:viewBoard};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
