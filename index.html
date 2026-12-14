@@ -1080,11 +1080,11 @@ function depthChart(groups){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const abbr=id=>teams[id]?.abbreviation||'';
 const LG={};
-async function league(msg){
-  if(LG[season])return LG[season];
-  if(msg)msg('Loading every MLB player’s '+season+' stats (takes a few seconds)…');
-  const q=(t,g)=>get(`/stats?stats=${t}&group=${g}&season=${season}&sportId=1&playerPool=ALL&limit=4000`).then(r=>r.stats?.[0]?.splits||[]);
-  const [hs,hb,hx,ps,pb,px,pl]=await Promise.all([q('season','hitting'),q('sabermetrics','hitting'),q('expectedStatistics','hitting'),q('season','pitching'),q('sabermetrics','pitching'),q('expectedStatistics','pitching'),get(`/sports/1/players?season=${season}`).then(r=>r.people||[])]);
+async function league(msg,yr=season){
+  if(LG[yr])return LG[yr];
+  if(msg)msg('Loading every MLB player’s '+yr+' stats (takes a few seconds)…');
+  const q=(t,g)=>get(`/stats?stats=${t}&group=${g}&season=${yr}&sportId=1&playerPool=ALL&limit=4000`).then(r=>r.stats?.[0]?.splits||[]);
+  const [hs,hb,hx,ps,pb,px,pl]=await Promise.all([q('season','hitting'),q('sabermetrics','hitting'),q('expectedStatistics','hitting'),q('season','pitching'),q('sabermetrics','pitching'),q('expectedStatistics','pitching'),get(`/sports/1/players?season=${yr}`).then(r=>r.people||[])]);
   const P={};
   pl.forEach(p=>P[p.id]={id:p.id,name:p.fullName,team:p.currentTeam?.id,pos:p.primaryPosition?.abbreviation,age:p.currentAge,bats:p.batSide?.code,thr:p.pitchHand?.code,debut:p.mlbDebutDate});
   const en=s=>P[s.player.id]||(P[s.player.id]={id:s.player.id,name:s.player.fullName,pos:s.position?.abbreviation});
@@ -1096,12 +1096,12 @@ async function league(msg){
     const b={id:p.id,name:p.name,teamId:p.team,Club:abbr(p.team),Pos:p.pos||'',Age:p.age??'',bats:p.bats,thr:p.thr,debut:p.debut};
     const s=p.hs;
     if(s&&s.plateAppearances>0&&p.pos!=='P'){const pa=s.plateAppearances;
-      H.push({...b,kind:'h',PA:pa,HR:s.homeRuns,SB:s.stolenBases,RBI:s.rbi,R:s.runs,Hits:s.hits,AVG:num(s.avg),OBP:num(s.obp),SLG:num(s.slg),OPS:num(s.obp)+num(s.slg),ISO:num(s.slg)-num(s.avg),BABIP:num(s.babip),'BB%':100*s.baseOnBalls/pa,'K%':100*s.strikeOuts/pa,wOBA:p.hb?.woba,xwOBA:num(p.hx?.woba),'wRC+':p.hb?.wRcPlus,Def:p.hb?.fielding,Spd:p.hb?.spd,WAR:p.hb?.war})}
+      H.push({...b,kind:'h',PA:pa,HR:s.homeRuns,SB:s.stolenBases,RBI:s.rbi,R:s.runs,Hits:s.hits,AVG:num(s.avg),OBP:num(s.obp),SLG:num(s.slg),OPS:num(s.obp)+num(s.slg),ISO:num(s.slg)-num(s.avg),BABIP:num(s.babip),'BB%':100*s.baseOnBalls/pa,'K%':100*s.strikeOuts/pa,wOBA:p.hb?.woba,xwOBA:num(p.hx?.woba),xBA:num(p.hx?.avg),xSLG:num(p.hx?.slg),'wRC+':p.hb?.wRcPlus,Def:p.hb?.fielding,Spd:p.hb?.spd,WAR:p.hb?.war})}
     const t=p.ps;
     if(t&&ip(t.inningsPitched)>0&&(p.pos==='P'||p.pos==='TWP')){const bf=t.battersFaced||1,go=t.groundOuts||0,ao=t.airOuts||0;
       Pi.push({...b,kind:'p',Pos:t.gamesStarted>=t.gamesPlayed/2?'SP':'RP',G:t.gamesPlayed,IP:ip(t.inningsPitched),GS:t.gamesStarted,ERA:num(t.era),FIP:p.pb?.fip,xFIP:p.pb?.xfip,xwOBA:num(p.px?.woba),'K%':100*t.strikeOuts/bf,'BB%':100*t.baseOnBalls/bf,'K-BB%':100*(t.strikeOuts-t.baseOnBalls)/bf,'HR/9':num(t.homeRunsPer9),'GB%':go+ao?100*go/(go+ao):NaN,WHIP:num(t.whip),SV:t.saves,SO:t.strikeOuts,W:t.wins,HLD:t.holds,WAR:p.pb?.war})}
   }
-  const L=LG[season]={P,H,Pi};usApply(L,season);
+  const L=LG[yr]={P,H,Pi};usApply(L,yr);
   return L;
 }
 const HC=[['PA',0,0],['HR',0,1],['SB',0,1],['AVG',3,1],['OBP',3,1],['SLG',3,1],['ISO',3,1],['BABIP',3,0],['BB%',1,1],['K%',1,-1],['wOBA',3,1],['xwOBA',3,1],['wRC+',0,1],['Def',1,1],['WAR',1,1]];
@@ -2618,6 +2618,59 @@ const BASE={mlb:{AVG:[.245,.028],K:[22.5,5.5],BB:[8.5,2.8],ISO:[.160,.055],SB:[1
   milb:{AVG:[.250,.03],K:[23,5],BB:[10,3],ISO:[.150,.06],SB:[15,12],OPS:[.720,.09],pK:[24,5],pBB:[10,3],HR9:[.9,.35],ERA:[4.3,1.1]}};
 const G=(v,[m,s],inv)=>isNaN(v)?null:clamp(Math.round((50+10*(inv?m-v:v-m)/s)/5)*5,20,80);
 const avgG=a=>{const v=a.filter(x=>x!=null);return v.length?Math.round(v.reduce((x,y)=>x+y,0)/v.length/5)*5:null};
+/* big-league grades: each tool is a percentile among MLB regulars that season (hitters with 250+ PA; starters with 60+ IP
+   and relievers with 25+ IP, each against their own group), turned into the 20-80 scale the way scouts use it:
+   50 = the average regular, every 10 points about one standard deviation (13 percentile-points of z), so roughly
+   60 = top 16%, 70 = top 5%, 80 = top 1%. Small samples are pulled toward the regulars' average before ranking. */
+const invN=p=>{const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924],b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857],c=[-.00778489400243029,-.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878],d=[.00778469570904146,.32246712907004,2.445134137143,3.75440866190742];
+  if(p<.02425){const q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  if(p>.97575){const q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}
+  const q=p-.5,r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)};
+const pctGrade=p=>50+13*invN(clamp(p,.003,.997));
+const g5=v=>clamp(Math.round(v/5)*5,20,80);
+/* the stats each tool is built from: [stat, weight, 1 = higher is better / -1 = lower is better] */
+const MLBT={h:[['Hit (contact)',[['K%',.4,-1],['AVG',.3,1],['xBA',.3,1]]],['Power',[['ISO',.5,1],['xISO',.5,1]]],['Plate discipline',[['BB%',.8,1],['K%',.2,-1]]],
+    ['Speed',[['Spd',.7,1],['SB600',.3,1]]],['Overall bat',[['wRC+',.6,1],['xwOBA',.4,1]]],['Defense',[['Def600',1,1]]]],
+  p:[['Miss bats',[['K%',1,1]]],['Control',[['BB%',1,-1]]],['Limits homers',[['HR/9',.7,-1],['GB%',.3,1]]],['Run prevention',[['FIP',.4,-1],['ERA',.3,-1],['xwOBA',.3,-1]]]]};
+const MLBO={h:[['wRC+',.45,1],['xwOBA',.2,1],['WAR600',.35,1]],p:[['K-BB%',.3,1],['FIP',.25,-1],['xwOBA',.15,-1],['ERA',.15,-1],['WAR180',.15,1]]};
+/* add the per-600-PA / per-180-IP and derived stats the tools use */
+const gradeRow=(r,isP)=>{const n=isP?r.IP:r.PA,x={...r};
+  if(isP){x.WAR180=r.WAR!=null&&n?180*r.WAR/n:NaN}
+  else{x.xISO=r.xSLG-r.xBA;x.SB600=n?600*r.SB/n:NaN;x.Def600=r.Def!=null&&n?600*r.Def/n:NaN;x.WAR600=r.WAR!=null&&n?600*r.WAR/n:NaN}
+  return x};
+const GPOOL={};
+function gradePools(L,yr){
+  if(GPOOL[yr])return GPOOL[yr];
+  const mk=(rows,isP,k)=>{const R=rows.map(r=>gradeRow(r,isP)),keys=new Set([...MLBT[isP?'p':'h'].flatMap(t=>t[1].map(m=>m[0])),...MLBO[isP?'p':'h'].map(m=>m[0])]),M={};
+    for(const key of keys){const v=R.map(r=>+r[key]).filter(Number.isFinite);if(v.length<20)continue;const m=v.reduce((a,b)=>a+b,0)/v.length,sd=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1;M[key]=[m,sd]}
+    const pool={R,M,k,isP};pool.comp={};
+    for(const [name,ms] of [...MLBT[isP?'p':'h'],['Overall',MLBO[isP?'p':'h']]])pool.comp[name]=R.map(r=>compScore(pool,r,ms)).filter(Number.isFinite).sort((a,b)=>a-b);
+    return pool};
+  return GPOOL[yr]={h:mk(L.H.filter(r=>r.PA>=250),0,120),sp:mk(L.Pi.filter(r=>r.Pos==='SP'&&r.IP>=60),1,30),rp:mk(L.Pi.filter(r=>r.Pos==='RP'&&r.IP>=25),1,15)};
+}
+/* weighted z-score of a player's stats against the pool; stats he lacks are left out and the weights rescaled */
+function compScore(pool,r,ms){let t=0,w=0;for(const [k,wt,dir] of ms){const v=+r[k],M=pool.M[k];if(!M||!Number.isFinite(v))continue;t+=wt*dir*(v-M[0])/M[1];w+=wt}return w?t/w:NaN}
+const pctIn=(arr,v)=>{let lo=0,eq=0;for(const a of arr){if(a<v)lo++;else if(a===v)eq++}return(lo+eq/2+.5)/(arr.length+1)};
+/* grades for one big-league season: tools (rounded to 5) and an unrounded overall; null if the league data isn't there */
+function mlbGrades(L,yr,id,isP,s,sab){
+  const P=gradePools(L,yr);
+  let r=(isP?L.Pi:L.H).find(x=>x.id===+id);
+  if(!r){/* not in the league table (e.g. a two-way player's other side): build the row from his own line */
+    if(isP){const bf=s.battersFaced||1;r={IP:ip(s.inningsPitched),Pos:(s.gamesStarted||0)>=(s.gamesPlayed||1)/2?'SP':'RP',ERA:num(s.era),FIP:sab?.fip,'K%':100*s.strikeOuts/bf,'BB%':100*s.baseOnBalls/bf,'K-BB%':100*(s.strikeOuts-s.baseOnBalls)/bf,'HR/9':num(s.homeRunsPer9),WAR:sab?.war}}
+    else{const pa=s.plateAppearances||1;r={PA:pa,AVG:num(s.avg),ISO:num(s.slg)-num(s.avg),'BB%':100*s.baseOnBalls/pa,'K%':100*s.strikeOuts/pa,SB:s.stolenBases,'wRC+':sab?.wRcPlus,Def:sab?.fielding,Spd:sab?.spd,WAR:sab?.war}}}
+  const pool=isP?(r.Pos==='SP'?P.sp:P.rp):P.h;if(pool.R.length<30)return null;
+  /* pull small samples toward the regulars' average */
+  const n=isP?r.IP:r.PA,x=gradeRow(r,isP),sh=pool.k/(n+pool.k);
+  for(const k of Object.keys(pool.M))if(Number.isFinite(+x[k]))x[k]=+x[k]*(1-sh)+pool.M[k][0]*sh;
+  const tools=[];
+  for(const [name,ms] of MLBT[isP?'p':'h']){const c=compScore(pool,x,ms);if(Number.isFinite(c)&&pool.comp[name].length)tools.push([name,g5(pctGrade(pctIn(pool.comp[name],c)))])}
+  const oc=compScore(pool,x,MLBO[isP?'p':'h']);
+  if(!Number.isFinite(oc)||!tools.length)return null;
+  let ovr=pctGrade(pctIn(pool.comp.Overall,oc));
+  /* relievers throw a third of a starter's innings, so even the best grade out as an elite closer (about 70), not an 80 */
+  if(isP&&r.Pos==='RP')ovr=45+(ovr-50)*.8;
+  return{tools,ovr:g5(ovr),n:pool.R.length,grp:isP?(r.Pos==='SP'?'starters':'relievers'):'hitters'};
+}
 function scoutGrades(s,lv,isP,sab){
   const B=lv===1?BASE.mlb:BASE.milb;
   if(!isP){const pa=s.plateAppearances||1,K=100*s.strikeOuts/pa,BB=100*s.baseOnBalls/pa,ISO=num(s.slg)-num(s.avg),SB=600*s.stolenBases/pa;
@@ -2628,24 +2681,25 @@ function scoutGrades(s,lv,isP,sab){
   const bf=s.battersFaced||1;
   return [['Miss bats',G(100*s.strikeOuts/bf,B.pK)],['Control',G(100*s.baseOnBalls/bf,B.pBB,1)],['Limits homers',G(num(s.homeRunsPer9),B.HR9,1)],['Run prevention',sab?.fip!=null?G(sab.fip,[4.1,.8],1):G(num(s.era),B.ERA,1)]];
 }
-const ROLE_H={70:'an impact, all-star level everyday player',60:'an above-average everyday regular',55:'a solid everyday regular',50:'an average regular',45:'a platoon or bench player',40:'an up-and-down depth player',0:'organizational depth'};
-const ROLE_S={70:'a front-line starter',60:'a No. 2 or 3 starter',55:'a mid-rotation starter',50:'a back-end starter',45:'a swingman or spot starter',40:'an up-and-down arm',0:'organizational depth'};
+const ROLE_H={80:'a superstar, one of the best players in baseball',70:'an impact, all-star level everyday player',60:'an above-average everyday regular',55:'a solid everyday regular',50:'an average regular',45:'a platoon or bench player',40:'an up-and-down depth player',0:'organizational depth'};
+const ROLE_S={80:'a true ace, one of the best starters in baseball',70:'a front-line starter',60:'a No. 2 or 3 starter',55:'a mid-rotation starter',50:'a back-end starter',45:'a swingman or spot starter',40:'an up-and-down arm',0:'organizational depth'};
 const ROLE_R={70:'an elite closer',60:'a closer or top setup man',55:'a high-leverage reliever',50:'a solid middle reliever',45:'a middle reliever',40:'an up-and-down arm',0:'organizational depth'};
-const roleOf=(o,map)=>map[[70,60,55,50,45,40,0].find(k=>o>=k)];
+const roleOf=(o,map)=>map[[80,70,60,55,50,45,40,0].find(k=>o>=k&&map[k])];
 const TOOLWORD={'Hit (contact)':['makes consistent, hard contact','swings and misses too often to hit for average'],'Power':['brings real game power','has little home run power'],'Plate discipline':['controls the strike zone and draws walks','is overly aggressive at the plate'],'Speed':['adds value on the bases','is a below-average runner'],'Overall bat':['produces well above league average','has not hit enough to hold a regular job'],'Defense':['saves runs with the glove','gives runs back on defense'],'Miss bats':['misses bats at a high rate','pitches to contact and lacks a putaway weapon'],'Control':['throws strikes and limits walks','walks too many hitters'],'Limits homers':['keeps the ball in the park','is prone to the long ball'],'Run prevention':['suppresses runs at an above-average rate','has been hit hard']};
-function scoutReport(p,split,sab){
+function scoutReport(p,split,sab,L){
   const s=split.stat,lv=split.sport?.id||1,isP=split.group==='pitching';
-  const tools=scoutGrades(s,lv,isP,sab).filter(t=>t[1]!=null);
-  let ovr=avgG(tools.map(t=>t[0]==='Overall bat'||t[0]==='Run prevention'?[t[1],t[1]]:[t[1]]).flat());
+  const MG=lv===1&&L?mlbGrades(L,+split.season,p.id,isP,s,sab):null;
+  const tools=MG?MG.tools:scoutGrades(s,lv,isP,sab).filter(t=>t[1]!=null);
+  let ovr=MG?MG.ovr:avgG(tools.map(t=>t[0]==='Overall bat'||t[0]==='Run prevention'?[t[1],t[1]]:[t[1]]).flat());
   let ageNote='';
   if(lv!==1&&TYP[lv]){const d=TYP[lv]-(s.age||p.currentAge);ovr=clamp(ovr+clamp(Math.round(d/1.5)*5,-10,10),20,80);ageNote=d>=1?` At ${s.age}, the player is ${fmt(d,1)} years younger than is typical for ${LEVEL[lv]}, which boosts the outlook.`:d<=-1?` At ${s.age}, the player is ${fmt(-d,1)} years older than is typical for ${LEVEL[lv]}, so the numbers come with a discount.`:` Age is about right for ${LEVEL[lv]}.`}
-  if(lv===1&&(s.age||p.currentAge)<=24){const d=27-(s.age||p.currentAge);const bump=clamp(Math.round(d/2.5)*5,0,10);if(bump){ovr=clamp(ovr+bump,20,80);ageNote=` Only ${s.age||p.currentAge} and already in the majors, so the grade includes +${bump} for expected growth.`}}
+  if(lv===1&&(s.age||p.currentAge)<=24){const d=27-(s.age||p.currentAge);const bump=clamp(Math.round(d/2.5)*5,0,MG?5:10);if(bump){ovr=clamp(ovr+bump,20,80);ageNote=` Only ${s.age||p.currentAge} and already in the majors, so the grade includes +${bump} for expected growth.`}}
   const sp=isP&&(s.gamesStarted||0)>=(s.gamesPlayed||1)/2;
   const role=roleOf(ovr,isP?(sp?ROLE_S:ROLE_R):ROLE_H);
   const str=tools.filter(t=>t[1]>=60).map(t=>TOOLWORD[t[0]]?.[0]).filter(Boolean),wk=tools.filter(t=>t[1]<=40).map(t=>TOOLWORD[t[0]]?.[1]).filter(Boolean);
   const line=isP?`${fmt(ip(s.inningsPitched),1)} innings, a ${s.era} ERA, ${fmt(100*s.strikeOuts/(s.battersFaced||1),1)}% strikeouts and ${fmt(100*s.baseOnBalls/(s.battersFaced||1),1)}% walks`:`${s.plateAppearances} plate appearances with a ${s.avg}/${s.obp}/${s.slg} line, ${s.homeRuns} homers and ${s.stolenBases} steals`;
   const text=`${p.fullName} (${p.primaryPosition?.abbreviation||''}, bats ${p.batSide?.code||'?'}, throws ${p.pitchHand?.code||'?'}) put up ${line} in ${split.season} ${lv===1?'in the majors':'at '+LEVEL[lv]}.${ageNote} ${str.length?'Strengths: '+str.join('; ')+'.':'No standout tool yet.'} ${wk.length?'Concerns: '+wk.join('; ')+'.':'No glaring weakness.'} Projects as ${role}.`;
-  return{tools,ovr,role,text,isP};
+  return{tools,ovr,role,text,isP,MG};
 }
 function gradeColor(g){return g>=60?'var(--accent)':g>=50?'var(--c-real)':'var(--c-vet)'}
 /* the player card's contract box, from contracts.js */
@@ -2782,10 +2836,11 @@ async function openPlayer(id){
     let rep='';
     if(pickSplit){
       let sab=null;if(pickSplit.sport.id===1){try{const x=await get(`/people/${id}/stats?stats=sabermetrics&group=${grp}&season=${pickSplit.season}&sportId=1`);sab=x.stats?.[0]?.splits?.[0]?.stat||null}catch(e){}}
-      const R=scoutReport(p,{...pickSplit,group:grp},sab);
+      let L=null;if(pickSplit.sport.id===1){try{L=await league(null,+pickSplit.season)}catch(e){}}
+      const R=scoutReport(p,{...pickSplit,group:grp},sab,L);
       rep=`<h3>Scouting report</h3><div class="ovr"><div class="big">${R.ovr}</div><div><b>Overall grade</b> on the 20–80 scale<br><span class="note">Projects as ${esc(R.role)}</span></div></div>
       <div class="grades">${R.tools.map(([k,g])=>`<div class="gr"><span>${esc(k)}</span><span class="bar"><i style="width:${(g-20)/60*100}%;background:${gradeColor(g)}"></i></span><b>${g}</b></div>`).join('')}</div>
-      <p id="rtext">${esc(R.text)}</p><p class="note">Grades are estimated from ${esc(pickSplit.season)} stats (50 = average${pickSplit.sport.id===1?' big leaguer':' for the level'}, 60 = plus, 70 = plus-plus). They are not from live scouting looks. ${sab?'Includes MLB advanced metrics (wRC+, FIP, defense, sprint-based speed).':''}</p>
+      <p id="rtext">${esc(R.text)}</p><p class="note">${R.MG?`Grades rank him against all ${R.MG.n} big-league ${R.MG.grp} who were regulars in ${esc(pickSplit.season)}${R.MG.grp==='hitters'?' (250+ plate appearances)':R.MG.grp==='starters'?' (60+ innings)':' (25+ innings)'}: 50 = the average regular, 60 = top 16% (plus), 70 = top 5% (plus-plus), 80 = top 1%, the best in baseball. ${R.MG.grp==='hitters'?'Hit uses strikeout rate, batting average and expected average (from exit velocity and launch angle); Power uses isolated power and expected slugging; Speed uses MLB’s speed score and steals; Defense uses fielding runs; Overall bat uses wRC+ and expected wOBA. The overall grade adds WAR per 600 plate appearances, so position and glove count.':'Miss bats uses strikeout rate; Control, walk rate; Limits homers, home runs per 9 and ground-ball rate; Run prevention, FIP, ERA and expected wOBA allowed. The overall grade blends those with WAR per 180 innings.'+(R.MG.grp==='relievers'?' Relievers pitch far fewer innings, so even the best grade out around 70 (an elite closer).':'')} Small samples are pulled toward average. Stat-based, not from live scouting looks.`:`Grades are estimated from ${esc(pickSplit.season)} stats (50 = average${pickSplit.sport.id===1?' big leaguer':' for the level'}, 60 = plus, 70 = plus-plus). They are not from live scouting looks. ${sab?'Includes MLB advanced metrics (wRC+, FIP, defense, sprint-based speed).':''}`}</p>
       <button id="rcopy">Copy report</button>`;
     }else rep='<p class="note">Not enough recent playing time for a graded report.</p>';
     const idx=noteIndex();
