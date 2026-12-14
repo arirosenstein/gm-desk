@@ -5444,20 +5444,31 @@ function pitLog(D){
 /* ---- Rotation schedule: who starts each upcoming game ----
    MLB's announced probable pitchers are used where they exist; every other game is projected from the rotation order
    (yours, saved in this browser, or GM Desk's suggestion), with days of rest for each start. */
-/* rate each pitcher for the rotation order: projected runs saved over a replacement-level starter (5.10 ERA) across his projected
-   innings, plus recent recognition (each Cy Young won +12, each All-Star pick +3, last three seasons). Fills p.rv, p.sp, p.pera, p.pip, p.aw. */
+/* rate each pitcher for the rotation order. Quality comes first, so an ace who missed time (and so projects few innings)
+   still leads: his projected ERA (last three seasons, majors and minors, regressed and age-adjusted, as on player cards)
+   counted over a full 170-inning season, plus recognition from the last five seasons (each Cy Young +14, each All-Star pick +4,
+   older seasons counting a little less), plus a small nudge for projected innings. Also notes whether he is a starter:
+   projected as one, or 10+ big-league starts in any of the last three seasons. Fills p.rv, p.sp, p.pera, p.pip, p.aw, p.gsMax. */
 const ROTR={};
+function rotOne(x,Y){
+  const pr=projectPitcher(x),aw=(x.awards||[]).filter(a=>+a.season>=Y-5&&+a.season<Y),rec=y=>1-.1*(Y-1-y);
+  const cy=[...new Set(aw.filter(a=>/^(AL|NL)CY$/.test(a.id)||/cy young/i.test(a.name||'')).map(a=>+a.season))].sort();
+  const as=[...new Set(aw.filter(a=>/^(AL|NL)AS$/.test(a.id)||/^(AL|NL|MLB) All-Star$/i.test(a.name||'')).map(a=>+a.season))];
+  const gsY={};for(const sp of(x.stats||[]).find(v=>v.group?.displayName==='pitching')?.splits||[]){if(sp.sport?.id!==1||!sp.team||+sp.season<Y-3)continue;gsY[sp.season]=(gsY[sp.season]||0)+(sp.stat?.gamesStarted||0)}
+  const gsMax=Math.max(0,...Object.values(gsY));
+  const era=pr?+pr.stat.era:null,IP=pr?parseFloat(pr.stat.inningsPitched):0;
+  const rv=pr?(5.10-era)*170/9+.03*(IP-150)+cy.reduce((t,y)=>t+14*rec(y),0)+as.reduce((t,y)=>t+4*rec(y),0):null;
+  return{sp:!!pr?.sp||gsMax>=10,gsMax,era,IP,rv,aw:[cy.length?'Cy Young '+cy.map(y=>"'"+String(y).slice(2)).join(', '):'',as.length?as.length+'x All-Star':''].filter(Boolean).join(', ')};
+}
 async function rotRate(pit){
-  const need=pit.map(p=>p.id).filter(id=>!ROTR[id]),Y=pjYear();
-  for(let i=0;i<need.length;i+=25){const c=need.slice(i,i+25);
-    try{const r=await get(`/people?personIds=${c.join(',')}&hydrate=awards,stats(group=[pitching],type=[yearByYear],leagueListId=mlb_milb)`);
-      for(const x of r.people||[]){const pr=projectPitcher(x),aw=(x.awards||[]).filter(a=>+a.season>=Y-3);
-        const cy=aw.filter(a=>/^(AL|NL)CY$/.test(a.id)||/cy young/i.test(a.name||'')),as=aw.filter(a=>/^(AL|NL)AS$/.test(a.id)||/^(AL|NL|MLB) All-Star$/i.test(a.name||''));
-        const cyYrs=[...new Set(cy.map(a=>a.season))].sort(),asYrs=[...new Set(as.map(a=>a.season))];
-        const era=pr?+pr.stat.era:null,IP=pr?parseFloat(pr.stat.inningsPitched):0;
-        ROTR[x.id]={sp:!!pr?.sp,era,IP,rv:pr?(5.10-era)*IP/9+12*cyYrs.length+3*asYrs.length:null,
-          aw:[cyYrs.length?'Cy Young '+cyYrs.map(y=>"'"+String(y).slice(2)).join(', '):'',asYrs.length?asYrs.length+'x All-Star':''].filter(Boolean).join(', ')}}}catch(e){}}
-  for(const p of pit){const r=ROTR[p.id];if(!r)continue;p.sp=r.sp;p.rv=r.rv;p.aw=r.aw;if(r.era!=null){p.pera=r.era.toFixed(2);p.pip=Math.round(r.IP)}}
+  const need=pit.map(p=>p.id).filter(id=>!ROTR[id]),Y=pjYear(),H='stats(group=[pitching],type=[yearByYear],leagueListId=mlb_milb)';
+  const chunks=[];for(let i=0;i<need.length;i+=12)chunks.push(need.slice(i,i+12));
+  await Promise.all(chunks.map(async c=>{
+    /* awards make the request heavier; if it fails, try again without them so the stats still count */
+    let r=await get(`/people?personIds=${c.join(',')}&hydrate=awards,${H}`).catch(()=>null);
+    if(!r?.people?.length)r=await get(`/people?personIds=${c.join(',')}&hydrate=${H}`).catch(()=>null);
+    for(const x of r?.people||[]){try{ROTR[x.id]=rotOne(x,Y)}catch(e){}}}));
+  for(const p of pit){const r=ROTR[p.id];if(!r)continue;p.sp=r.sp;p.rv=r.rv;p.aw=r.aw;p.gsMax=r.gsMax;if(r.era!=null){p.pera=r.era.toFixed(2);p.pip=Math.round(r.IP)}}
 }
 async function viewRotation(){
   const tid=teamId,tm=teams[tid];
@@ -5485,7 +5496,7 @@ async function viewRotation(){
   let sug;
   if(live&&D){const recent=Object.entries(lastSt).filter(([id])=>byId[id]&&byId[id].st==='A').sort((a,b)=>b[1].localeCompare(a[1])).slice(0,5).map(([id])=>+id).reverse();
     if(recent.length){const top=recent.reduce((b,id,i)=>val(byId[id])>val(byId[recent[b]])?i:b,0);sug=[...recent.slice(top),...recent.slice(0,top)]}}
-  if(!sug||sug.length<5){const more=pit.filter(p=>p.st==='A'&&!(sug||[]).includes(p.id)&&(p.sp||p.gs>=5)).sort((a,b)=>val(b)-val(a)||b.gs-a.gs).map(p=>p.id);sug=[...(sug||[]),...more].slice(0,6)}
+  if(!sug||sug.length<5){const more=pit.filter(p=>(live?p.st==='A':!/^D60/.test(p.st))&&!(sug||[]).includes(p.id)&&(p.sp||p.gs>=5)).sort((a,b)=>val(b)-val(a)||b.gs-a.gs).map(p=>p.id);sug=[...(sug||[]),...more].slice(0,6)}
   const KEY='rot.'+tid;let cfg={};try{cfg=JSON.parse(store.get(KEY)||'{}')}catch(e){}
   const size=cfg.n===6?6:5,skip=!!cfg.skip,N=+cfg.g||30;
   const order=Array.from({length:size},(_,i)=>{const v=cfg.o?.[i];return v&&byId[v]?v:sug[i]??null});
@@ -5523,7 +5534,7 @@ async function viewRotation(){
    <div class="filters"><label>Rotation <select id="rotn" style="background:var(--panel);color:var(--ink);border-color:var(--line)"><option value="5"${size===5?' selected':''}>5-man</option><option value="6"${size===6?' selected':''}>6-man</option></select></label>
     <label class="cb"><input type="checkbox" id="rotskip"${skip?' checked':''}> Use off days to skip the back of the rotation (the highest starter with 4+ days of rest goes)</label>
     ${custom?'<button id="rotreset">Back to the suggestion</button>':''}</div>
-   <p class="note" style="margin-bottom:4px">${live?'Suggested order: the club’s last five starters, kept in the order they’ve been pitching and listed from the best of them (the ace) as No. 1. “Best” blends projected ERA and innings with recent Cy Young and All-Star recognition.':`Suggested order: the healthy 40-man starters, best first, so the ace is No. 1. “Best” blends his projected ${pjYear()} ERA and innings (from his last three seasons, the same projection as on his player card) with recent Cy Young and All-Star recognition. Change any spot to try a different rotation; free-agent signings show up once they’re on the 40-man roster.`}</p>
+   <p class="note" style="margin-bottom:4px">${live?'Suggested order: the club’s last five starters, kept in the order they’ve been pitching and listed from the best of them (the ace) as No. 1. “Best” is projected ERA over a full season plus Cy Young and All-Star recognition from the last five seasons.':`Suggested order: the healthy 40-man starters, best first, so the ace is No. 1. “Best” is his projected ${pjYear()} ERA (from his last three seasons, the same projection as on his player card) counted over a full season, so an ace coming back from an injury isn’t marked down for the innings he missed, plus Cy Young and All-Star recognition from the last five seasons. A starter is anyone projected to start or who made 10+ big-league starts in a recent season. Change any spot to try a different rotation; free-agent signings show up once they’re on the 40-man roster.`}</p>
    ${order.filter(Boolean).map(id=>byId[id]).filter(p=>p&&p.st!=='A').map(p=>`<p class="note" style="color:var(--hot)">${esc(p.n)} is on the ${esc(p.stD||'inactive list')}.</p>`).join('')}
   </section>
   ${games.length?`<div class="kpis">${ord.map((id,i)=>`<div class="kpi"><span>No. ${i+1}</span><b>${starts[id]||0} start${starts[id]===1?'':'s'}</b><small>${esc(byId[id]?.n||'')}</small></div>`).join('')}</div>
