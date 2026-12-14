@@ -405,8 +405,7 @@ table.pen th.pch{text-align:center;font-size:12px;line-height:1.2}tr.rot-off td{
       <a href="#board">Message board<span>Posts and replies for your front office</span></a>
     </div></div>
     <div class="ng"><button class="nb" type="button">Players</button><div class="nm">
-      <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked</span></a>
-      <a href="#mystats">Your stats<span>Upload your own stats to use everywhere</span></a>
+      <a href="#leaders">Advanced stats<span>Every hitter and pitcher, ranked, plus your own uploaded stats</span></a>
       <a href="#tags">Player finder<span>Search by strengths</span></a>
       <a href="#top100">Top 100 prospects<span>The best prospects in baseball</span></a>
       <a href="#top100i">Top 100 international<span>Best prospects born abroad</span></a>
@@ -1185,7 +1184,7 @@ let US_GLOSS=[];
 function usRebuild(){
   US_GLOSS.forEach(k=>delete GLOSS[k]);US_GLOSS=[];
   for(const s of US.sets)for(const c of s.cols){if(GLOSS[c.k]&&!US_GLOSS.includes(c.k))continue;if(!US_GLOSS.includes(c.k))US_GLOSS.push(c.k);
-    GLOSS[c.k]={n:`${c.label} · your upload`,d:c.desc||`A stat you uploaded from ${s.file}.`,g:(c.dir>0?'Higher is better.':c.dir<0?'Lower is better.':'Neither higher nor lower is marked as better.')+` From ${s.file}${s.season?' ('+s.season+')':''}, added on the Your stats tab.`}}
+    GLOSS[c.k]={n:`${c.label} · your upload`,d:c.desc||`A stat you uploaded from ${s.file}.`,g:(c.dir>0?'Higher is better.':c.dir<0?'Lower is better.':'Neither higher nor lower is marked as better.')+` From ${s.file}${s.season?' ('+s.season+')':''}, added in Advanced stats under Your stats.`}}
   if(typeof aiRebuild==='function')aiRebuild();
   for(const [yr,L] of Object.entries(LG))usApply(L,+yr);
 }
@@ -1257,30 +1256,32 @@ function usBlock(id){
   if(!rows.length)return '';
   return `<h3>Your stats</h3><div class="scroll"><table class="d"><thead><tr><th class="l">Stat</th><th>Value</th><th class="l">Among the players in your file</th><th class="l">From</th></tr></thead><tbody>${rows.map(r=>{const p=r.p;
     const bar=p==null?'<span class="note">not ranked</span>':`<span class="bar" style="display:inline-block;width:120px;height:10px;border-radius:99px;background:var(--hover);vertical-align:middle;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(p*100)}%;background:${p>=.5?'rgba(200,70,60,.85)':'rgba(55,105,185,.85)'}"></i></span> ${p>=.5?'top '+Math.max(1,Math.round((1-p)*100))+'%':'bottom '+Math.max(1,Math.round(p*100))+'%'}`;
-    return `<tr><td class="l">${esc(r.c.label)}${si(r.c.k,r.s.g)}</td><td>${esc(fmt(r.v,r.c.dec))}${r.c.pct?'%':''}</td><td class="l">${bar}</td><td class="l note">${esc(r.s.file)}${r.s.season?' · '+r.s.season:''}</td></tr>`}).join('')}</tbody></table></div><p class="note">Stats you uploaded on the <a href="#mystats">Your stats</a> tab. Red = better than most of the players in your file, blue = worse.</p>`;
+    return `<tr><td class="l">${esc(r.c.label)}${si(r.c.k,r.s.g)}</td><td>${esc(fmt(r.v,r.c.dec))}${r.c.pct?'%':''}</td><td class="l">${bar}</td><td class="l note">${esc(r.s.file)}${r.s.season?' · '+r.s.season:''}</td></tr>`}).join('')}</tbody></table></div><p class="note">Stats you uploaded in <a href="#mystats">Advanced stats</a>. Red = better than most of the players in your file, blue = worse.</p>`;
 }
 /* a template to fill in: your club's players with their MLB ids */
 async function usTemplate(){const L=await league(loading);const rows=[...L.H,...L.Pi].filter(r=>r.teamId===teamId);const seen=new Set();
   const csv='MLBAMID,Name,Team,Group,My stat\n'+rows.filter(r=>!seen.has(r.id+r.kind)&&seen.add(r.id+r.kind)).map(r=>[r.id,'"'+r.name.replace(/"/g,'""')+'"',r.Club,r.kind==='p'?'pitcher':'hitter',''].join(',')).join('\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`${abbr(teamId)||'club'}-stats-template.csv`;document.body.appendChild(a);a.click();a.remove();viewMyStats().catch(fail)}
-async function viewMyStats(done){
-  const L=await league(loading);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`${abbr(teamId)||'club'}-stats-template.csv`;document.body.appendChild(a);a.click();a.remove()}
+/* the "Your stats" panel at the top of Advanced stats: upload, check, manage. Saving or removing redraws the page so the columns update. */
+let US_OPEN=false;
+function usPanel(L,done){
   const list=US.sets.map((s,n)=>`<div class="card" style="padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center">
     <div><b>${esc(s.file)}</b> <span class="note">· ${s.g==='p'?'pitchers':'hitters'} · ${s.season?s.season+' season':'every season'} · ${Object.keys(s.v).length} players matched${s.miss?.length?`, ${s.miss.length} not found`:''} · added ${esc(new Date(s.at).toLocaleDateString())}</span>
       <div style="margin-top:4px">${s.cols.map(c=>`<span class="chip">${esc(c.label)} <span class="note">${c.dir>0?'↑ better':c.dir<0?'↓ better':''}</span></span>`).join('')}</div>
       ${s.miss?.length?`<details><summary class="note" style="cursor:pointer">Who wasn’t matched</summary><p class="note">${esc(s.miss.slice(0,80).join(', '))}${s.miss.length>80?' …':''}</p></details>`:''}</div>
-    <div style="display:flex;gap:8px"><a class="chip" href="#leaders" data-usgo="${n}">See in Advanced stats</a><button data-usdel="${n}">Remove</button></div></div>`).join('');
-  main.innerHTML=`<div class="head"><div><h2>Your stats</h2><div class="note">Upload any stat you track (Stuff+, a bat-speed number, your own grades or model) and GM Desk uses it like its own stats</div></div></div>
-  <div class="card" style="padding:12px 16px">
+    <div style="display:flex;gap:8px"><button data-usgo="${n}">Sort the table by it</button><button data-usdel="${n}">Remove</button></div></div>`).join('');
+  const P=$('#usin');
+  P.innerHTML=`<p class="note">Upload any stat you track (Stuff+, a bat-speed number, your own grades or model) and it becomes a column in this table, shaded and sortable like the others.</p>
+  <div>
     <h3 style="margin-top:4px">1. Upload a file</h3>
     <p class="note">A CSV or tab-separated file from FanGraphs, Baseball Savant, Baseball Reference or your own spreadsheet (in Excel or Google Sheets: File → Download → CSV). The first row names the columns. You need a player column (<b>Name</b> or <b>Player</b>, or Savant’s <b>last_name, first_name</b>), or an <b>MLBAMID</b> / <b>player_id</b> column with MLB ids, which matches best. A <b>Team</b> column helps tell apart players with the same name. Every other column of numbers can become a stat.</p>
     <p><input type="file" id="usfile" accept=".csv,.tsv,.txt,text/csv,text/plain"> <button id="ustpl">Download a template with your club’s players</button></p>
     <details><summary class="note" style="cursor:pointer;min-height:36px">Or paste the table instead</summary><textarea id="uspaste" placeholder="Name,Team,Stuff+&#10;Paul Skenes,PIT,128&#10;Tarik Skubal,DET,121"></textarea><p><button class="go" id="usread">Read it</button></p></details>
     <div id="usprev"></div>
   </div>
-  ${done?`<p class="airead">${esc(done)} <a href="#leaders">See them in Advanced stats</a>.</p>`:''}<h3>Uploaded (${US.sets.length})</h3>${list||'<p class="note">Nothing uploaded yet.</p>'}
+  ${done?`<p class="airead">${esc(done)} They’re now columns in the table below.</p>`:''}<h3>Uploaded (${US.sets.length})</h3>${list||'<p class="note">Nothing uploaded yet.</p>'}
   <h3>Where your stats show up</h3>
-  <ul class="note" style="line-height:1.6"><li><a href="#leaders">Advanced stats</a>: extra columns at the start of the table, shaded red (better) to blue (worse) like the others, with a “Sort by” option.</li>
+  <ul class="note" style="line-height:1.6"><li>This table: extra columns at the start, shaded red (better) to blue (worse) like the others, with a “Sort by” option.</li>
   <li><a href="#trade">Trade finder</a> and <a href="#fa">Free agency</a> searches: type the stat’s name like any other (for example “starter with Stuff+ over 110”), and the column is added to the results.</li>
   <li>Every player card: a “Your stats” box with the value and where he ranks among the players in your file.</li>
   <li>The ⓘ next to the stat explains it using the description you give it.</li></ul>
@@ -1307,27 +1308,30 @@ async function viewMyStats(done){
       /* re-uploading the same file for the same group and season replaces it */
       const old=US.sets.findIndex(s=>s.file===name&&s.g===g&&s.season===yr);if(old>=0)US.sets.splice(old,1,set);else US.sets.push(set);
       if(!usSave()){US.sets.splice(US.sets.indexOf(set),1);$('#usmsg').textContent='This browser ran out of room to save it. Remove an older upload, or upload fewer columns.';return}
-      usRebuild();viewMyStats(`Added ${picked.length} stat${picked.length>1?'s':''} for ${Object.keys(v).length} ${g==='p'?'pitchers':'hitters'}.`).catch(fail)};
+      usRebuild();US_OPEN=true;viewLeaders({done:`Added ${picked.length} stat${picked.length>1?'s':''} for ${Object.keys(v).length} ${g==='p'?'pitchers':'hitters'}.`,g}).catch(fail)};
     box.querySelector('#usg').onchange=e=>box.querySelectorAll('tr[data-usc]').forEach(tr=>{const c=R.cols.find(x=>x.i===+tr.dataset.usc);tr.querySelector('.usdir').value=usLowBetter(c.h,e.target.value)?'-1':'1'})};
   $('#usfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>8e6){$('#usprev').innerHTML='<p class="tag">That file is over 8 MB. Remove columns you don’t need and try again.</p>';return}
     if(/\.xlsx?$/i.test(f.name)){$('#usprev').innerHTML='<p class="tag" style="display:inline-block">That’s an Excel file. In Excel choose File → Save As → CSV, then upload the CSV.</p>';return}
     file=f.name.replace(/\.(csv|tsv|txt)$/i,'');R=usRead(await f.text(),L);prev()};
   $('#usread').onclick=()=>{file='Pasted stats';R=usRead($('#uspaste').value,L);prev()};
   $('#ustpl').onclick=()=>usTemplate().catch(fail);
-  main.querySelectorAll('[data-usdel]').forEach(b=>b.onclick=()=>{US.sets.splice(+b.dataset.usdel,1);usSave();usRebuild();viewMyStats().catch(fail)});
-  main.querySelectorAll('[data-usgo]').forEach(a=>a.onclick=()=>{const s=US.sets[+a.dataset.usgo];LF.g=s.g;LF.pos='all';LF.sort=s.cols[0].k;store.set('lf',JSON.stringify(LF))});
+  P.querySelectorAll('[data-usdel]').forEach(b=>b.onclick=()=>{US.sets.splice(+b.dataset.usdel,1);usSave();usRebuild();US_OPEN=true;viewLeaders().catch(fail)});
+  P.querySelectorAll('[data-usgo]').forEach(a=>a.onclick=()=>{const s=US.sets[+a.dataset.usgo];LF.g=s.g;LF.pos='all';LF.sort=s.cols[0].k;store.set('lf',JSON.stringify(LF));US_OPEN=false;
+    viewLeaders().then(()=>$('#lout')?.scrollIntoView({block:'start'})).catch(fail)});
 }
 
 /* ---------- advanced stats ---------- */
 const LF=JSON.parse(store.get('lf')||'{}');
-async function viewLeaders(){
+async function viewLeaders(opt={}){
   const L=await league(loading);
+  if(opt.g){LF.g=opt.g;LF.pos='all';store.set('lf',JSON.stringify(LF))}
   const g=LF.g||'h',min=LF.min??'q',pos=LF.pos||'all',club=LF.club||'all',q=LF.q||'';
   const isH=g==='h',mine=usColsFor(g,season),cols=[...mine,...(isH?HC:PC)];
   if(!cols.some(c=>c[0]===LF.sort))LF.sort='WAR';
   const minOpts=isH?[['q','Qualified (502+ PA)'],['300','300+ PA'],['100','100+ PA'],['1','Everyone']]:[['q','Qualified (162+ IP)'],['50','50+ IP'],['20','20+ IP'],['1','Everyone']];
   const posOpts=isH?['all','C','1B','2B','3B','SS','LF','CF','RF','DH']:['all','SP','RP'];
-  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div><div class="note">${mine.length?`Your own stats are the first ${mine.length>1?mine.length+' columns':'column'} (${mine.map(c=>esc(c[0])).join(', ')}). `:''}<a href="#mystats">${mine.length?'Manage your stats':'Upload your own stats'}</a> to add a column of your own.</div></div></div>
+  main.innerHTML=`<div class="head"><div><h2>${season} advanced stats</h2><div class="note">Every MLB ${isH?'hitter':'pitcher'} · red = better than the players shown, blue = worse · tap the ⓘ next to a stat to see what it means · click a header to sort, a name for the scouting report</div>${mine.length?`<div class="note">Your own stats are the first ${mine.length>1?mine.length+' columns':'column'} (${mine.map(c=>esc(c[0])).join(', ')}).</div>`:''}</div></div>
+  <details class="card" id="usbox" style="padding:4px 16px 8px"${US_OPEN||opt.done?' open':''}><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:600">Your stats <span class="note" style="font-weight:400">${US.sets.length?`${US.sets.length} upload${US.sets.length>1?'s':''} · add or manage your own columns`:'upload your own stats (Stuff+, bat speed, your grades) as extra columns'}</span></summary><div id="usin"></div></details>
   <div class="filters"><label>Group ${fsel('lg',[['h','Hitters'],['p','Pitchers']],g)}</label><label>Playing time ${fsel('lmin',minOpts,min)}</label><label>Position ${fsel('lpos',posOpts.map(p=>[p,p==='all'?'All':p]),pos)}</label><label>Club ${fsel('lclub',[['all','All clubs'],['mine','My club only'],['al','American League'],['nl','National League']],club)}</label><label>Sort by ${fsel('lsort',cols.filter(c=>c[2]||c[0]==='WAR').map(c=>[c[0],c[0]+(mine.some(m=>m[0]===c[0])?' (yours)':'')]),LF.sort)}</label><label>Name<input id="lq" value="${esc(q)}" placeholder="Search a player"></label></div><div id="lout"></div>`;
   const draw=()=>{
     const qq=LF.q?.toLowerCase()||'',m=LF.min??'q',ps=LF.pos||'all',cl=LF.club||'all';
@@ -1346,7 +1350,10 @@ async function viewLeaders(){
   $('#lg').onchange=e=>{LF.g=e.target.value;LF.pos='all';save();viewLeaders().catch(fail)};
   $('#lmin').onchange=e=>{LF.min=e.target.value;save();draw()};$('#lsort').onchange=e=>{LF.sort=e.target.value;save();draw()};$('#lpos').onchange=e=>{LF.pos=e.target.value;save();draw()};$('#lclub').onchange=e=>{LF.club=e.target.value;save();draw()};
   $('#lq').oninput=e=>{LF.q=e.target.value;draw()};
+  $('#usbox').ontoggle=e=>{US_OPEN=e.target.open};
+  usPanel(L,opt.done);
   draw();
+  if(opt.done||US_OPEN&&opt.scroll)$('#usbox').scrollIntoView({block:'start'});
 }
 
 /* ---------- trade finder ---------- */
@@ -1396,7 +1403,7 @@ const AIS=[ // key, words people use, h = hitters / p = pitchers / b = both, dec
   ['SO',['strikeouts','strike outs','punchouts','ks'],'p',0,1],['W',['wins'],'p',0,1]];
 const reEsc=t=>t.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');
 const ALT=a=>a.slice().sort((x,y)=>y.length-x.length).map(reEsc).join('|');
-/* the search words, rebuilt whenever you upload or remove your own stats (Your stats tab) */
+/* the search words, rebuilt whenever you upload or remove your own stats (Your stats in Advanced stats) */
 const AIS_BASE=AIS.length;let AISTAT={},AI_STAT='';
 function aiRebuild(){
   AIS.length=AIS_BASE;const mine={};
@@ -5444,7 +5451,7 @@ function viewBoard(){
 
 /* ---------- routing and setup ---------- */
 function setTeam(id){teamId=id;store.set('team',id);$('#team').value=id;farmLevel=null;applyTeamTheme(id)}
-const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,pitch:viewPitch,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,mystats:()=>viewMyStats(),trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),board:viewBoard};
+const VIEWS={desk:viewDesk,cal:viewCal,scores:viewScores,standings:viewStandings,roster:viewRoster,pitch:viewPitch,staff:viewStaff,payroll:viewPayroll,farm:viewFarm,draft:viewDraft,leaders:viewLeaders,trade:viewTrade,fa:viewFA,inj:viewInj,moves:viewMoves,econ:viewEcon,tickets:viewTickets,media:viewMedia,fin:viewFin,tags:viewTags,summary:viewSummary,top100:()=>viewTop100('all'),top100i:()=>viewTop100('intl'),board:viewBoard};
 /* dropdown menus in the top nav: click/tap or Enter to open, arrow keys to move, Esc or click outside to close */
 function markNav(v){v=v||(VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk');
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
@@ -5478,7 +5485,10 @@ function initNav(){
   addEventListener('resize',()=>closeMenus());
   addEventListener('hashchange',()=>markNav());markNav();
 }
-function route(){const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
+function route(){
+  /* the old Your stats tab now lives inside Advanced stats: open it there */
+  if(location.hash==='#mystats'){US_OPEN=true;history.replaceState(null,'','#leaders');markNav('leaders');viewLeaders({scroll:true}).catch(fail);return}
+  const v=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'desk';if(v!=='desk')clearInterval(deskTimer);
   markNav(v);
   if(v!=='scores')clearInterval(liveTimer);VIEWS[v]().catch(fail)}
 initNav();
