@@ -1763,16 +1763,26 @@ const acRow=(name,sub)=>`<b>${esc(name)}</b> <span class="note">${esc(sub)}</spa
 
 /* ---------- trade builder: click players and prospects onto each side and see how every club reacts ----------
    Value is surplus value in $M, the way front offices talk about trades:
-   - Big leaguers (everyone on a 40-man roster): projected WAR x what a win costs on the free-agent market, minus his
-     salary, for every season of control left (the contract file's real schedule, with arbitration raises estimated,
+   - Big leaguers (everyone on a 40-man roster): projected WAR x what a win costs on the free-agent market, plus a
+     star premium, minus half his salary, for every season of control left (the contract file's real schedule, with arbitration raises estimated,
      up to 15 seasons), aging him each year and discounting later years 8% a year. Club option years only count if
-     they'd be worth picking up. Big contracts can be worth less than nothing.
+     they'd be worth picking up. Only big contracts for players who are no longer stars end up worth little or nothing.
+   - Projected WAR (tbTalent) reads three seasons as a pace, not raw totals, so an injured or short season isn't taken
+     as a talent drop: this season counts 5, last season 4, the one before 3, each weighted by playing time, pulled a
+     little toward an average regular (2 WAR), then 40% of the way up to his best full season if that was higher.
+     Stars have shown what they can do at their best, and one down year shouldn't erase it. Two-way players get both.
+   - Star premium: $12M a season (2025-26 dollars, +5% a year) for every projected WAR above 3. Wins from a true star
+     can't be bought: most winters no free agent at that level exists at any price, one roster spot does the work of
+     two or three, and stars move the needle most in October.
+   - Salary counts at half weight. The acquiring club is buying talent it can't get any other way, and the money
+     itself is already charged separately below as the change in each club's luxury tax bill.
      The price of a win follows FanGraphs' free-agent studies (Ben Clemens, Feb 2026, signings 2020-2026): clubs pay
      more per win for stars, because a 6-win player in one roster spot is worth more than three 2-win players in three.
      Per win: under 1 WAR $7.4M, 1-2 $8.6M, 2-3 $10.5M, 3-4 $11.1M, 4+ $13.2M (2025-26 market), growing 5% a year.
      Aging uses the same study's assumption: about 0.4 WAR lost a year from age 27 (a little gained before 26).
    - Prospects: from where he ranks among every prospect in baseball (the Farm system tab's ranking), on a scale like
-     published prospect-value studies: a top-15 prospect is worth roughly $75-110M, a top-100 about $35-50M, a 50 grade $10M.
+     published prospect-value studies (scaled up 30% for today's higher price of a win): a top-15 prospect is worth
+     roughly $100-145M, a top-100 about $45-65M, a 50 grade $13M.
    - Each club weighs value by its situation: contenders pay more for this season's wins, likely sellers want years
      of control and prospects. The change in a club's luxury tax bill counts against it.
    - Verdict: a club says yes when what it gets is worth at least what it gives; "close" within 12% (or $4M). */
@@ -1784,17 +1794,32 @@ const tbSave=()=>store.set('tbdeal',JSON.stringify(TB));
 const TB_WP=[[0,0],[1,7.4],[2,17.2],[3,31.5],[4,44.4],[5,66]];
 const tbWinPrice=w=>{if(w<=0)return w*7.4;for(let k=1;k<TB_WP.length;k++){const[a,va]=TB_WP[k-1],[b,vb]=TB_WP[k];if(w<=b)return va+(vb-va)*(w-a)/(b-a)}return w*13.2};
 const TB_DPW=14,TB_PV=[[0,110],[15,75],[45,50],[110,32],[260,18],[520,8],[900,3.5],[1500,1.5],[4000,.4]];
-const tbProVal=i=>{for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(i<=b)return va+(vb-va)*(i-a)/(b-a)}return .3};
+const tbProVal=i=>{for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(i<=b)return 1.3*(va+(vb-va)*(i-a)/(b-a))}return .4};
 const tbAge=(w,a)=>a<26?w+.2:a>=27&&w>0?Math.max(0,w-.4):w;
-function tbMlbVal(p,r){
-  let w=r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85;w=Math.max(w,-.5);
+const TB_STAR=12,TB_SALW=.5;
+/* projected WAR for next season from three seasons of paces. h, pi: this season's hitting and pitching rows; past: [last season, the one before] */
+function tbTalent(p,h,pi,past){
+  const twp=!p.isP&&h&&(pi?.IP>=20||past.some(x=>x?.ip>=20&&x.pw!=null));
+  const yrs=[[h?{pa:h.PA,hw:h.WAR??0}:null,pi?{ip:pi.IP,gs:pi.GS,g:pi.G,pw:pi.WAR??0}:null,5],...past.map((x,i)=>[x&&x.pa?{pa:x.pa,hw:x.hw??0}:null,x&&x.ip?{ip:x.ip,gs:x.gs,g:x.g,pw:x.pw??0}:null,4-i])];
+  let n=2,d=1,best=null,pn=0,pd=0,seen=false;
+  for(const [hy,py,wt] of yrs){
+    if(hy&&!p.isP){const pt=hy.pa/650;n+=wt*hy.hw;d+=wt*pt;seen=true;if(hy.pa>=480){const r=hy.hw/pt;if(best==null||r>best)best=r}}
+    if(py&&(p.isP||twp)){if(twp){pn+=wt*py.pw;pd+=wt}else{const sp=py.gs>=py.g/2,pt=py.ip/(sp?180:65);n+=wt*py.pw;d+=wt*pt;seen=true;if(py.ip>=(sp?140:50)){const r=py.pw/pt;if(best==null||r>best)best=r}}}}
+  if(!seen&&!pd)return (p.wv||0)*.85;
+  let t=n/d;if(best!=null&&best>t)t+=.4*(best-t);
+  if(pd)t+=pn/pd;
+  return t;
+}
+function tbMlbVal(p,r,X){
+  const past=[X?.h1?.[p.id],X?.h2?.[p.id]];
+  let w=X?tbTalent(p,X.h,X.pi,past):r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85;w=Math.max(w,-.5);const t=w;
   const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,15);if(!sched.length)sched.push([PY(),p.sal,'vet']);
   let age=+p.age||28,y0=0,fut=0;
-  sched.forEach(([y,sal,k],i)=>{if(i){w=tbAge(w,age);age++}let v=tbWinPrice(w)*1.05**(i+1)-(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
+  sched.forEach(([y,sal,k],i)=>{if(i){w=tbAge(w,age);age++}let v=(tbWinPrice(w)+TB_STAR*Math.max(0,w-3))*1.05**(i+1)-TB_SALW*(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
   /* only guaranteed money can make a player a real burden: a club can option, non-tender or release a struggling
      pre-arbitration or arbitration player, so those are never worth much less than nothing */
   if(p.ct?.k!=='con'&&p.src!=='est'||p.svc<6){y0=Math.max(y0,-.5);fut=Math.max(fut,-.5)}
-  return{y0,fut,v:y0+fut,yrs:sched.length,end:sched.at(-1)[0]};
+  return{y0,fut,v:y0+fut,yrs:sched.length,end:sched.at(-1)[0],t};
 }
 let TBX=null;
 async function tbCtx(msg){
@@ -1807,9 +1832,9 @@ async function tbCtx(msg){
   const rank={};pool.forEach((p,i)=>rank[p.id]=i);const poolBy={};pool.forEach(p=>poolBy[p.id]=p);
   const A={},byTeam={};Object.keys(teams).forEach(id=>byTeam[id]={mlb:[],pro:[]});
   for(const [tid,t] of Object.entries(PD.teams))for(const p of t.players){
-    const r=p.isP?pR[p.id]:hR[p.id]||pR[p.id],m=tbMlbVal(p,r),P=L.P[p.id]||{};
+    const r=p.isP?pR[p.id]:hR[p.id]||pR[p.id],m=tbMlbVal(p,r,{h:p.isP?null:hR[p.id],pi:pR[p.id],h1:PD.h1,h2:PD.h2}),P=L.P[p.id]||{};
     const a={id:p.id,name:p.name,team:+tid,pos:p.b==='X'?(P.pos||''):p.b,age:p.age,kind:'mlb',on40:true,isP:p.isP,thr:P.thr,bats:P.bats,
-      sal:p.sal||0,tax:p.ov??p.tax??p.sal??0,war:r?projWAR(r):null,cw:r?.WAR||0,b:r?bucketOf(r):null,y0:m.y0,fut:m.fut,v:m.v,yrs:m.yrs,
+      sal:p.sal||0,tax:p.ov??p.tax??p.sal??0,war:r?m.t:null,cw:r?.WAR||0,b:r?bucketOf(r):null,y0:m.y0,fut:m.fut,v:m.v,yrs:m.yrs,
       ctl:ctlText({id:p.id,debut:P.debut}),line:r?(r.kind==='p'?`${fmt(r.IP,1)} IP, ${fmt(r.ERA,2)} ERA, ${fmt(r.WAR??0,1)} WAR`:`${r.PA} PA, ${fmt(r['wRC+'],0)} wRC+, ${fmt(r.WAR??0,1)} WAR`):'no '+season+' MLB stats'};
     const pr=poolBy[p.id];
     if(pr){const pv=tbProVal(rank[p.id]);a.fv=pr.fv;a.lv=pr.lv;if(pv>a.v){a.kind='pro';a.y0=0;a.fut=pv;a.v=pv;a.line=prospectLine(pr)}}
@@ -1905,7 +1930,7 @@ function tbAdd(id,from,to){
 }
 const tbSgn=v=>(v<0?'−':'+')+$m(Math.abs(v));
 const tbVal=v=>`<span class="${v>=0?'vpos':'vneg'}">${tbSgn(v)}</span>`;
-const tbLvl=a=>a.kind==='pro'?`FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} WAR`;
+const tbLvl=a=>a.kind==='pro'?`FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} proj. WAR`;
 let TBUI={tab:{},q:{},dest:{},pend:[]};
 async function tradeBuilder(box){
   box.innerHTML='<div class="empty"><span class="spin"></span>Loading every club’s 40-man roster and farm system for the trade builder…</div>';
@@ -1977,7 +2002,7 @@ async function tradeBuilder(box){
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
-      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is surplus value: what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star, since clubs pay more per win for stars) minus his salary, for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Big contracts can be worth less than nothing. Prospects are valued from where they rank among every prospect in baseball (the Farm system tab’s estimate). Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
+      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star), plus a star premium for every projected win above 3 a season (that talent can’t be bought most winters), minus half his salary (the money itself shows up as each club’s luxury tax change), for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Projected WAR is a three-season pace that gives stars credit for their best full season, so one injured or down year doesn’t sink them. Only big contracts for players who are no longer stars end up near zero. Prospects are valued from where they rank among every prospect in baseball (the Farm system tab’s estimate). Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
     /* events */
     acAttach($('#tbq'),q=>nameFind(Object.values(X.A),q,10).map(a=>({a,html:acRow(a.name,`${a.pos} · ${abbr(a.team)} · ${a.kind==='pro'?'FV '+a.fv+(a.lv?' '+LVN[a.lv]:''):tbLvl(a)} · ${tbSgn(a.v)}`)})),it=>{tbAdd(it.a.id,it.a.team);draw()});
     const addClub=id=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()};
@@ -2190,13 +2215,19 @@ async function payrollData(msg){
     return{id,name:pr.fullName,age:pr.currentAge??L.P[id]?.age??'',team,b,war,svc,st:salStatus(svc),wv,raw:rawEst(svc,wv),fa:faRaw(wv),isP};
   };
   const apIds=Object.keys(ap).map(Number);
-  const hist=y=>Promise.all(['hitting','pitching'].map(g=>get(`/stats?stats=sabermetrics&group=${g}&season=${y}&sportId=1&playerPool=ALL&limit=4000`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[]))).then(([h,p])=>{const a={},b={};h.forEach(x=>a[x.player.id]=x.stat.war||0);p.forEach(x=>b[x.player.id]=x.stat.war||0);const m={};for(const id of new Set([...Object.keys(a),...Object.keys(b)]))m[id]=(a[id]||0)+(b[id]||0);return m});
-  const [W1,W2,cur,od]=await Promise.all([hist(season-1),hist(season-2),Promise.all(ids.map(id=>q(id))),Promise.all(apIds.map(id=>q(id,season+'-04-01')))]);
+  /* past seasons: WAR, plus playing time (PA, IP, starts) so the trade builder can read a short or injured season as a pace, not a talent drop */
+  const hq=(t,g,y)=>get(`/stats?stats=${t}&group=${g}&season=${y}&sportId=1&playerPool=ALL&limit=4000`).then(r=>r.stats?.[0]?.splits||[]).catch(()=>[]);
+  const hist=y=>Promise.all([hq('sabermetrics','hitting',y),hq('sabermetrics','pitching',y),hq('season','hitting',y),hq('season','pitching',y)]).then(([h,p,hs,ps])=>{const a={},b={},d={};const D=id=>d[id]??={};
+    h.forEach(x=>{a[x.player.id]=x.stat.war||0;D(x.player.id).hw=x.stat.war||0});p.forEach(x=>{b[x.player.id]=x.stat.war||0;D(x.player.id).pw=x.stat.war||0});
+    hs.forEach(x=>D(x.player.id).pa=x.stat.plateAppearances||0);ps.forEach(x=>{const e=D(x.player.id);e.ip=ip(x.stat.inningsPitched);e.gs=x.stat.gamesStarted||0;e.g=x.stat.gamesPlayed||0});
+    const m={};for(const id of new Set([...Object.keys(a),...Object.keys(b)]))m[id]=(a[id]||0)+(b[id]||0);return{m,d}});
+  const [H1,H2,cur,od]=await Promise.all([hist(season-1),hist(season-2),Promise.all(ids.map(id=>q(id))),Promise.all(apIds.map(id=>q(id,season+'-04-01')))]);
+  const W1=H1.m,W2=H2.m;
   /* calibrate: how much do veteran contracts need scaling so the model matches the published Opening Day totals? */
   const ks=[];const cal=apIds.map((id,i)=>{const ps=od[i].map(r=>mk(r,id));const fixed=ps.reduce((a,p)=>a+(p.raw??0),0),fa=ps.reduce((a,p)=>a+(p.raw==null?p.fa:0),0);if(ps.length&&fa>0)ks.push((ap[id]-fixed)/fa);return{id,ap:ap[id],ps}});
   ks.sort((a,b)=>a-b);const k=ks.length?clamp(ks[Math.floor(ks.length/2)],.3,3):1;
   cal.forEach(c=>{c.model=c.ps.reduce((a,p)=>a+(p.raw??clamp(p.fa*k,1,45)),0);delete c.ps});
-  const D={k,cal:cal.filter(c=>c.model>0),teams:{},byId:{},w1:W1,w2:W2};
+  const D={k,cal:cal.filter(c=>c.model>0),teams:{},byId:{},w1:W1,w2:W2,h1:H1.d,h2:H2.d};
   ids.forEach((id,i)=>{const ps=cur[i].map(r=>mk(r,id));ps.forEach(p=>{p.est=p.raw??clamp(p.fa*k,1,45);ctApply(p);D.byId[p.id]=p});D.teams[id]={players:ps}});
   D.real=Object.values(D.byId).filter(p=>p.ct).length;D.n=Object.keys(D.byId).length;
   return PAYC[season]=D;
