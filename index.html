@@ -153,12 +153,14 @@ textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
 .tb-sh2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.tb-sh2>b{font:700 21px "Barlow Condensed",sans-serif}
 .tb-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--chalk,#fff);font-weight:700;font-size:15px;flex:none}.tb-step.off .tb-n{background:var(--mute)}.tb-step.done .tb-n{background:var(--good)}
 .tb-acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:6px}.tb-acts button{min-height:38px}.tb-acts button:disabled{opacity:.5;cursor:default}
-.tb-clubs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}.tb-club{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:4px 6px 4px 14px;font-weight:600;background:var(--bg)}.tb-club.you{padding-right:14px;background:var(--accent-bg)}
-.tb-club .x{min-height:30px;width:30px;padding:0;border-radius:50%}#tbmore,#tbless{min-height:38px}
-.tb-sugp{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0 0 8px}
-.tb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:10px}.tb-div .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}
-.tb-div button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:36px;margin:0 0 4px;padding:2px 12px;font-size:15px;text-align:left;background:var(--bg)}.tb-div button:hover{border-color:var(--accent)}
-.tb-sell{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none}
+.tb-slots{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end;margin:12px 0 8px}
+.tb-slot{display:flex;flex-direction:column;gap:3px;flex:1 1 220px;max-width:340px}.tb-slot .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.tb-slot select{width:100%;min-height:46px;font-size:16px;font-weight:600;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.tb-slot.you select{background:var(--accent-bg)}.tb-slot.need select{border:2px solid var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}.tb-slot.add select{border-style:dashed;font-weight:500;color:var(--mute)}
+.tb-sel{display:flex;gap:6px}.tb-sel .x{min-height:46px;width:46px;flex:none;padding:0;font-size:20px}
+.tb-vs{font-size:22px;color:var(--mute);padding-bottom:10px;flex:none}
+@media (max-width:640px){.tb-vs{display:none}.tb-slot{max-width:none;flex-basis:100%}}
+.tb-sugp{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0 8px}
 .tb-step .tb-find{margin-top:10px}
 .tb-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}
 .tb-find{flex:1 1 320px}.tb-find input,input.tb-filter{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
@@ -1871,7 +1873,7 @@ function tbSuggest(X,E){
 }
 function tbNorm(X){
   TB.teams=TB.teams.filter(id=>teams[id]);
-  if(TB.teams[0]!==teamId){if(TB.teams.includes(teamId))TB.teams=[teamId,...TB.teams.filter(x=>x!==teamId)];else{TB.teams=[teamId];TB.picks=[]}}
+  if(TB.teams[0]!==teamId){TB.teams=[teamId,...TB.teams.slice(TB.teams.includes(teamId)?0:1).filter(x=>x!==teamId)].slice(0,4)}
   /* no partner is ever picked for you: the builder starts with just your club and asks who you're trading with */
   if(TB.teams.length>1)TB.picks.forEach(p=>{if(!p.to)p.to=tbDest(p.from)});
   TB.picks=TB.picks.filter(p=>TB.teams.includes(p.from)&&TB.teams.includes(p.to)&&p.from!==p.to&&(!X||X.A[p.id]?.team===p.from));
@@ -1899,7 +1901,7 @@ function tbAdd(id,from,to){
 const tbSgn=v=>(v<0?'−':'+')+$m(Math.abs(v));
 const tbVal=v=>`<span class="${v>=0?'vpos':'vneg'}">${tbSgn(v)}</span>`;
 const tbLvl=a=>a.kind==='pro'?`FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} WAR`;
-let TBUI={tab:{},q:{},dest:{},pend:[],pick:false};
+let TBUI={tab:{},q:{},dest:{},pend:[]};
 async function tradeBuilder(box){
   box.innerHTML='<div class="empty"><span class="spin"></span>Loading every club’s 40-man roster and farm system for the trade builder…</div>';
   const X=await tbCtx(t=>{box.innerHTML=`<div class="empty"><span class="spin"></span>${esc(t)}</div>`});
@@ -1944,20 +1946,21 @@ async function tradeBuilder(box){
         ${e.holes.map(f=>`<li class="dn">Opens a hole at ${f.b}: ${ordinal(f.r0)} → ${ordinal(f.r1)} of 30</li>`).join('')}
         ${e.pros.length?`<li>Adds ${e.pros.length} prospect${e.pros.length>1?'s':''} (${e.pros.map(a=>'FV '+a.fv).join(', ')})</li>`:''}
         <li class="note">${esc(sit)}: ${sit==='Contender'?'pays extra for wins this season':sit==='Likely seller'?'wants years of control and prospects more than wins now':'values now and later about evenly'}</li></ul></div>`};
-    const partners=TB.teams.filter(t=>t!==teamId),ready=partners.length>0,showPick=TB.teams.length<4&&(!ready||TBUI.pick);
-    /* every other club, grouped by division, as buttons */
-    const divs={};others.forEach(id=>{const d=teams[id]?.division?.name||'Other clubs';(divs[d]=divs[d]||[]).push(id)});
-    const grid=Object.keys(divs).sort().map(d=>`<div class="tb-div"><div class="lbl">${esc(d.replace(/^(American|National) League/,(m,x)=>x==='American'?'AL':'NL'))}</div>${divs[d].map(id=>{const st=tbSit(X,id);return `<button type="button" data-tbadd="${id}" title="${esc(teams[id].name)} · ${esc(st)}">${esc(nm(id))}${st==='Likely seller'?'<i class="tb-sell" aria-label="likely seller"></i>':''}</button>`}).join('')}</div>`).join('');
-    const sug=showPick?tbPartners(X):[];
+    const partners=TB.teams.filter(t=>t!==teamId),ready=partners.length>0;
+    /* club menus: every club grouped by division, likely sellers marked; a menu never offers a club already in the deal (except its own) */
+    const divs={};Object.keys(teams).map(Number).sort((a,b)=>nm(a).localeCompare(nm(b))).forEach(id=>{const d=teams[id]?.division?.name||'Other clubs';(divs[d]=divs[d]||[]).push(id)});
+    const clubOpts=(cur,ph,allowIn)=>(ph?`<option value="">${esc(ph)}</option>`:'')+Object.keys(divs).sort().map(d=>`<optgroup label="${esc(d)}">${divs[d].filter(id=>id===cur||allowIn||!TB.teams.includes(id)).map(id=>`<option value="${id}"${id===cur?' selected':''}>${esc(teams[id].name)}${!allowIn&&tbSit(X,id)==='Likely seller'?' · likely seller':''}</option>`).join('')}</optgroup>`).join('');
+    const sug=TB.teams.length<4?tbPartners(X):[];
     const pend=(TBUI.pend||[]).map(id=>X.A[id]).filter(Boolean);
     box.innerHTML=`<ol class="tb-steps">
-      <li class="tb-step${ready?' done':' cur'}"><div class="tb-sh2"><span class="tb-n">1</span><b>Who are you trading with?</b></div>
-        <div class="tb-clubs"><span class="tb-club you">${esc(teams[teamId]?.name||'')} <span class="note">(your club)</span></span>
-          ${partners.map(t=>`<span class="tb-club">${esc(teams[t]?.name||'')} <button type="button" class="x" data-tbrm="${t}" aria-label="Remove the ${esc(nm(t))} from the deal">×</button></span>`).join('')}
-          ${ready&&!showPick&&TB.teams.length<4?`<button type="button" id="tbmore">+ Add another club</button>`:''}</div>
-        ${showPick?`<p class="note" style="margin:8px 0 6px">${ready?'Add a third or fourth club for a bigger deal (up to four).':'Pick a club to trade with. Their roster and farm system will appear next to yours.'} Clubs marked with a dot are likely sellers.</p>
-          ${sug.length?`<div class="tb-sugp"><span class="note">Good fits for you:</span> ${sug.map(x=>`<button type="button" class="chip" data-tbadd="${x.tid}" title="${esc(x.why)}"><b>${esc(nm(x.tid))}</b> <span class="note">${esc(x.why)}</span></button>`).join('')}</div>`:''}
-          <div class="tb-grid">${grid}</div>${ready?`<button type="button" id="tbless" style="margin-top:8px">Done adding clubs</button>`:''}`:''}
+      <li class="tb-step${ready?' done':' cur'}"><div class="tb-sh2"><span class="tb-n">1</span><b>Pick the clubs</b><span class="note">Change any club at any time from its menu.</span></div>
+        <div class="tb-slots">
+          <label class="tb-slot you"><span class="lbl">Your club</span><select id="tbme" aria-label="Your club">${clubOpts(teamId,'',true)}</select></label>
+          <span class="tb-vs" aria-hidden="true">⇄</span>
+          ${partners.map((t,i)=>`<div class="tb-slot"><label class="lbl" for="tbslot-${t}">${['Trading with','Third club','Fourth club'][i]}</label><div class="tb-sel"><select id="tbslot-${t}" data-tbslot="${t}">${clubOpts(t)}</select><button type="button" class="x" data-tbrm="${t}" title="Remove the ${esc(nm(t))}" aria-label="Remove the ${esc(nm(t))} from the deal">×</button></div></div>`).join('')}
+          ${TB.teams.length<4?`<div class="tb-slot${ready?' add':' need'}"><label class="lbl" for="tbnew">${ready?'Add another club (optional)':'Trading with'}</label><select id="tbnew">${clubOpts(null,ready?'+ Add a club…':'Choose a club…')}</select></div>`:''}
+        </div>
+        ${sug.length?`<div class="tb-sugp"><span class="note">${ready?'Other clubs that fit your needs:':'Not sure? Good fits for your weakest spots:'}</span> ${sug.map(x=>`<button type="button" class="chip" data-tbadd="${x.tid}" title="Add the ${esc(nm(x.tid))} to the deal"><b>+ ${esc(nm(x.tid))}</b> <span class="note">${esc(x.why)}${x.sell?' · likely seller':''}</span></button>`).join('')}</div>`:''}
         <div class="tb-find"><input id="tbq" placeholder="Or type any player’s name to add him (his club joins the deal)…" autocomplete="off" aria-label="Add a player to the deal by name"></div>
         ${pend.length?`<p class="note">Waiting for a trade partner: ${pend.map(a=>`<b>${esc(a.name)}</b>`).join(', ')} will go in once you pick a club.</p>`:''}</li>
       <li class="tb-step${!ready?' off':act?' done':' cur'}"><div class="tb-sh2"><span class="tb-n">2</span><b>Pick the players who move</b>
@@ -1972,11 +1975,15 @@ async function tradeBuilder(box){
       ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is surplus value: what a player’s projected wins are worth on the free-agent market (about $${TB_DPW}M per win) minus his salary, for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Big contracts can be worth less than nothing. Prospects are valued from where they rank among every prospect in baseball (the Farm system tab’s estimate). Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
     /* events */
     acAttach($('#tbq'),q=>nameFind(Object.values(X.A),q,10).map(a=>({a,html:acRow(a.name,`${a.pos} · ${abbr(a.team)} · ${a.kind==='pro'?'FV '+a.fv+(a.lv?' '+LVN[a.lv]:''):tbLvl(a)} · ${tbSgn(a.v)}`)})),it=>{tbAdd(it.a.id,it.a.team);draw()});
-    box.querySelectorAll('[data-tbadd]').forEach(b=>b.onclick=()=>{const id=+b.dataset.tbadd;if(!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);TBUI.pick=false;
-      const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()});
-    if($('#tbmore'))$('#tbmore').onclick=()=>{TBUI.pick=true;draw()};
-    if($('#tbless'))$('#tbless').onclick=()=>{TBUI.pick=false;draw()};
-    if($('#tbreset'))$('#tbreset').onclick=()=>{TB.picks=[];TB.teams=[teamId];TBUI.pend=[];TBUI.dest={};TBUI.pick=false;tbSave();draw()};
+    const addClub=id=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()};
+    box.querySelectorAll('[data-tbadd]').forEach(b=>b.onclick=()=>addClub(+b.dataset.tbadd));
+    if($('#tbnew'))$('#tbnew').onchange=e=>addClub(+e.target.value);
+    /* swap a club for another: its players leave the deal; players headed to it go to the new club instead */
+    box.querySelectorAll('[data-tbslot]').forEach(sel=>sel.onchange=()=>{const old=+sel.dataset.tbslot,nw=+sel.value;if(!nw||nw===old||TB.teams.includes(nw))return draw();
+      TB.teams=TB.teams.map(t=>t===old?nw:t);TB.picks=TB.picks.filter(p=>p.from!==old).map(p=>p.to===old?{...p,to:p.from===nw?tbDest(p.from):nw}:p).filter(p=>p.to&&p.to!==p.from);delete TBUI.dest[old];for(const k in TBUI.dest)if(TBUI.dest[k]===old)delete TBUI.dest[k];tbSave();draw()});
+    /* your club is the app's Club setting, so changing it here changes it everywhere */
+    $('#tbme').onchange=e=>{const id=+e.target.value;if(id&&id!==teamId){$('#team').value=id;$('#team').dispatchEvent(new Event('change'))}};
+    if($('#tbreset'))$('#tbreset').onclick=()=>{TB.picks=[];TB.teams=[teamId];TBUI.pend=[];TBUI.dest={};tbSave();draw()};
     if($('#tbclr'))$('#tbclr').onclick=()=>{TB.picks=[];tbSave();draw()};
     if($('#tbbal'))$('#tbbal').onclick=()=>{for(let k=0;k<5;k++){const E2=tbEval(X),S2=tbSuggest(X,E2).filter(s=>!s.remove&&s.to!==teamId);if(!S2.length)break;const s=S2[0];s.ids.forEach(id=>TB.picks.push({id,from:s.from,to:s.to}))}tbSave();draw()};
     box.querySelectorAll('[data-tbsug]').forEach(b=>b.onclick=()=>{const s=S[+b.dataset.tbsug];s.ids.forEach(id=>{if(!TB.picks.some(p=>p.id===id))TB.picks.push({id,from:s.from,to:s.to})});tbSave();draw()});
