@@ -134,6 +134,12 @@ button.chip{cursor:pointer}.airead{background:var(--panel);border:1px solid var(
 .gr{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center}
 .gr .bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden}.gr .bar i{display:block;height:100%;border-radius:6px}
 .gr b{font:700 22px "Barlow Condensed",sans-serif;text-align:right}
+.gr span small.mygr,.ovr small.mygr,span.mygr{display:block;font-size:11px;font-weight:600;color:var(--accent);letter-spacing:.02em}.ovr small.mygr{display:inline}
+.gr.mine b{color:var(--accent)}.gr.mine b::before{content:"✎ ";font-size:14px;font-weight:400}
+.grades.edit .gr{grid-template-columns:9.5em minmax(0,1fr) auto}.gedit{display:flex;gap:4px;align-items:center;justify-content:flex-end}
+.gsel{font:700 17px "Barlow Condensed",sans-serif;min-height:36px;padding:2px 6px}.ovr .big .gsel{font-size:30px;min-height:48px}
+.greset{min-height:32px;padding:2px 8px;font-size:15px;box-sizing:border-box;width:34px;display:inline-flex;align-items:center;justify-content:center}.rhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rhead #gedit{font-size:13px;min-height:32px;padding:3px 12px}
+button.linkish{background:none;border:0;padding:0;min-height:0;color:var(--accent);text-decoration:underline;cursor:pointer;font:inherit}
 .ovr{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--bg);border-radius:12px;padding:12px 14px;margin-top:6px}
 .ovr .big{font:700 52px/1 "Barlow Condensed",sans-serif;color:var(--accent)}
 textarea{width:100%;min-height:110px;font:inherit;font-size:16px;padding:10px}
@@ -219,7 +225,7 @@ input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
  .tb-row .nm{grid-column:1/-1;white-space:normal;overflow:visible;overflow-wrap:anywhere}
  .tb-row .main{padding:6px 10px}
 }
-@media(max-width:600px){table{font-size:13px}.top{padding-top:12px}.gr{grid-template-columns:7.5em minmax(0,1fr) 2.4em}}
+@media(max-width:600px){table{font-size:13px}.top{padding-top:12px}.gr{grid-template-columns:7.5em minmax(0,1fr) 2.4em}.grades.edit .gr{grid-template-columns:7.5em minmax(0,1fr) auto}}
 .tg{display:inline-block;font-size:13px;border-radius:99px;padding:3px 10px;min-height:0;margin:2px 4px 2px 0;background:var(--panel);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
 .tg.strong{background:var(--accent-bg);border-color:var(--accent);color:var(--ink)}.tg.elite{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}.tg.solid{border-style:dashed}
 .tg b{font-weight:700}button.tg{cursor:pointer;font-size:14px;padding:6px 12px;min-height:36px}button.tg.on{background:var(--field);border-color:var(--field);color:var(--chalk);font-weight:600}
@@ -465,6 +471,16 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const today=new Date(), curSeason=today.getMonth()<3?today.getFullYear()-1:today.getFullYear();
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+/* your own 20-80 grades, typed in on a player card. Saved in this browser as {id:{name,ovr,tools:{tool:grade},base:{ovr,tools},ts}}:
+   ovr and tools hold only the grades you changed; base keeps GM Desk's estimate from when you changed them, so a change
+   in the overall grade can move a big-leaguer's trade value by the difference (see tbMlbVal) */
+const MYG=(()=>{try{return JSON.parse(store.get('myGrades')||'{}')||{}}catch(e){return{}}})();
+const myG=id=>MYG[id]||null;
+const myGSave=()=>{store.set('myGrades',JSON.stringify(MYG));try{TBX=null}catch(e){}};
+/* GM Desk's tools with yours laid over them: [[tool, grade, edited?, estimate]] */
+const myTools=(id,tools)=>{const o=myG(id)?.tools||{};return(tools||[]).map(([k,g])=>o[k]!=null?[k,o[k],true,g]:[k,g,false,g])};
+/* listed in the order they appear, best first, keeping the original order for ties (so nothing moves until you edit a grade) */
+const byMyFv=list=>list.map((p,i)=>[p,i]).sort((a,b)=>b[0].fv-a[0].fv||a[1]-b[1]).map(x=>x[0]);
 const DIV={201:'AL East',202:'AL Central',200:'AL West',204:'NL East',205:'NL Central',203:'NL West'};
 const LEVEL={11:'Triple-A',12:'Double-A',13:'High-A',14:'Single-A',16:'Rookie'};
 let teams={}, season=curSeason /* always the current season (Ari, 2026-12-16): no season picker */, teamId=+(store.get('team')||147), scoreDate=null, liveTimer=null, farmLevel=null;
@@ -733,7 +749,9 @@ const milbPool=()=>mcache('mpool',async()=>{
   rest.forEach((p,k)=>p.er=Math.round(Math.max(C.length,100)+1.2*(k+1)));
   const out=[...listed,...rest];
   /* estimated future grade (FV), like FanGraphs' scale: only a handful of 70s, roughly the top 20 at 65+, the top 60 at 60+, the top 130 at 55+ */
-  out.forEach(p=>{const r=p.er;p.fv=r<=5?70:r<=20?65:r<=60?60:r<=130?55:r<=260?50:r<=520?45:40});
+  /* fv0 is GM Desk's estimate; fv is yours when you've changed his overall grade on his player card */
+  out.forEach(p=>{const r=p.er;p.fv0=r<=5?70:r<=20?65:r<=60?60:r<=130?55:r<=260?50:r<=520?45:40;
+    Object.defineProperty(p,'fv',{get(){return myG(this.id)?.ovr??this.fv0},enumerable:true,configurable:true})});
   return out});
 /* the published Top 100 lists in consensus order: the average of a player's MLB Pipeline and ESPN ranks (a list he's missing from counts as 125) */
 function prConsensus(){const D=window.GM_PROSPECTS;if(!D?.rows)return [];
@@ -747,11 +765,14 @@ function prospectRank(p){const s=p.st||{};
   return p.value*agePen*rel}
 /* estimated 20-80 grades for a prospect, from the player card's scouting-report method; null when he hasn't played enough to grade */
 function farmGrade(p){
-  const s=p.st||{};if(p._g!==undefined)return p._g;
+  const s=p.st||{};
   const sp=p.isP&&(s.gamesStarted||0)>=(s.gamesPlayed||1)/2,role=roleOf(p.fv,p.isP?(sp?ROLE_S:ROLE_R):ROLE_H);
-  if(p.isP?(s.battersFaced||0)<60:(s.plateAppearances||0)<60)return p._g={tools:null,ovr:p.fv,role};
-  const r=scoutReport({fullName:p.name,primaryPosition:{abbreviation:p.pos},batSide:{code:p.bats},pitchHand:{code:p.throws},currentAge:p.age},{stat:{...s,age:p.age},sport:{id:p.lv},group:p.isP?'pitching':'hitting',season},null);
-  return p._g={tools:r.tools,ovr:p.fv,role};
+  if(p._g===undefined)p._g=(p.isP?(s.battersFaced||0)<60:(s.plateAppearances||0)<60)?null
+    :scoutReport({fullName:p.name,primaryPosition:{abbreviation:p.pos},batSide:{code:p.bats},pitchHand:{code:p.throws},currentAge:p.age},{stat:{...s,age:p.age},sport:{id:p.lv},group:p.isP?'pitching':'hitting',season},null).tools;
+  /* your grades from the player card replace the estimates; tools you added to a player with too few games show too */
+  const o=myG(p.id),mine=o?.tools?Object.entries(o.tools):[];
+  const tools=p._g?myTools(p.id,p._g).map(t=>[t[0],t[1]]):mine.length?mine:null;
+  return{tools,ovr:p.fv,role,mine:!!o&&(o.ovr!=null||mine.length>0)};
 }
 const SHORT={'Hit (contact)':'Contact','Plate discipline':'Discipline','Overall bat':'Overall bat','Run prevention':'Run prevention','Limits homers':'Limits homers','Miss bats':'Misses bats'};
 const toolChip=([n,g])=>`<span class="chip" style="border-color:${gradeColor(g)}">${esc(SHORT[n]||n)} <b>${g}</b></span>`;
@@ -807,7 +828,7 @@ async function farmSum(body){
 async function farmPros(body){
   body.innerHTML='<div class="empty"><span class="spin"></span>Loading every minor leaguer’s season to find the top prospects…</div>';
   const pool=await milbPool(),tm=teams[teamId];
-  const mine=pool.filter(p=>p.org===teamId).slice(0,30);
+  const mine=byMyFv(pool.filter(p=>p.org===teamId)).slice(0,30);
   const OS=orgSummary(pool),me=OS.find(o=>o.id===teamId);
   const graded=mine.map(p=>({p,g:farmGrade(p)}));
   const hits=graded.filter(x=>!x.p.isP).length,arms=graded.length-hits;
@@ -822,7 +843,7 @@ async function farmPros(body){
   ${mine.length?`<div class="scroll"><table class="d"><thead><tr>${['#','Player','Pos','Age','Level','Est. grade','Projects as','Strengths','Concerns',`${season} line`,'Score'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,6,7,8,9].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
   ${graded.map(({p,g},i)=>{const T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
     return `<tr><td>${i+1}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button><br><span class="note">${esc(p.club)}</span>${p.cr?`<br><span class="note up">${esc(prRankText(p))}</span>`:''}</td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
-    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
+    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b>${g.mine?`<br><span class="mygr" title="You changed this player’s grades on his player card (GM Desk’s estimate: ${p.fv0})">yours</span>`:''}</td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
     <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
     <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.rs,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
   <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player ranks among every prospect in baseball (Top 100 lists first, then score), on FanGraphs’ scale: only the top 5 get 70, the top 20 get 65 or better, the top 60 get 60 or better and the top 130 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
@@ -836,7 +857,7 @@ async function viewTop100(kind){
   const intl=kind==='intl',tm=teams[teamId];
   loading(`Loading every minor leaguer’s ${season} season to rank the top prospects…`);
   const pool=await milbPool();
-  const base=intl?pool.filter(isIntl):pool;
+  const base=byMyFv(intl?pool.filter(isIntl):pool);
   const posOk=p=>T100.pos==='all'||(T100.pos==='p'?p.isP:!p.isP);
   const list=base.filter(posOk).slice(0,100);
   const top100=base.slice(0,100);
@@ -863,7 +884,7 @@ async function viewTop100(kind){
   ${list.map(p=>{const g=farmGrade(p),T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
     return `<tr${p.org===teamId?' class="me"':''}><td>${rankOf.get(p.id)}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button></td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td>
     ${intl?`<td class="l">${esc(p.country)}</td>`:''}<td class="l">${esc(teams[p.org]?.teamName||'')}<br><span class="note">${esc(p.club)}</span></td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
-    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
+    <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b>${g.mine?`<br><span class="mygr" title="You changed this player’s grades on his player card (GM Desk’s estimate: ${p.fv0})">yours</span>`:''}</td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
     <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
     <td class="l"><span class="note">${esc(prospectLine(p))}</span></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
   <p class="note">Prospects are players 27 and under with no big-league games before ${season} who aren’t past MLB’s rookie limits (130 at-bats or 50 innings). Each player is listed with the club he played for most recently in ${season}, so offseason trades aren’t reflected. Your club’s players are highlighted. Rank is the place in the full list, so it stays the same when you show only hitters or pitchers. A tool at 60 or more is a strength; 40 or less is a concern.${intl?' “From” is the country where the player was born; most players born outside the U.S., Canada and Puerto Rico sign as international free agents at 16 or 17 (see the Draft Room’s International signings).':''}</p>`;
@@ -1858,8 +1879,10 @@ const tbWinPrice=w=>{if(w<=0)return w*7.4;for(let k=1;k<TB_WP.length;k++){const[
 const TB_DPW=14,TB_PV=[[1,200],[3,175],[5,150],[10,120],[15,100],[25,85],[50,62],[75,52],[100,45],[150,37],[250,28],[400,18],[650,11],[1000,6],[1600,3],[2500,1.5],[4000,.5]];
 const tbPvCurve=r=>{if(r<=1)return TB_PV[0][1];for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(r<=b)return va+(vb-va)*(r-a)/(b-a)}return .5};
 /* pr: a milbPool prospect; left: cheap seasons of control he has left (6 for anyone who hasn't reached the majors) */
+/* when you set a prospect's overall grade yourself, he's valued like a prospect at the middle of that grade's band (a 60 like No. 40) */
+const TB_FVRANK={80:1,75:1,70:3,65:12,60:40,55:95,50:195,45:390,40:700,35:1200,30:2000,25:3000,20:4000};
 function tbProVal(pr,left=6){
-  const r=pr.er||4000,s=pr.st||{};let v=tbPvCurve(r);
+  const my=myG(pr.id)?.ovr,r=my!=null?TB_FVRANK[my]??4000:pr.er||4000,s=pr.st||{};let v=tbPvCurve(r);
   const rel=pr.isP&&(s.gamesPlayed||0)>=8&&(s.gamesStarted||0)<(s.gamesPlayed||0)/2;
   if(pr.isP)v*=rel?.6:r<=15?1:r<=50?.86:r<=100?.8:.72;
   else if(/^(1B|DH)$/.test(pr.pos))v*=.9;
@@ -1883,7 +1906,11 @@ function tbTalent(p,h,pi,past){
 }
 function tbMlbVal(p,r,X){
   const past=[X?.h1?.[p.id],X?.h2?.[p.id]];
-  let w=X?tbTalent(p,X.h,X.pi,past):r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85;w=Math.max(w,-.5);const t=w;
+  let w=X?tbTalent(p,X.h,X.pi,past):r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85;
+  /* your overall grade from his player card: each point above or below GM Desk's estimate is worth 0.2 WAR a season
+     (one 5-point step = 1 WAR, the usual scouting rule of thumb), 0.08 for relievers */
+  const my=myG(p.id);if(my?.ovr!=null&&my.base?.ovr!=null)w+=(my.ovr-my.base.ovr)*(p.isP&&r?.Pos==='RP'?.08:.2);
+  w=Math.max(w,-.5);const t=w;
   const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,15);if(!sched.length)sched.push([PY(),p.sal,'vet']);
   let age=+p.age||28,y0=0,fut=0;
   sched.forEach(([y,sal,k],i)=>{if(i){w=tbAge(w,age);age++}let v=(tbWinPrice(w)+TB_STAR*Math.max(0,w-3))*1.05**(i+1)-TB_SALW*(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
@@ -1909,9 +1936,11 @@ async function tbCtx(msg){
       ctl:ctlText({id:p.id,debut:P.debut}),line:r?(r.kind==='p'?`${fmt(r.IP,1)} IP, ${fmt(r.ERA,2)} ERA, ${fmt(r.WAR??0,1)} WAR`:`${r.PA} PA, ${fmt(r['wRC+'],0)} wRC+, ${fmt(r.WAR??0,1)} WAR`):'no '+season+' MLB stats'};
     const pr=poolBy[p.id];
     if(pr){const pv=tbProVal(pr,ctOf(p.id)?.fa?ctOf(p.id).fa-PY():6);a.fv=pr.fv;a.lv=pr.lv;a.cr=pr.cr;a.rk=prRankText(pr);if(pv>a.v){a.kind='pro';a.y0=0;a.fut=pv;a.v=pv;a.line=prospectLine(pr)}}
+    if(myG(p.id)?.ovr!=null)a.line+=` · your grade ${myG(p.id).ovr}`;
     a.boost=Math.max(a.v,0)/500;A[p.id]=a;byTeam[tid].mlb.push(a)}
   pool.forEach(pr=>{if(A[pr.id]||!byTeam[pr.org])return;const v=tbProVal(pr);
     const a={cr:pr.cr,rk:prRankText(pr),id:pr.id,name:pr.name,team:pr.org,pos:pr.pos,age:pr.age,kind:'pro',on40:false,isP:pr.isP,thr:pr.throws,bats:pr.bats,sal:0,tax:0,war:null,cw:0,b:null,y0:0,fut:v,v,fv:pr.fv,lv:pr.lv,line:prospectLine(pr),club:pr.club,boost:v/600};
+    if(myG(pr.id)?.ovr!=null)a.line+=` · your grade ${myG(pr.id).ovr}`;
     A[pr.id]=a;byTeam[pr.org].pro.push(a)});
   for(const id in byTeam){byTeam[id].mlb.sort((a,b)=>b.v-a.v);byTeam[id].pro.sort((a,b)=>b.v-a.v)}
   return TBX={season,L,PD,SM,A,byTeam,sums:posWAR(L)};
@@ -2875,10 +2904,46 @@ function scoutReport(p,split,sab,L){
   const role=roleOf(ovr,isP?(sp?ROLE_S:ROLE_R):ROLE_H);
   const str=tools.filter(t=>t[1]>=60).map(t=>TOOLWORD[t[0]]?.[0]).filter(Boolean),wk=tools.filter(t=>t[1]<=40).map(t=>TOOLWORD[t[0]]?.[1]).filter(Boolean);
   const line=isP?`${fmt(ip(s.inningsPitched),1)} innings, a ${s.era} ERA, ${fmt(100*s.strikeOuts/(s.battersFaced||1),1)}% strikeouts and ${fmt(100*s.baseOnBalls/(s.battersFaced||1),1)}% walks`:`${s.plateAppearances} plate appearances with a ${s.avg}/${s.obp}/${s.slg} line, ${s.homeRuns} homers and ${s.stolenBases} steals`;
-  const text=`${p.fullName} (${p.primaryPosition?.abbreviation||''}, bats ${p.batSide?.code||'?'}, throws ${p.pitchHand?.code||'?'}) put up ${line} in ${split.season} ${lv===1?'in the majors':'at '+LEVEL[lv]}.${ageNote} ${str.length?'Strengths: '+str.join('; ')+'.':'No standout tool yet.'} ${wk.length?'Concerns: '+wk.join('; ')+'.':'No glaring weakness.'} Projects as ${role}.`;
-  return{tools,ovr,role,text,isP,MG};
+  const head=`${p.fullName} (${p.primaryPosition?.abbreviation||''}, bats ${p.batSide?.code||'?'}, throws ${p.pitchHand?.code||'?'}) put up ${line} in ${split.season} ${lv===1?'in the majors':'at '+LEVEL[lv]}.${ageNote}`;
+  const text=`${head} ${str.length?'Strengths: '+str.join('; ')+'.':'No standout tool yet.'} ${wk.length?'Concerns: '+wk.join('; ')+'.':'No glaring weakness.'} Projects as ${role}.`;
+  return{tools,ovr,role,text,head,isP,sp,MG};
 }
 function gradeColor(g){return g>=60?'var(--accent)':g>=50?'var(--c-real)':'var(--c-vet)'}
+/* the player card's grades, with yours laid over GM Desk's estimates. R: {tools,ovr,isP,sp,head}; a tool or overall of null has no estimate.
+   edit = show a 20-80 menu beside each grade. Returns the html and the text the Copy button uses. */
+const GSTEPS=[20,25,30,35,40,45,50,55,60,65,70,75,80];
+function myGradeView(id,R,edit){
+  const o=myG(id)||{},T=R.tools.map(([k,g])=>{const m=o.tools?.[k];return{k,g:m??g,mine:m!=null,est:g}});
+  const ovr=o.ovr??R.ovr,oMine=o.ovr!=null,map=R.isP?(R.sp?ROLE_S:ROLE_R):ROLE_H,role=ovr!=null?roleOf(ovr,map):null;
+  const sel=(key,v,est,label)=>`<select class="gsel" data-g="${esc(key)}" aria-label="${esc(label)} grade">${v==null?'<option value="" selected>—</option>':''}${GSTEPS.map(x=>`<option value="${x}"${x===v?' selected':''}>${x}${x===est?' (est.)':''}</option>`).join('')}</select>`;
+  const was=(mine,est)=>mine?`<small class="mygr">yours${est!=null?' · est. '+est:''}</small>`:'';
+  const reset=(key,mine,keep)=>edit&&mine?`<button class="greset" data-gr="${esc(key)}" title="Back to GM Desk’s estimate" aria-label="Reset ${esc(key==='ovr'?'overall':key)} to the estimate">↺</button>`:keep&&edit?'<span class="greset" aria-hidden="true" style="visibility:hidden">↺</span>':'';
+  const any=oMine||T.some(t=>t.mine);
+  const tl=T.filter(t=>t.g!=null),str=tl.filter(t=>t.g>=60).map(t=>TOOLWORD[t.k]?.[0]).filter(Boolean),wk=tl.filter(t=>t.g<=40).map(t=>TOOLWORD[t.k]?.[1]).filter(Boolean);
+  const text=any?`${R.head?R.head+' ':''}${str.length?'Strengths: '+str.join('; ')+'.':'No standout tool.'} ${wk.length?'Concerns: '+wk.join('; ')+'.':'No glaring weakness.'}${role?' Projects as '+role+'.':''} (Includes your own grades.)`:R.text;
+  const html=`<div class="ovr${oMine?' mine':''}"><div class="big">${edit?sel('ovr',ovr,R.ovr,'Overall'):ovr??'—'}</div><div><b>Overall grade</b> on the 20–80 scale ${was(oMine,R.ovr)}${reset('ovr',oMine)}<br><span class="note">${role?'Projects as '+esc(role):'No overall grade yet'}</span></div></div>
+    <div class="grades${edit?' edit':''}">${T.map(t=>`<div class="gr${t.mine?' mine':''}"><span>${esc(t.k)}${was(t.mine,t.est)}</span><span class="bar"><i style="width:${t.g==null?0:(t.g-20)/60*100}%;background:${gradeColor(t.g)}"></i></span>${edit?`<span class="gedit">${sel(t.k,t.g,t.est,t.k)}${reset(t.k,t.mine,1)}</span>`:`<b>${t.g??'—'}</b>`}</div>`).join('')}</div>
+    ${edit?`<p class="note">Pick a grade to change it; it saves as you go. 50 = average, 60 = plus, 70 = plus-plus, 80 = the best in baseball. <b>(est.)</b> marks GM Desk’s estimate and ↺ puts it back.</p>`:''}
+    ${any?`<p class="note mygnote"><b>You’ve changed ${[oMine&&'the overall grade',T.filter(t=>t.mine).length&&`${T.filter(t=>t.mine).length} tool grade${T.filter(t=>t.mine).length>1?'s':''}`].filter(Boolean).join(' and ')}.</b> Saved on this computer. Your grades show in the Farm system and Top 100 prospect lists, and your overall grade also changes his value in the Trade finder. <button class="linkish" id="gresetall">Reset all to GM Desk’s estimates</button></p>`:''}
+    <p id="rtext">${esc(text)}</p>`;
+  return{html,copy:`${text}\nOverall: ${ovr??'—'}${oMine?' (yours)':''}\n`+T.map(t=>`${t.k}: ${t.g??'—'}${t.mine?' (yours)':''}`).join('\n')};
+}
+/* wire up the grade box on an open player card */
+function myGradeBox(id,name,R){
+  const box=$('#rgr'),btn=$('#gedit');if(!box)return;let edit=false;
+  const draw=()=>{const V=myGradeView(id,R,edit);box.innerHTML=V.html;box._copy=V.copy;if(btn)btn.textContent=edit?'Done':(R.tools.some(t=>t[1]!=null)?'Edit grades':'Add your own grades');
+    const save=()=>{const o=MYG[id];if(o&&o.ovr==null&&!Object.keys(o.tools||{}).length)delete MYG[id];myGSave();draw()};
+    const rec=()=>MYG[id]||(MYG[id]={name,tools:{},base:{ovr:R.ovr,tools:Object.fromEntries(R.tools)}});
+    box.querySelectorAll('.gsel').forEach(sl=>sl.onchange=()=>{const k=sl.dataset.g,v=+sl.value,o=rec();o.ts=Date.now();
+      const est=k==='ovr'?R.ovr:R.tools.find(t=>t[0]===k)?.[1];
+      const back=sl.value===''||v===est;
+      if(k==='ovr'){if(back)delete o.ovr;else o.ovr=v}else{if(back)delete o.tools[k];else o.tools[k]=v}
+      save();box.querySelector(`.gsel[data-g="${CSS.escape(k)}"]`)?.focus()});
+    box.querySelectorAll('.greset').forEach(b=>b.onclick=()=>{const o=MYG[id];if(!o)return;const k=b.dataset.gr;if(k==='ovr')delete o.ovr;else delete o.tools[k];save()});
+    const all=$('#gresetall');if(all)all.onclick=()=>{delete MYG[id];myGSave();draw()}};
+  if(btn)btn.onclick=()=>{edit=!edit;draw()};
+  draw();
+}
 /* the player card's contract box, from contracts.js */
 function contractBlock(id){const c=ctOf(id);if(!c)return '';
   const ys=ctYears(c),src=c.s?`https://www.spotrac.com/mlb/player/_/id/${c.s}/`:'https://www.spotrac.com/mlb/';
@@ -3010,16 +3075,19 @@ async function openPlayer(id){
     const enough=s=>isPit?ip(s.stat.inningsPitched)>=15:s.stat.plateAppearances>=60;
     const ok=splits.filter(enough);const lastSeason=ok.length?Math.max(...ok.map(s=>+s.season)):null;
     const pickSplit=ok.filter(s=>+s.season===lastSeason).sort((a,b)=>(a.sport.id===1?0:a.sport.id)-(b.sport.id===1?0:b.sport.id))[0];
-    let rep='';
+    let rep='',GR=null;
     if(pickSplit){
       let sab=null;if(pickSplit.sport.id===1){try{const x=await get(`/people/${id}/stats?stats=sabermetrics&group=${grp}&season=${pickSplit.season}&sportId=1`);sab=x.stats?.[0]?.splits?.[0]?.stat||null}catch(e){}}
       let L=null;if(pickSplit.sport.id===1){try{L=await league(null,+pickSplit.season)}catch(e){}}
       const R=scoutReport(p,{...pickSplit,group:grp},sab,L);
-      rep=`<h3>Scouting report</h3><div class="ovr"><div class="big">${R.ovr}</div><div><b>Overall grade</b> on the 20–80 scale<br><span class="note">Projects as ${esc(R.role)}</span></div></div>
-      <div class="grades">${R.tools.map(([k,g])=>`<div class="gr"><span>${esc(k)}</span><span class="bar"><i style="width:${(g-20)/60*100}%;background:${gradeColor(g)}"></i></span><b>${g}</b></div>`).join('')}</div>
-      <p id="rtext">${esc(R.text)}</p><p class="note">${R.MG?`Grades rank him against all ${R.MG.n} big-league ${R.MG.grp} who were regulars in ${esc(pickSplit.season)}${R.MG.grp==='hitters'?' (250+ plate appearances)':R.MG.grp==='starters'?' (60+ innings)':' (25+ innings)'}: 50 = the average regular, 60 = top 16% (plus), 70 = top 5% (plus-plus), 80 = top 1%, the best in baseball. ${R.MG.grp==='hitters'?'Hit uses strikeout rate, batting average and expected average (from exit velocity and launch angle); Power uses isolated power and expected slugging; Speed uses MLB’s speed score and steals; Defense uses fielding runs; Overall bat uses wRC+ and expected wOBA. The overall grade adds WAR per 600 plate appearances, so position and glove count.':'Miss bats uses strikeout rate; Control, walk rate; Limits homers, home runs per 9 and ground-ball rate; Run prevention, FIP, ERA and expected wOBA allowed. The overall grade blends those with WAR per 180 innings.'+(R.MG.grp==='relievers'?' Relievers pitch far fewer innings, so even the best grade out around 70 (an elite closer).':'')} Small samples are pulled toward average. Stat-based, not from live scouting looks.`:`Grades are estimated from ${esc(pickSplit.season)} stats (50 = average${pickSplit.sport.id===1?' big leaguer':' for the level'}, 60 = plus, 70 = plus-plus). They are not from live scouting looks. ${sab?'Includes MLB advanced metrics (wRC+, FIP, defense, sprint-based speed).':''}`}</p>
+      GR=R;
+      rep=`<h3 class="rhead">Scouting report <button id="gedit">Edit grades</button></h3><div id="rgr"></div>
+      <p class="note">${R.MG?`Grades rank him against all ${R.MG.n} big-league ${R.MG.grp} who were regulars in ${esc(pickSplit.season)}${R.MG.grp==='hitters'?' (250+ plate appearances)':R.MG.grp==='starters'?' (60+ innings)':' (25+ innings)'}: 50 = the average regular, 60 = top 16% (plus), 70 = top 5% (plus-plus), 80 = top 1%, the best in baseball. ${R.MG.grp==='hitters'?'Hit uses strikeout rate, batting average and expected average (from exit velocity and launch angle); Power uses isolated power and expected slugging; Speed uses MLB’s speed score and steals; Defense uses fielding runs; Overall bat uses wRC+ and expected wOBA. The overall grade adds WAR per 600 plate appearances, so position and glove count.':'Miss bats uses strikeout rate; Control, walk rate; Limits homers, home runs per 9 and ground-ball rate; Run prevention, FIP, ERA and expected wOBA allowed. The overall grade blends those with WAR per 180 innings.'+(R.MG.grp==='relievers'?' Relievers pitch far fewer innings, so even the best grade out around 70 (an elite closer).':'')} Small samples are pulled toward average. Stat-based, not from live scouting looks.`:`Grades are estimated from ${esc(pickSplit.season)} stats (50 = average${pickSplit.sport.id===1?' big leaguer':' for the level'}, 60 = plus, 70 = plus-plus). They are not from live scouting looks. ${sab?'Includes MLB advanced metrics (wRC+, FIP, defense, sprint-based speed).':''}`}</p>
       <button id="rcopy">Copy report</button>`;
-    }else rep='<p class="note">Not enough recent playing time for a graded report.</p>';
+    }else{
+      /* no estimate: you can still grade him yourself */
+      GR={tools:MLBT[isPit?'p':'h'].map(t=>[t[0],null]),ovr:null,isP:isPit,sp:isPit&&p.primaryPosition?.abbreviation==='SP',head:'',text:'Not enough recent playing time for a graded report.'};
+      rep=`<h3 class="rhead">Scouting report <button id="gedit">Add your own grades</button></h3><div id="rgr"></div><p class="note">GM Desk needs 60 trips to the plate (or batters faced) in a recent season to estimate grades. You can add your own.</p><button id="rcopy">Copy report</button>`}
     const idx=noteIndex();
     const notes=`<h3>Your notes</h3><textarea id="rnote" placeholder="What you’ve seen, makeup, contract thoughts, trade interest…">${esc(store.get('note:'+id)||'')}</textarea><p class="note">Saved on this computer as you type.</p>`;
     const block=(g,cols)=>{const st=(p.stats||[]).find(s=>s.group.displayName===g);if(!st?.splits?.length)return '';
@@ -3034,13 +3102,14 @@ async function openPlayer(id){
     const twp=p.primaryPosition?.abbreviation==='TWP',pitSplits=((p.stats||[]).find(s=>s.group.displayName==='pitching')?.splits||[]).filter(s=>s.team);
     $('#dbody').innerHTML=ctTop+ctb+'<div id="ptags"></div>'+usBlock(+id)+'<div id="pinj"></div>'+rep+(isPit||twp?'<div id="pmix"></div>':'')+notes+((isPit?block('pitching',PIT)+block('hitting',HIT):block('hitting',HIT)+block('pitching',PIT))||'<p class="note">No professional stats on file.</p>');
     tagFillProfile(+id);
+    if(GR)myGradeBox(+id,p.fullName,GR);
     if(isPit||twp){const yM=pitSplits.filter(s=>s.sport?.id===1).map(s=>+s.season),yA=pitSplits.filter(s=>s.sport?.id===11&&+s.season>=2023).map(s=>+s.season),yrs=[];
       if(yM.length)yrs.push([Math.max(...yM),null]);if(yA.length)yrs.push([Math.max(...yA),11]);
       const box=$('#pmix');box.innerHTML='<h3>Pitch mix</h3><div class="empty"><span class="spin"></span></div>';
       (yrs.length?pitchArsenal(+id,yrs):Promise.resolve(null)).then(A=>{const b=$('#pmix');if(b)b.innerHTML=pitchMixBlock(A,p.fullName)}).catch(()=>{const b=$('#pmix');if(b)b.innerHTML=''})}
     injLoad([+id]).then(()=>{const b=$('#pinj');if(b&&INJ[id])b.innerHTML=injBlock(INJ[id])}).catch(()=>{});
     $('#rnote').oninput=e=>{store.set('note:'+id,e.target.value);const ix=noteIndex();if(e.target.value.trim())ix[id]={name:p.fullName,ts:Date.now()};else delete ix[id];store.set('notes',JSON.stringify(ix))};
-    const c=$('#rcopy');if(c)c.onclick=async()=>{const t=p.fullName+'\n'+$('#rtext').textContent+'\n'+[...document.querySelectorAll('.gr')].map(g=>g.children[0].textContent+': '+g.children[2].textContent).join('\n')+(store.get('note:'+id)?'\nNotes: '+store.get('note:'+id):'');try{await navigator.clipboard.writeText(t);c.textContent='Copied'}catch(e){c.textContent='Copy not allowed here'}};
+    const c=$('#rcopy');if(c)c.onclick=async()=>{const t=p.fullName+'\n'+($('#rgr')?._copy||'')+(store.get('note:'+id)?'\nNotes: '+store.get('note:'+id):'');try{await navigator.clipboard.writeText(t);c.textContent='Copied'}catch(e){c.textContent='Copy not allowed here'}};
   }catch(e){const top=CTD()?contractSummary(+id,null)+contractBlock(+id):'';$('#dbody').innerHTML=top+'<p class="note">Couldn\'t load the rest of this player’s profile.</p>'}
 }
 $('#dx').onclick=()=>$('#dlg').close();
