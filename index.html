@@ -197,6 +197,16 @@ input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .tb-sh{font:700 20px "Barlow Condensed",sans-serif;margin:16px 0 6px}
 .tb-sug{display:grid;gap:8px}.tb-sug .card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px}.tb-sug button{min-height:40px;flex:none}
 .tb-how{margin-top:14px}
+.tf-find{padding:14px 16px;margin:8px 0 0}.tf-find h3{margin:0 0 10px}.tf-form{margin:0}
+.tf-quick{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:10px 0 2px}.tf-quick .chip{min-height:36px;padding:4px 12px}.tf-need[aria-pressed=true]{background:var(--accent);color:var(--chalk,#fff);border-color:var(--accent)}.tf-need[aria-pressed=true] .note{color:inherit}
+.tf-links{margin-left:auto;font-size:14px}
+.tf-more{margin:6px 0 0}.tf-more>summary{cursor:pointer;min-height:40px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:600;font-size:15px;list-style:none}.tf-more>summary::-webkit-details-marker{display:none}
+.tf-more>summary::before{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 6px 0 2px;transition:transform .15s}.tf-more[open]>summary::before{transform:rotate(45deg)}.tf-more>summary .badge{font-weight:500}
+.tf-more .needs{margin-bottom:6px}.tf-more .aiex{margin:0 0 6px}
+#fout:not(:empty){border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.tf-rh{display:flex;align-items:center;gap:10px;margin:6px 0 4px}.tf-rh h4{margin:0;font-size:18px}.tf-close{margin-left:auto;min-height:36px}
+.scroll.clip tbody tr:nth-child(n+11){display:none}.tf-all{margin:8px 0 4px;min-height:40px}
+.tb-money{border-top:1px solid var(--line);margin-top:8px}.tb-money>summary{font-weight:500}
 .tb-strip{padding:12px 14px;margin-top:10px;display:grid;gap:8px}.tb-strip .btns{display:flex;flex-wrap:wrap;gap:8px}.tb-strip .btns button{min-height:40px}
 @media (max-width:640px){.tb-lhead,.tb-row .main{grid-template-columns:minmax(0,1fr) 2.4em 2em 5.6em 4.4em}.tb-lhead span:nth-child(5),.tb-row .main span:nth-child(5){display:none}}
 /* Trade builder: when a club's column is narrow (three or four clubs side by side, or a phone), the player's full name
@@ -1138,11 +1148,12 @@ async function league(msg,yr=season){
 const HC=[['PA',0,0],['HR',0,1],['SB',0,1],['AVG',3,1],['OBP',3,1],['SLG',3,1],['ISO',3,1],['BABIP',3,0],['BB%',1,1],['K%',1,-1],['wOBA',3,1],['xwOBA',3,1],['wRC+',0,1],['Def',1,1],['WAR',1,1]];
 const PC=[['IP',1,0],['GS',0,0],['ERA',2,-1],['FIP',2,-1],['xFIP',2,-1],['xwOBA',3,-1],['K%',1,1],['BB%',1,-1],['K-BB%',1,1],['HR/9',2,-1],['GB%',1,0],['WHIP',2,-1],['SV',0,0],['WAR',1,1]];
 /* table with Savant-style shading: red = good, blue = poor, against the rows shown */
-function advTable(rows,cols,extra=[]){
+/* lead: extra columns shown right after the player's name (e.g. an Add button, so it never scrolls off a wide table) */
+function advTable(rows,cols,extra=[],lead=[]){
   if(!rows.length)return '<div class="empty">No players match.</div>';
   const pcts=cols.map(([k,,dir])=>{if(!dir)return null;const v=rows.map(r=>num(r[k])).filter(x=>!isNaN(x)).sort((a,b)=>a-b);return x=>{if(isNaN(x)||v.length<5)return null;let lo=0,hi=v.length;while(lo<hi){const m=(lo+hi)>>1;v[m]<x?lo=m+1:hi=m}const p=lo/(v.length-1);return dir>0?p:1-p}});
   const shade=p=>{if(p==null)return '';const a=(Math.abs(p-.5)*.8).toFixed(2);return p>=.5?`background:rgba(200,70,60,${a})`:`background:rgba(55,105,185,${a})`};
-  return `<div class="scroll"><table class="d"><thead><tr>${['Player','Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3&&i<4+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button>${xlinks(r.id)}</td><td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="scroll"><table class="d"><thead><tr>${['Player',...lead.map(e=>e[0]),'Club','Pos','Age',...cols.map(c=>c[0]),...extra.map(e=>e[0])].map((h,i)=>`<th data-i="${i}" scope="col">${esc(h)}${i>3+lead.length&&i<4+lead.length+cols.length?si(h,rows[0].kind):''}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr><td><button class="pl" data-pid="${esc(r.id)}">${esc(r.name)}</button>${xlinks(r.id)}</td>${lead.map(e=>`<td>${e[1](r)}</td>`).join('')}<td class="l">${esc(r.Club)}</td><td class="l">${esc(r.Pos)}</td><td>${esc(r.Age)}</td>${cols.map(([k,d],i)=>{const v=num(r[k]);return `<td style="${pcts[i]?shade(pcts[i](v)):''}">${esc(fmt(v,d))}</td>`}).join('')}${extra.map(e=>`<td>${e[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const fsel=(id,opts,val)=>`<select id="${id}">${opts.map(o=>{const[v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
 
@@ -1637,10 +1648,12 @@ async function aiSearch(text,box,PD,SM){
     ${q.left.length?`<div class="note" style="margin-top:6px">Words I didn’t use: <i>${esc(q.left.join(', '))}</i>. If something’s missing, try the wording in the examples.</div>`:''}</div>
     ${sections.map(s=>{const shown=s.rows.slice(0,25);
       const head=s.kind==='trade'?`Trade targets${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`:`Free agents you can sign${groups.length>1?' ('+who(s.g)+')':''}: ${s.rows.length}`;
-      const sub=s.kind==='trade'?`Players on other clubs, best trade value first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. “Add to trade” puts him in the trade builder above.`:`Still unsigned on MLB’s ${season} free agent list${F?'':' (couldn’t load it)'}. Club is the team he left. Price and years are estimates, as on the <a href="#fa">Free agency</a> tab.`;
-      const ext=s.kind==='trade'?[['Injury risk',r=>riskCell(r.id)],['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Add to trade</button>`]]
-        :[['Est. price / yr',r=>$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>r.yrs],['Injury risk',r=>riskCell(r.id)],...(PD?[['',r=>`<button data-aifa="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[])];
-      return `<h3>${head}</h3><p class="note">${sub}${s.rows.length>25?' Showing the top 25.':''}</p>${s.rows.length?advTable(shown,s.cols,ext):'<div class="empty">Nobody fits all of that. Try loosening one part (for example a lower number or an older age).</div>'}`}).join('')}
+      const sub=s.kind==='trade'?`Players on other clubs, best trade value first${q.sort?' (sorted by '+esc(q.sort.k)+')':''}. “Add to trade” puts him in the trade builder below.`:`Still unsigned on MLB’s ${season} free agent list${F?'':' (couldn’t load it)'}. Club is the team he left. Price and years are estimates, as on the <a href="#fa">Free agency</a> tab.`;
+      const ext=s.kind==='trade'?[['Injury risk',r=>riskCell(r.id)],['Club status',r=>esc(clubStatus(SMx,r.teamId))],['Control',r=>esc(ctlText(r))],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[])]
+        :[['Est. price / yr',r=>$m(r.aav)+' <span class="note">est.</span>'],['Est. years',r=>r.yrs],['Injury risk',r=>riskCell(r.id)]];
+      const lead=s.kind==='trade'?[['',r=>`<button class="go" data-aipack="${r.id}" style="min-height:36px">Add to trade</button>`]]:PD?[['',r=>`<button data-aifa="${r.id}" style="min-height:36px">Add to my payroll</button>`]]:[];
+      if(!s.rows.length&&s.kind==='fa')return `<p class="note" style="margin-top:14px"><b>${esc(head)}.</b> No unsigned free agent fits all of that.</p>`;
+      return `<h3>${head}</h3><p class="note">${sub}${s.rows.length>25?' Showing the top 25.':''}</p>${s.rows.length?advTable(shown,s.cols,ext,lead):'<div class="empty">Nobody fits all of that. Try loosening one part (for example a lower number or an older age).</div>'}`}).join('')}
     <p class="note">Stats are ${season} regular season. Hitters need 100+ plate appearances and pitchers 30+ innings (15 for relievers) so tiny samples don’t sneak in; say “qualified” for full-time players only.</p>`;
   if(!total&&!q.f.length&&!q.pos.size&&!q.age.length)box.querySelector('.airead').insertAdjacentHTML('beforeend','<div class="note" style="margin-top:6px">I couldn’t find a position, stat or age in that. Try one of the examples.</div>');
   fillRisk(box);
@@ -1655,20 +1668,28 @@ async function viewTrade(){
   let PD=null;try{PD=await payrollData(loading)}catch(e){}
   const needs=teamNeeds(L);
   if(!TF.need)TF.need=needs[0].b;
-  main.innerHTML=`<div class="head"><div><h2>Trade finder for the ${esc(tm.name)}</h2><div class="note">Build any deal with up to four clubs and see instantly how each one reacts, then find more targets below · or <a href="#tags">search by strength</a> (e.g. a bench bat who hits lefties)</div></div></div>
-  <h3>Trade builder</h3><p class="note" style="margin-top:2px">Three steps: pick who you’re trading with, click the players who move, then see whether every club would say yes.</p><div id="tb" class="tb"></div>
-  <h3 style="margin-top:28px">Find trade targets</h3>
-  <form class="aibox" id="aif"><label for="aiq"><b>Describe the player you want, or type his name</b> <span class="note">in plain English: position (“second baseman”, “lefty reliever”), stats, age, handedness, salary, years of control</span></label>
-  <div class="airow"><input id="aiq" value="${esc(TF.ai||'')}" placeholder="e.g. LF who hits above .250 with 20+ HRs and is under 28" autocomplete="off"><button class="go" type="submit">Search</button>${TF.ai?'<button type="button" id="aiclr">Clear</button>':''}</div>
-  <div class="aiex"><span class="note">Try:</span> ${AI_EX.map(x=>`<button type="button" class="chip" data-aiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></form>
-  <div id="aiout"></div>
-  <h3>Where your club is thinnest</h3><p class="note">Each tile is your ${season} WAR at that spot and your rank out of 30. Red tiles are your three weakest. Click one to search it.</p>
-  <div class="needs">${needs.map((n,i)=>`<button class="need${i<3?' weak':''}" data-need="${n.b}"><b>${n.b}</b>${ordinal(n.rank)} of 30 · ${fmt(n.w,1)} WAR<span class="bar"><i style="width:${clamp(n.max>0?100*n.w/n.max:0,2,100)}%"></i></span></button>`).join('')}</div>
-  <div class="filters"><label>Need ${fsel('tneed',[...BUCKETS,['OF','Any outfield'],['IF','Any infield']],TF.need)}</label><label>Bats / throws ${fsel('thand',[['any','Either'],['L','Left'],['R','Right']],TF.hand||'any')}</label><label>Max age<input type="number" id="tage" value="${esc(TF.age||40)}" min="18" max="45"></label><label>Min projected WAR<input type="number" id="twar" value="${esc(TF.war??1)}" step="0.5"></label><label class="cb"><input type="checkbox" id="tsell"${TF.sell?' checked':''} style="min-height:0;width:20px;height:20px"> Only clubs likely to sell</label></div>
-  <div id="tout"></div>`;
-  const save=()=>store.set('tf',JSON.stringify(TF));
-  const draw=()=>{
-    const nd=TF.need,isP=nd==='SP'||nd==='RP';
+  /* what the results area shows: a plain-English search ('ai'), the players at one position ('need'), or nothing yet */
+  if(TF.view==null)TF.view=TF.ai?'ai':'';
+  const tile=(n,i)=>`<button class="need${i<3?' weak':''}" data-need="${n.b}"><b>${n.b}</b>${ordinal(n.rank)} of 30 · ${fmt(n.w,1)} WAR<span class="bar"><i style="width:${clamp(n.max>0?100*n.w/n.max:0,2,100)}%"></i></span></button>`;
+  main.innerHTML=`<div class="head"><div><h2>Trade finder for the ${esc(tm.name)}</h2><div class="note">Find a player, put together a deal with up to four clubs, and see whether every club would say yes.</div></div></div>
+  <section class="card tf-find" aria-labelledby="tf-fh"><h3 id="tf-fh">Find a player</h3>
+  <form class="tf-form" id="aif"><div class="airow"><input id="aiq" value="${esc(TF.view==='ai'?TF.ai||'':'')}" placeholder="Type a name, or describe him: LF who hits above .250 with 20+ HRs, under 28" aria-label="Type a player’s name, or describe the player you want in plain English" autocomplete="off"><button class="go" type="submit">Search</button></div></form>
+  <div class="tf-quick"><span class="note">Your thinnest spots:</span> ${needs.slice(0,3).map(n=>`<button type="button" class="chip tf-need" data-need="${n.b}" aria-pressed="${TF.view==='need'&&TF.need===n.b}"><b>${n.b}</b> <span class="note">${ordinal(n.rank)} of 30</span></button>`).join('')}
+    <span class="tf-links"><a href="#tags">Search by strength</a></span></div>
+  <details class="tf-more" id="tf-pos"${TF.posOpen?' open':''}><summary>Every position, ranked</summary><p class="note">Each tile is your ${season} WAR at that spot and your rank out of 30. Red tiles are your three weakest. Click one to see the best fits on other clubs.</p><div class="needs">${needs.map(tile).join('')}</div></details>
+  <details class="tf-more" id="tf-ex"><summary>What can I type?</summary><p class="note">A player’s name, or plain English: position (“second baseman”, “lefty reliever”), stats, age, handedness, salary, years of control. It runs in your browser and needs no account. Try:</p>
+  <div class="aiex">${AI_EX.map(x=>`<button type="button" class="chip" data-aiex="${esc(x)}">${esc(x)}</button>`).join('')}</div></details>
+  <div id="fout"></div></section>
+  <h3 style="margin-top:24px">Build the trade</h3><div id="tb" class="tb"></div>`;
+  const save=()=>store.set('tf',JSON.stringify(TF)),out=$('#fout');
+  /* long tables show the first 10 rows, with a button for the rest */
+  const clip=root=>root.querySelectorAll('.scroll').forEach(s=>{const n=s.querySelectorAll('tbody tr').length;if(n<=10)return;s.classList.add('clip');
+    s.insertAdjacentHTML('afterend',`<button type="button" class="tf-all">Show all ${n}</button>`);const b=s.nextElementSibling;b.onclick=()=>{const c=s.classList.toggle('clip');b.textContent=c?`Show all ${n}`:'Show fewer'}});
+  const closeBtn='<button type="button" class="tf-close" id="tfclose" aria-label="Close these results">Close ×</button>';
+  const bindClose=()=>{const b=$('#tfclose');if(b)b.onclick=()=>{TF.view='';$('#aiq').value='';save();show()}};
+  const marks=()=>main.querySelectorAll('.tf-need').forEach(b=>b.setAttribute('aria-pressed',String(TF.view==='need'&&TF.need===b.dataset.need)));
+  const drawNeed=()=>{
+    const nd=TF.need,isP=nd==='SP'||nd==='RP',nm=POSNAME[nd]||(nd==='OF'?'outfield':nd==='IF'?'infield':nd);
     const fit=r=>nd==='OF'?['LF','CF','RF','OF'].includes(r.Pos):nd==='IF'?['1B','2B','3B','SS'].includes(r.Pos):bucketOf(r)===nd;
     let rows=(isP?L.Pi:L.H).filter(r=>r.teamId&&r.teamId!==teamId&&fit(r)&&(isP?r.IP>=(nd==='SP'?40:15):r.PA>=120));
     if(TF.hand&&TF.hand!=='any')rows=rows.filter(r=>(isP?r.thr:r.bats)===TF.hand||(!isP&&r.bats==='S'));
@@ -1678,18 +1699,30 @@ async function viewTrade(){
     rows.sort((a,b)=>b.Value-a.Value);rows=rows.slice(0,40);
     const cols=isP?[['IP',1,0],['ERA',2,-1],['FIP',2,-1],['K-BB%',1,1],['xwOBA',3,-1],['WAR',1,1],['Proj WAR',1,1]]:[['PA',0,0],['OPS',3,1],['wRC+',0,1],['xwOBA',3,1],['Def',1,1],['WAR',1,1],['Proj WAR',1,1]];
     rows.forEach(r=>{if(!isP)r.OPS=r.OBP+r.SLG});
-    $('#tout').innerHTML=`<p class="note">${rows.length} fits, best trade value first. Projected WAR is a full-season pace, trimmed for small samples and age.</p>`+advTable(rows,cols,[['Injury risk',r=>riskCell(r.id)],['Club status',r=>esc(clubStatus(SM,r.teamId))],['Control',r=>esc(ctlText(r))],['Trade value',r=>fmt(r.Value,1)],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[]),['',r=>`<button class="go" data-pack="${r.id}" style="min-height:36px">Add to trade</button>`]]);
-    fillRisk($('#tout'));$('#tout').querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>buildPackage(rows.find(r=>r.id===+b.dataset.pack)).catch(fail));
-  };
-  main.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.need;$('#tneed').value=TF.need;save();draw()});
-  $('#tneed').onchange=e=>{TF.need=e.target.value;save();draw()};$('#thand').onchange=e=>{TF.hand=e.target.value;save();draw()};
-  $('#tage').onchange=e=>{TF.age=e.target.value;save();draw()};$('#twar').onchange=e=>{TF.war=e.target.value;save();draw()};$('#tsell').onchange=e=>{TF.sell=e.target.checked;save();draw()};
-  const aiGo=v=>{TF.ai=v.trim();save();if($('#aiclr'))$('#aiclr').hidden=!TF.ai;aiSearch(TF.ai,$('#aiout'),PD,SM).catch(e=>$('#aiout').innerHTML=`<div class="empty">Search failed (${esc(e.message)}).</div>`)};
+    const nf=(TF.hand&&TF.hand!=='any'?1:0)+(+(TF.age||40)<40?1:0)+(+(TF.war??1)!==1?1:0)+(TF.sell?1:0);
+    out.innerHTML=`<div class="tf-rh"><h4>Best ${esc(nm)} targets on other clubs <span class="note">· ${rows.length} fit${rows.length===1?'':'s'}</span></h4>${closeBtn}</div>
+    <details class="tf-more" id="tf-flt"${TF.fltOpen?' open':''}><summary>Filters${nf?` <span class="badge">${nf} on</span>`:''}</summary>
+    <div class="filters"><label>Position ${fsel('tneed',[...BUCKETS,['OF','Any outfield'],['IF','Any infield']],TF.need)}</label><label>Bats / throws ${fsel('thand',[['any','Either'],['L','Left'],['R','Right']],TF.hand||'any')}</label><label>Max age<input type="number" id="tage" value="${esc(TF.age||40)}" min="18" max="45"></label><label>Min projected WAR<input type="number" id="twar" value="${esc(TF.war??1)}" step="0.5"></label><label class="cb"><input type="checkbox" id="tsell"${TF.sell?' checked':''} style="min-height:0;width:20px;height:20px"> Only clubs likely to sell</label></div></details>
+    <p class="note">Best trade value first. Projected WAR is a full-season pace, trimmed for small samples and age.</p>`+advTable(rows,cols,[['Injury risk',r=>riskCell(r.id)],['Club status',r=>esc(clubStatus(SM,r.teamId))],['Control',r=>esc(ctlText(r))],['Trade value',r=>fmt(r.Value,1)],...(PD?[['Salary',r=>$m(salOfRow(r,PD))]]:[])],[['',r=>`<button class="go" data-pack="${r.id}" style="min-height:36px">Add to trade</button>`]]);
+    clip(out);fillRisk(out);out.querySelectorAll('[data-pack]').forEach(b=>b.onclick=()=>buildPackage(rows.find(r=>r.id===+b.dataset.pack)).catch(fail));
+    $('#tf-flt').ontoggle=e=>{TF.fltOpen=e.target.open;save()};
+    $('#tneed').onchange=e=>{TF.need=e.target.value;save();drawNeed();marks()};$('#thand').onchange=e=>{TF.hand=e.target.value;save();drawNeed()};
+    $('#tage').onchange=e=>{TF.age=e.target.value;save();drawNeed()};$('#twar').onchange=e=>{TF.war=e.target.value;save();drawNeed()};$('#tsell').onchange=e=>{TF.sell=e.target.checked;save();drawNeed()};
+    bindClose()};
+  const show=()=>{marks();
+    if(TF.view==='need')return drawNeed();
+    if(TF.view==='ai'&&TF.ai){aiSearch(TF.ai,out,PD,SM).then(()=>{if(TF.view!=='ai')return;out.insertAdjacentHTML('afterbegin',`<div class="tf-rh"><h4>Results for “${esc(TF.ai)}”</h4>${closeBtn}</div>`);clip(out);bindClose()}).catch(e=>out.innerHTML=`<div class="empty">Search failed (${esc(e.message)}).</div>`);return}
+    out.innerHTML=''};
+  main.querySelectorAll('[data-need]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.need;TF.view='need';$('#aiq').value='';save();show()});
+  $('#tf-pos').ontoggle=e=>{TF.posOpen=e.target.open;save()};
+  const aiGo=v=>{TF.ai=v.trim();TF.view=TF.ai?'ai':'';save();show()};
   $('#aif').onsubmit=e=>{e.preventDefault();aiGo($('#aiq').value)};
   main.querySelectorAll('[data-aiex]').forEach(b=>b.onclick=()=>{$('#aiq').value=b.dataset.aiex;aiGo(b.dataset.aiex)});
-  if($('#aiclr'))$('#aiclr').onclick=()=>{$('#aiq').value='';aiGo('')};
-  acAttach($('#aiq'),q=>nameFind(Object.values(L.P).filter(p=>p.team&&teams[p.team]),q,8).map(p=>({p,html:acRow(p.name,`${p.pos||''} · ${abbr(p.team)}${p.team===teamId?' (your club)':''} · add to trade`)})),it=>{$('#aiq').value='';buildPackage({id:it.p.id,teamId:it.p.team}).catch(fail)});
-  draw();if(TF.ai)aiGo(TF.ai);
+  /* name suggestions: every player in the trade builder (40-man and prospects) once it has loaded, else every big leaguer */
+  acAttach($('#aiq'),q=>TBX?.season===season?nameFind(Object.values(TBX.A),q,8).map(a=>({a,html:acRow(a.name,`${a.pos} · ${abbr(a.team)}${a.team===teamId?' (your club)':''} · ${a.kind==='pro'?'FV '+a.fv+(a.lv?' '+LVN[a.lv]:''):tbLvl(a)} · add to trade`)}))
+    :nameFind(Object.values(L.P).filter(p=>p.team&&teams[p.team]),q,8).map(p=>({a:{id:p.id,team:p.team},html:acRow(p.name,`${p.pos||''} · ${abbr(p.team)}${p.team===teamId?' (your club)':''} · add to trade`)})),
+    it=>{$('#aiq').value='';buildPackage({id:it.a.id,teamId:it.a.team}).catch(fail)});
+  show();
   const tb=$('#tb');tradeBuilder(tb).then(()=>{if(TF.jump){delete TF.jump;save();tb.scrollIntoView({behavior:'smooth'})}}).catch(e=>tb.innerHTML=`<div class="empty">Couldn’t load the trade builder (${esc(e.message)}).</div>`);
 }
 const ordinal=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
@@ -2007,13 +2040,15 @@ async function tradeBuilder(box){
       <div class="tb-bal"><div><span class="note">Gets</span><b>${tbVal(e.get)}</b><i style="width:${clamp(100*Math.max(e.get,0)/mx,0,100)}%" class="g"></i></div><div><span class="note">Gives</span><b>${tbVal(-e.give)}</b><i style="width:${clamp(100*Math.max(e.give,0)/mx,0,100)}%" class="r"></i></div></div>
       <p class="tb-net">Net for them: <b>${tbVal(e.net)}</b>${e.dBill>.05?` <span class="note">(includes ${$m(e.dBill)} more luxury tax)</span>`:e.dBill<-.05?` <span class="note">(includes ${$m(-e.dBill)} tax saved)</span>`:''}</p>
       <ul class="tb-facts">
-        <li><b>Payroll ${PY()}:</b> ${$m(e.pay0)} → ${$m(e.pay1)} <span class="${e.pay1-e.pay0>.05?'dn':e.pay1-e.pay0<-.05?'up':'note'}">${Math.abs(e.pay1-e.pay0)<.05?'no change':tbSgn(e.pay1-e.pay0)}</span></li>
-        <li><b>Luxury tax:</b> ${over1?`<span class="dn">over the ${$m(e.line)} line by ${$m(e.tax1-e.line)}</span>${over0?'':' (wasn’t before)'}`:`${$m(e.line-e.tax1)} under the ${$m(e.line)} line${over0?' <span class="up">(gets under it)</span>':''}`}${Math.abs(e.dBill)>.05?` · tax bill ${tbSgn(e.dBill)}`:''}</li>
-        <li><b>40-man roster:</b> ${e.n40} → ${e.n40b} ${e.n40b>40?`<span class="dn">must clear ${e.n40b-40} spot${e.n40b-40>1?'s':''}</span>`:`<span class="note">${40-e.n40b} open</span>`}</li>
         ${e.fills.map(f=>`<li class="up">Fills a need at ${f.b}: ${ordinal(f.r0)} → ${ordinal(f.r1)} of 30 in WAR</li>`).join('')}
         ${e.holes.map(f=>`<li class="dn">Opens a hole at ${f.b}: ${ordinal(f.r0)} → ${ordinal(f.r1)} of 30</li>`).join('')}
         ${e.pros.length?`<li>Adds ${e.pros.length} prospect${e.pros.length>1?'s':''} (${e.pros.map(a=>'FV '+a.fv).join(', ')})</li>`:''}
-        <li class="note">${esc(sit)}: ${sit==='Contender'?'pays extra for wins this season':sit==='Likely seller'?'wants years of control and prospects more than wins now':'values now and later about evenly'}</li></ul></div>`};
+        <li class="note">${esc(sit)}: ${sit==='Contender'?'pays extra for wins this season':sit==='Likely seller'?'wants years of control and prospects more than wins now':'values now and later about evenly'}</li></ul>
+      <details class="tf-more tb-money"${TBUI.money?' open':''}><summary>Payroll, tax and 40-man <span class="note">· ${Math.abs(e.pay1-e.pay0)<.05?'payroll no change':'payroll '+tbSgn(e.pay1-e.pay0)}</span>${over1&&!over0?' · <span class="dn">goes over the tax line</span>':!over1&&over0?' · <span class="up">gets under the tax line</span>':''}${e.n40b>40?` · <span class="dn">40-man ${e.n40b}</span>`:''}</summary>
+      <ul class="tb-facts">
+        <li><b>Payroll ${PY()}:</b> ${$m(e.pay0)} → ${$m(e.pay1)} <span class="${e.pay1-e.pay0>.05?'dn':e.pay1-e.pay0<-.05?'up':'note'}">${Math.abs(e.pay1-e.pay0)<.05?'no change':tbSgn(e.pay1-e.pay0)}</span></li>
+        <li><b>Luxury tax:</b> ${over1?`<span class="dn">over the ${$m(e.line)} line by ${$m(e.tax1-e.line)}</span>${over0?'':' (wasn’t before)'}`:`${$m(e.line-e.tax1)} under the ${$m(e.line)} line${over0?' <span class="up">(gets under it)</span>':''}`}${Math.abs(e.dBill)>.05?` · tax bill ${tbSgn(e.dBill)}`:''}</li>
+        <li><b>40-man roster:</b> ${e.n40} → ${e.n40b} ${e.n40b>40?`<span class="dn">must clear ${e.n40b-40} spot${e.n40b-40>1?'s':''}</span>`:`<span class="note">${40-e.n40b} open</span>`}</li></ul></details></div>`};
     const partners=TB.teams.filter(t=>t!==teamId),ready=partners.length>0;
     /* club menus: every club grouped by division, likely sellers marked; a menu never offers a club already in the deal (except its own) */
     const divs={};Object.keys(teams).map(Number).sort((a,b)=>nm(a).localeCompare(nm(b))).forEach(id=>{const d=teams[id]?.division?.name||'Other clubs';(divs[d]=divs[d]||[]).push(id)});
@@ -2028,21 +2063,23 @@ async function tradeBuilder(box){
           ${partners.map((t,i)=>`<div class="tb-slot"><label class="lbl" for="tbslot-${t}">${['Trading with','Third club','Fourth club'][i]}</label><div class="tb-sel"><select id="tbslot-${t}" data-tbslot="${t}">${clubOpts(t)}</select><button type="button" class="x" data-tbrm="${t}" title="Remove the ${esc(nm(t))}" aria-label="Remove the ${esc(nm(t))} from the deal">×</button></div></div>`).join('')}
           ${TB.teams.length<4?`<div class="tb-slot${ready?' add':' need'}"><label class="lbl" for="tbnew">${ready?'Add another club (optional)':'Trading with'}</label><select id="tbnew">${clubOpts(null,ready?'+ Add a club…':'Choose a club…')}</select></div>`:''}
         </div>
-        ${sug.length?`<div class="tb-sugp"><span class="note">${ready?'Other clubs that fit your needs:':'Not sure? Good fits for your weakest spots:'}</span> ${sug.map(x=>`<button type="button" class="chip" data-tbadd="${x.tid}" title="Add the ${esc(nm(x.tid))} to the deal"><b>+ ${esc(nm(x.tid))}</b> <span class="note">${esc(x.why)}${x.sell?' · likely seller':''}</span></button>`).join('')}</div>`:''}
-        <div class="tb-find"><input id="tbq" placeholder="Or type any player’s name to add him (his club joins the deal)…" autocomplete="off" aria-label="Add a player to the deal by name"></div>
+        ${sug.length?(()=>{const chips=l=>l.map(x=>`<button type="button" class="chip" data-tbadd="${x.tid}" title="Add the ${esc(nm(x.tid))} to the deal"><b>+ ${esc(nm(x.tid))}</b> <span class="note">${esc(x.why)}${x.sell?' · likely seller':''}</span></button>`).join('');
+          return ready?`<details class="tf-more"><summary>Other clubs that fit your needs</summary><div class="tb-sugp">${chips(sug)}</div></details>`:`<div class="tb-sugp"><span class="note">Not sure? Good fits for your weakest spots:</span> ${chips(sug.slice(0,3))}</div>`})():''}
+        <p class="note" style="margin:4px 0 0">Know who you want? Type his name in <b>Find a player</b> above and his club joins the deal.</p>
         ${pend.length?`<p class="note">Waiting for a trade partner: ${pend.map(a=>`<b>${esc(a.name)}</b>`).join(', ')} will go in once you pick a club.</p>`:''}</li>
       <li class="tb-step${!ready?' off':act?' done':' cur'}"><div class="tb-sh2"><span class="tb-n">2</span><b>Pick the players who move</b>
         ${ready?`<span class="tb-acts"><button type="button" id="tbbal"${act?'':' disabled'} title="Adds players until every club would likely say yes">Balance it for me</button><button type="button" id="tbclr"${act?'':' disabled'}>Clear players</button><button type="button" id="tbreset">Start over</button></span>`:''}</div>
         ${ready?`<p class="note" style="margin:6px 0 10px">Click a player in any list to put him in the deal; click him again (or the × next to his name) to take him out.${TB.teams.length>2?' With three or more clubs, use “Players you click go to” to choose where each club’s players end up.':''}</p>
-          <div class="tb-cols">${TB.teams.map(col).join('')}</div>`:'<p class="note" style="margin:6px 0 0">Pick a trade partner in step 1 first. Then both rosters show up here side by side.</p>'}</li>
+          <div class="tb-cols">${TB.teams.map(col).join('')}</div>`:'<p class="note" style="margin:4px 0 0">Both rosters show up here once you pick a club.</p>'}</li>
       <li class="tb-step${act?' cur':' off'}"><div class="tb-sh2"><span class="tb-n">3</span><b>See if it works</b></div>
-      ${act?`<div class="tb-verdict ${allYes&&me.verdict!=='no'?'yes':allYes?'close':'no'}">${allYes?(me.verdict==='no'?`<b>They’d take it, but you’re overpaying by about ${$m(-me.net)}.</b> See the suggestions below to get value back.`:`<b>This deal works for every club.</b> Each one gets at least as much as it gives.`):`<b>Not there yet.</b> ${parts.filter(e=>e.verdict!=='yes').map(e=>`The ${esc(teams[e.tid]?.teamName)} are about ${$m(-e.net)} short`).join('; ')}. Try “Balance it for me” or one of the ideas below.`}</div>`:'<p class="note" style="margin:6px 0 0">Once players are in the deal, you’ll see here whether each club would likely say yes, plus payroll, luxury tax and roster changes, and ideas to close any gap.</p>'}
+      ${act?`<div class="tb-verdict ${allYes&&me.verdict!=='no'?'yes':allYes?'close':'no'}">${allYes?(me.verdict==='no'?`<b>They’d take it, but you’re overpaying by about ${$m(-me.net)}.</b> See the suggestions below to get value back.`:`<b>This deal works for every club.</b> Each one gets at least as much as it gives.`):`<b>Not there yet.</b> ${parts.filter(e=>e.verdict!=='yes').map(e=>`The ${esc(teams[e.tid]?.teamName)} are about ${$m(-e.net)} short`).join('; ')}. Try “Balance it for me” or one of the ideas below.`}</div>`:'<p class="note" style="margin:4px 0 0">Whether each club would likely say yes, and ideas to close any gap.</p>'}
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
-      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star), plus a star premium for every projected win above 3 a season (that talent can’t be bought most winters), minus half his salary (the money itself shows up as each club’s luxury tax change), for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Projected WAR is a three-season pace that gives stars credit for their best full season, so one injured or down year doesn’t sink them. Only big contracts for players who are no longer stars end up near zero. Prospects are valued like front offices value them: the surplus of six cheap seasons of a player who might become a star, from where he ranks among every prospect in baseball. That ranking starts with the published Top 100 lists (MLB Pipeline and ESPN, averaged${window.GM_PROSPECTS?.asOf?', as of '+esc(new Date(GM_PROSPECTS.asOf+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})):''}), then everyone else by the Farm system tab’s stats score. The scale follows FanGraphs’ 2026 prospect-value study: the No. 1 prospect is worth about $200M, as much as two or three seasons of an All-Star, the top 10 over $120M, No. 50 about $62M and No. 100 about $45M. Pitchers and relievers count less (more injury and bust risk), and so do prospects still years away or who have already used up some of their cheap years. Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
+      ${act?`<details class="tf-more tb-how"><summary>How the numbers work</summary><p class="note">Value is what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star), plus a star premium for every projected win above 3 a season (that talent can’t be bought most winters), minus half his salary (the money itself shows up as each club’s luxury tax change), for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Projected WAR is a three-season pace that gives stars credit for their best full season, so one injured or down year doesn’t sink them. Only big contracts for players who are no longer stars end up near zero. Prospects are valued like front offices value them: the surplus of six cheap seasons of a player who might become a star, from where he ranks among every prospect in baseball. That ranking starts with the published Top 100 lists (MLB Pipeline and ESPN, averaged${window.GM_PROSPECTS?.asOf?', as of '+esc(new Date(GM_PROSPECTS.asOf+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})):''}), then everyone else by the Farm system tab’s stats score. The scale follows FanGraphs’ 2026 prospect-value study: the No. 1 prospect is worth about $200M, as much as two or three seasons of an All-Star, the top 10 over $120M, No. 50 about $62M and No. 100 about $45M. Pitchers and relievers count less (more injury and bust risk), and so do prospects still years away or who have already used up some of their cheap years. Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p></details>`:''}</li></ol>`;
     /* events */
-    acAttach($('#tbq'),q=>nameFind(Object.values(X.A),q,10).map(a=>({a,html:acRow(a.name,`${a.pos} · ${abbr(a.team)} · ${a.kind==='pro'?'FV '+a.fv+(a.lv?' '+LVN[a.lv]:''):tbLvl(a)} · ${tbSgn(a.v)}`)})),it=>{tbAdd(it.a.id,it.a.team);draw()});
+    /* open or close every club's payroll details together, and keep them that way */
+    box.querySelectorAll('.tb-money').forEach(d=>d.ontoggle=()=>{if(d.open===!!TBUI.money)return;TBUI.money=d.open;box.querySelectorAll('.tb-money').forEach(x=>x.open=d.open)});
     const addClub=id=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()};
     box.querySelectorAll('[data-tbadd]').forEach(b=>b.onclick=()=>addClub(+b.dataset.tbadd));
     if($('#tbnew'))$('#tbnew').onchange=e=>addClub(+e.target.value);
@@ -2339,7 +2376,7 @@ async function viewPayroll(){
     <li>Luxury tax line: ${$m(line)}${TAXLINE[PY()]?'':' (the 2026 line; the labor deal expired after the 2026 season, so later years may change)'}. The “tax payroll” adds up each contract’s luxury-tax figure (its average yearly value) for the 40-man roster. MLB’s official number also adds player benefits (about $17M a club), so the real figure runs a little higher.</li>
     <li>Sources: ${ctUsable()?`Spotrac contracts (as of ${ctAsOf()}). `:''}MLB Stats API for rosters, debuts and WAR. AP study of 2026 Opening Day payrolls (April 2026) for the calibration totals. Minimum salaries from the labor agreement.</li></ul></details>`;
   main.querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth'}));
-  main.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.shop;store.set('tf',JSON.stringify(TF));location.hash='trade'});
+  main.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>{TF.need=b.dataset.shop;TF.view='need';store.set('tf',JSON.stringify(TF));location.hash='trade'});
   const saveOv=()=>{store.set('salov',JSON.stringify(SALOV));store.set('cend',JSON.stringify(CEND));store.set('ext',JSON.stringify(EXT))};
   const redraw=()=>{const y=scrollY;return viewPayroll().then(()=>scrollTo(0,y)).catch(fail)};
   if($('#pclear'))$('#pclear').onclick=()=>{base.forEach(p=>{delete SALOV[ovKey(p.id)];delete CEND[p.id];delete EXT[p.id]});saveOv();redraw()};
@@ -5135,7 +5172,7 @@ const tsPill=(rank,n=30)=>rank?`<span class="ts-rk ${tsTone(rank,n)}" title="${o
 function tsFinder(text){const q=tagParse(text);for(const k of Object.keys(TQ))delete TQ[k];
   Object.assign(TQ,{text,g:q.g,tags:[...q.tags],role:q.role||'any',pos:tagPosPick(q),hand:q.hand||'any',sal:q.sal??'',age:q.age??'',lvl:q.lvl||'1',club:q.club||'other',read:1});
   store.set('tq',JSON.stringify(TQ));location.hash='tags'}
-function tsTrade(b){TF.need=b;TF.ai='';store.set('tf',JSON.stringify(TF));location.hash='trade'}
+function tsTrade(b){TF.need=b;TF.ai='';TF.view='need';store.set('tf',JSON.stringify(TF));location.hash='trade'}
 /* ---------- look back: past seasons (team results only), five-season trends and a line of commentary for each year ---------- */
 const TSRD={F:'Wild Card Series',D:'Division Series',L:'LCS',W:'World Series'};
 /* how far the club went in the postseason: one schedule request per season */
