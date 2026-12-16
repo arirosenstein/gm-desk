@@ -184,9 +184,11 @@ button.x{min-height:36px;min-width:36px;padding:0;font-size:20px;line-height:1;b
 .tb-get{font-size:14px;margin:-4px 0 8px;padding:0 2px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.tb-get .lbl,.tb-dest .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
 .tb-dest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}.tb-dest button{min-height:34px;padding:2px 12px;font-size:14px;border-radius:99px}.tb-dest button[aria-pressed=true]{background:var(--field);color:var(--chalk);border-color:var(--field)}
 .tb-chip .tb-to{color:var(--ink)}.tb-chip select{min-height:32px;font-weight:600;background:var(--panel);color:var(--ink);border:1px solid var(--line);font-size:14px}
+.tv{display:inline-flex;gap:6px;align-items:baseline;justify-content:flex-end}.tv-r{display:inline-block;min-width:2.3em;text-align:center;border-radius:6px;padding:0 4px;font-weight:700;background:var(--hover)}.tv-r.hi{background:var(--accent);color:var(--chalk,#fff)}.tv-r.md{background:var(--accent-bg)}
+.tb-tv{flex-basis:100%;font-size:13px;color:var(--mute)}.tb-tv b{color:var(--ink)}
 .tb-tabs{margin:0 0 8px}.tb-tabs button{min-height:36px}
 input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
-.tb-lhead,.tb-row .main{display:grid;grid-template-columns:minmax(0,1fr) 2.6em 2.2em 6.2em 4.4em 4.6em;gap:6px;align-items:center}
+.tb-lhead,.tb-row .main{display:grid;grid-template-columns:minmax(0,1fr) 2.6em 2.2em 6.2em 4.4em 6.6em;gap:6px;align-items:center}
 .tb-lhead{font-size:12px;color:var(--mute);padding:0 10px 4px;text-transform:uppercase;letter-spacing:.04em}.tb-lhead span:nth-child(n+5),.tb-row .main span:nth-child(n+5){text-align:right}
 .tb-list{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .tb-row{display:flex;border-top:1px solid var(--line)}.tb-row:first-child{border-top:0}
@@ -216,12 +218,12 @@ input.tb-filter{min-height:40px;font-size:15px;margin-bottom:6px}
 .scroll.clip tbody tr:nth-child(n+11){display:none}.tf-all{margin:8px 0 4px;min-height:40px}
 .tb-money{border-top:1px solid var(--line);margin-top:8px}.tb-money>summary{font-weight:500}
 .tb-strip{padding:12px 14px;margin-top:10px;display:grid;gap:8px}.tb-strip .btns{display:flex;flex-wrap:wrap;gap:8px}.tb-strip .btns button{min-height:40px}
-@media (max-width:640px){.tb-lhead,.tb-row .main{grid-template-columns:minmax(0,1fr) 2.4em 2em 5.6em 4.4em}.tb-lhead span:nth-child(5),.tb-row .main span:nth-child(5){display:none}}
+@media (max-width:640px){.tb-lhead,.tb-row .main{grid-template-columns:minmax(0,1fr) 2.4em 2em 5.6em 6.2em}.tb-lhead span:nth-child(5),.tb-row .main span:nth-child(5){display:none}}
 /* Trade builder: when a club's column is narrow (three or four clubs side by side, or a phone), the player's full name
    gets its own line above the numbers instead of being cut off */
 .tb-col{container-type:inline-size}
 @container (max-width:560px){
- .tb-lhead,.tb-row .main{grid-template-columns:2.3em 2em 5.4em minmax(3.8em,1fr) 4.2em;gap:1px 4px}
+ .tb-lhead,.tb-row .main{grid-template-columns:2.3em 2em 5.4em minmax(3.2em,1fr) 6.6em;gap:1px 4px}
  .tb-lhead span:first-child{display:none}
  .tb-lhead span:nth-child(5),.tb-row .main span:nth-child(5){display:block}
  .tb-row .nm{grid-column:1/-1;white-space:normal;overflow:visible;overflow-wrap:anywhere}
@@ -1838,30 +1840,26 @@ const acRow=(name,sub)=>`<b>${esc(name)}</b> <span class="note">${esc(sub)}</spa
 
 /* ---------- trade builder: click players and prospects onto each side and see how every club reacts ----------
    Value is surplus value in $M, the way front offices talk about trades:
-   - Big leaguers (everyone on a 40-man roster): projected WAR x what a win costs on the free-agent market, plus a
-     star premium, minus half his salary, for every season of control left (the contract file's real schedule, with arbitration raises estimated,
-     up to 15 seasons), aging him each year and discounting later years 8% a year. Club option years only count if
-     they'd be worth picking up. Only big contracts for players who are no longer stars end up worth little or nothing.
+   - Big leaguers: see "trade value" below (tbMlbVal/tvPaths): a Current, a Potential and a Trade value, each
+     projected WAR x the free-agent price of a win minus his FULL salary, for every season of control left (the
+     contract file's real schedule, arbitration raises estimated, up to 15 seasons), discounted 8% a year.
+     Rebuilt Dec 2026 (Ari: some stars over-, some undervalued). The old model counted salary at half weight and
+     added a $12M/WAR star premium, which made old stars on huge deals (Judge, Soto, Skubal) worth $600M+ and more
+     than young cost-controlled stars. Now: no star premium, full salary, steeper aging after 30.
    - Projected WAR (tbTalent) reads three seasons as a pace, not raw totals, so an injured or short season isn't taken
      as a talent drop: this season counts 5, last season 4, the one before 3, each weighted by playing time, pulled a
      little toward an average regular (2 WAR), then 40% of the way up to his best full season if that was higher.
-     Stars have shown what they can do at their best, and one down year shouldn't erase it. Two-way players get both.
-   - Star premium: $12M a season (2025-26 dollars, +5% a year) for every projected WAR above 3. Wins from a true star
-     can't be bought: most winters no free agent at that level exists at any price, one roster spot does the work of
-     two or three, and stars move the needle most in October.
-   - Salary counts at half weight. The acquiring club is buying talent it can't get any other way, and the money
-     itself is already charged separately below as the change in each club's luxury tax bill.
+     Two-way players get both. His best full-season pace also feeds his Potential.
      The price of a win follows FanGraphs' free-agent studies (Ben Clemens, Feb 2026, signings 2020-2026): clubs pay
      more per win for stars, because a 6-win player in one roster spot is worth more than three 2-win players in three.
-     Per win: under 1 WAR $7.4M, 1-2 $8.6M, 2-3 $10.5M, 3-4 $11.1M, 4+ $13.2M (2025-26 market), growing 5% a year.
-     Aging uses the same study's assumption: about 0.4 WAR lost a year from age 27 (a little gained before 26).
+     Per win: under 1 WAR $7.4M, 1-2 $8.6M, 2-3 $10.5M, 3-4 $11.1M, 4+ $13.2M (2025-26 market), growing 4% a year.
    - Prospects (tbProVal): surplus value of his six cheap seasons of team control, from where he ranks among every
      prospect in baseball. The ranking starts from the published Top 100 lists (prospects.js: MLB Pipeline and ESPN,
      averaged), then everyone else by the Farm system tab's stats score. The dollar scale follows FanGraphs' July 2026
      prospect-value study (Ben Clemens: 70 FV $195M, 65 FV $95M, 60 FV $82M, 55 FV $55M, 50 FV $45M, 45 FV $14.5M):
-     then raised about 30% at the top (35% around No. 100) because clubs in real trades pay more for elite prospects
-     than the study's averages: the consensus No. 1 prospect is worth about $260M, the top 10 $160M+, No. 50 about
-     $84M, No. 100 about $60M. It falls steeply because almost all of a prospect's value is the
+     the consensus No. 1 prospect is worth about $200M, the top 10 $120M+, No. 50 about $62M, No. 100 about $45M.
+     (PR 69 had raised these ~30% to keep up with the old, inflated big-league values; since Dec 2026 big leaguers
+     are priced on the same surplus basis as this study, so the study's own numbers apply.) It falls steeply because almost all of a prospect's value is the
      chance he becomes a star on a near-minimum salary. Then:
        pitchers count less below the top 15 (more injury risk and bust risk: x0.86 to 0.72, from the same study),
        relievers x0.6, first basemen and DHs x0.9 (the bat has to carry him);
@@ -1879,7 +1877,7 @@ const tbSave=()=>store.set('tbdeal',JSON.stringify(TB));
 const TB_WP=[[0,0],[1,7.4],[2,17.2],[3,31.5],[4,44.4],[5,66]];
 const tbWinPrice=w=>{if(w<=0)return w*7.4;for(let k=1;k<TB_WP.length;k++){const[a,va]=TB_WP[k-1],[b,vb]=TB_WP[k];if(w<=b)return va+(vb-va)*(w-a)/(b-a)}return w*13.2};
 /* prospect surplus value in $M by overall prospect rank (1 = best in baseball), anchored to FanGraphs' 2026 FV values */
-const TB_DPW=14,TB_PV=[[1,260],[3,230],[5,200],[10,160],[15,135],[25,112],[50,84],[75,70],[100,60],[150,47],[250,34],[400,21],[650,12],[1000,6.5],[1600,3],[2500,1.5],[4000,.5]];
+const TB_DPW=13,TB_PV=[[1,200],[3,175],[5,150],[10,120],[15,100],[25,85],[50,62],[75,52],[100,45],[150,37],[250,28],[400,18],[650,11],[1000,6],[1600,3],[2500,1.5],[4000,.5]];
 const tbPvCurve=r=>{if(r<=1)return TB_PV[0][1];for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(r<=b)return va+(vb-va)*(r-a)/(b-a)}return .5};
 /* pr: a milbPool prospect; left: cheap seasons of control he has left (6 for anyone who hasn't reached the majors) */
 /* when you set a prospect's overall grade yourself, he's valued like a prospect at the middle of that grade's band (a 60 like No. 40) */
@@ -1892,11 +1890,28 @@ function tbProVal(pr,left=6){
   const yrs=Math.max(0,etaOf(pr)-PY());v*=yrs<=0?1.08:yrs===1?1:.94**(yrs-1);
   if(left<6)v*=clamp(left/6,.4,1);
   return v}
-/* aging, one season at a time: young players keep improving (about half a win a season through 23, tapering to 26; 20% more for
-   those already at 3+ WAR, the clearest sign of very high potential, and less for those under 2 WAR), capped at an MVP-level 8 WAR; decline from 27 on */
-const tbAge=(w,a)=>a<=26?Math.min(Math.max(w,8),w+(a<=23?.5:a===24?.4:a===25?.3:.1)*(w>=3?1.2:w>=2?1:.6)):a>=27&&w>0?Math.max(0,w-.4):w;
-const TB_STAR=12,TB_SALW=.5;
-/* projected WAR for next season from three seasons of paces. h, pi: this season's hitting and pitching rows; past: [last season, the one before] */
+/* ---------- trade value: Current, Potential and Trade value (all surplus $M), plus a 0-10 rating ----------
+   Current   = what he's worth if he stays the player he is today: no more growth, normal decline from 29 on.
+   Potential = what he's worth if he reaches his ceiling: young players keep growing toward a peak at 27
+               (faster the younger and the better they already are), and his best full season counts in full.
+   Trade     = Current + (chance he reaches it) x (Potential - Current). The chance falls with age (half at 22
+               or younger, a tenth by 28), because by then a player mostly is who he is.
+   Every season of control left is priced the same way: projected WAR x the free-agent price of a win (more per
+   win for stars), plus a premium for wins above 3, minus his FULL salary that season, discounted 8% a year.
+   Club options and arbitration years never count below zero (the club can walk away); seasons after a player
+   opt-out only count if they'd hurt the club (a player who's still good leaves). */
+const TV_UP=a=>a<=21?.7:a===22?.6:a===23?.5:a===24?.4:a===25?.3:a===26?.15:0;
+const TV_DOWN=a=>a<=28?0:a<=30?.3:a<=32?.5:a<=34?.7:.9;
+const TV_HIT=a=>a<=22?.5:a===23?.45:a===24?.4:a===25?.35:a===26?.3:a===27?.2:.1;
+const TB_STAR=0;
+/* one season of w WAR, i seasons from now, in today's $M before salary (prices rise 4% a year) */
+const tvSeason=(w,i)=>(tbWinPrice(w)+TB_STAR*Math.max(0,w-3))*1.04**i;
+/* the rating: trade value in $M mapped onto 0-10. Change these anchors to re-scale every rating at once. */
+const TV_SCALE=[[0,1],[5,2],[15,3],[30,4],[50,5],[80,6],[120,7],[180,8],[260,9],[380,10]];
+const tvRate=v=>{if(v<=0)return Math.max(0,1+v/40);for(let k=1;k<TV_SCALE.length;k++){const[a,ra]=TV_SCALE[k-1],[b,rb]=TV_SCALE[k];if(v<=b)return ra+(rb-ra)*(v-a)/(b-a)}return 10};
+const tvWord=r=>r>=9?'Franchise cornerstone':r>=8?'Superstar asset':r>=7?'Star asset':r>=6?'Very valuable':r>=5?'Valuable':r>=4?'Solid':r>=3?'Useful':r>=2?'Modest':r>=1?'Little value':'Bad contract';
+/* projected WAR for next season from three seasons of paces. h, pi: this season's hitting and pitching rows; past: [last season, the one before].
+   Returns t (the projection) and best (his best full-season pace, or null) */
 function tbTalent(p,h,pi,past){
   const twp=!p.isP&&h&&(pi?.IP>=20||past.some(x=>x?.ip>=20&&x.pw!=null));
   const yrs=[[h?{pa:h.PA,hw:h.WAR??0}:null,pi?{ip:pi.IP,gs:pi.GS,g:pi.G,pw:pi.WAR??0}:null,5],...past.map((x,i)=>[x&&x.pa?{pa:x.pa,hw:x.hw??0}:null,x&&x.ip?{ip:x.ip,gs:x.gs,g:x.g,pw:x.pw??0}:null,4-i])];
@@ -1904,26 +1919,47 @@ function tbTalent(p,h,pi,past){
   for(const [hy,py,wt] of yrs){
     if(hy&&!p.isP){const pt=hy.pa/650;n+=wt*hy.hw;d+=wt*pt;seen=true;if(hy.pa>=480){const r=hy.hw/pt;if(best==null||r>best)best=r}}
     if(py&&(p.isP||twp)){if(twp){pn+=wt*py.pw;pd+=wt}else{const sp=py.gs>=py.g/2,pt=py.ip/(sp?180:65);n+=wt*py.pw;d+=wt*pt;seen=true;if(py.ip>=(sp?140:50)){const r=py.pw/pt;if(best==null||r>best)best=r}}}}
-  if(!seen&&!pd)return (p.wv||0)*.85;
+  if(!seen&&!pd)return{t:(p.wv||0)*.85,best:null};
   let t=n/d;if(best!=null&&best>t)t+=.4*(best-t);
-  if(pd)t+=pn/pd;
-  return t;
+  if(pd){t+=pn/pd;if(best!=null)best+=pn/pd}
+  return{t,best};
 }
+/* the core: value a schedule of seasons [[year, cost, kind, flag]] for a player of age `age` who projects to `t` WAR now
+   and could reach `ceil`. Returns per-path totals and this season's share. */
+function tvPaths(t,ceil,age,sched,isP){
+  let wc=t,wp=Math.max(t,ceil),a=age;const top=Math.min(8.5,wp+2.5);const q=TV_HIT(age),grow=t>=3?1.2:t>=1.5?1:.6;
+  const R={cur:0,pot:0,y0:0,fut:0,q};
+  sched.forEach(([y,cost,k,f],i)=>{
+    if(i){wc=Math.max(-.5,wc-TV_DOWN(a));wp=TV_UP(a)?Math.min(Math.max(wp,top),wp+TV_UP(a)*grow):Math.max(-.5,wp-TV_DOWN(a));a++}
+    const risk=isP&&i?.9:1,disc=.92**i;
+    const one=w=>{let v=tvSeason(w,i)*risk-(cost||0);if(k==='opt'||k==='pre'||k==='arb')v=Math.max(v,0);if(f==='o'||f==='p')v=Math.min(v,0);return v*disc};
+    const c=one(wc),p=Math.max(c,one(wp)),tr=c+q*(p-c);
+    R.cur+=c;R.pot+=p;if(i)R.fut+=tr;else R.y0+=tr});
+  return R}
 function tbMlbVal(p,r,X){
   const past=[X?.h1?.[p.id],X?.h2?.[p.id]];
-  let w=X?tbTalent(p,X.h,X.pi,past):r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85;
+  const T=X?tbTalent(p,X.h,X.pi,past):{t:r?.6*projWAR(r)+.4*(p.wv||0):(p.wv||0)*.85,best:null};
+  let w=T.t;
   /* your overall grade from his player card: each point above or below GM Desk's estimate is worth 0.2 WAR a season
      (one 5-point step = 1 WAR, the usual scouting rule of thumb), 0.08 for relievers */
-  const my=myG(p.id);if(my?.ovr!=null&&my.base?.ovr!=null)w+=(my.ovr-my.base.ovr)*(p.isP&&r?.Pos==='RP'?.08:.2);
-  w=Math.max(w,-.5);const t=w;
-  const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,15);if(!sched.length)sched.push([PY(),p.sal,'vet']);
-  let age=+p.age||28,y0=0,fut=0;
-  sched.forEach(([y,sal,k],i)=>{if(i){w=tbAge(w,age);age++}let v=(tbWinPrice(w)+TB_STAR*Math.max(0,w-3))*1.05**(i+1)-TB_SALW*(sal||0);if(k==='opt')v=Math.max(v,0);v*=.92**i;if(i)fut+=v;else y0+=v});
-  /* only guaranteed money can make a player a real burden: a club can option, non-tender or release a struggling
-     pre-arbitration or arbitration player, so those are never worth much less than nothing */
-  if(p.ct?.k!=='con'&&p.src!=='est'||p.svc<6){y0=Math.max(y0,-.5);fut=Math.max(fut,-.5)}
-  return{y0,fut,v:y0+fut,yrs:sched.length,end:sched.at(-1)[0],t};
+  const my=myG(p.id),adj=my?.ovr!=null&&my.base?.ovr!=null?(my.ovr-my.base.ovr)*(p.isP&&r?.Pos==='RP'?.08:.2):0;
+  w=Math.max(w+adj,-.5);const age=+p.age||28,sh=age<=25?1:age<=27?.7:age<=30?.5:.3,ceil=T.best!=null?w+sh*Math.max(0,T.best+adj-w):w;
+  const ct=ctOf(p.id),flag=y=>ct?.y?.[y]?.[2]||'';
+  /* deferred money (Ohtani-style deals): the luxury-tax figure is the contract's real cost in today's dollars */
+  const defer=ct?.k==='con'&&ctYears(ct).reduce((s,y)=>s+(ct.y[y][0]||0),0)<.85*ctYears(ct).reduce((s,y)=>s+(ct.y[y][1]??ct.y[y][0]??0),0);
+  const sched=projectPlayer(p).filter(x=>x[0]>=PY()).slice(0,15).map(([y,sal,k])=>[y,defer&&ct.y[y]?.[1]!=null?ct.y[y][1]:sal,k,flag(y)]);
+  if(!sched.length)sched.push([PY(),p.sal,'vet','']);
+  const R=tvPaths(w,ceil,age,sched,p.isP);
+  return{y0:R.y0,fut:R.fut,v:R.y0+R.fut,cur:R.cur,pot:R.pot,q:R.q,yrs:sched.length,end:sched.at(-1)[0],t:w};
 }
+/* prospects: Trade value comes from the prospect scale (tbProVal). Current and Potential price six cheap seasons
+   from his ETA: Current at the level he'd settle at if he stopped developing (three grades below his FV),
+   Potential at one grade above his FV (his realistic ceiling). */
+const TV_FVW={80:7,75:6,70:5,65:4,60:3,55:2,50:1.3,45:.7,40:.3};
+function tvProPaths(pr,v,left=6){
+  const fv=Math.round((myG(pr.id)?.ovr??pr.fv??45)/5)*5,eta=Math.max(0,etaOf(pr)-PY()),n=Math.max(1,Math.min(6,left));
+  const run=w=>{let s=0;for(let j=0;j<n;j++){const i=eta+j,m=tvSeason(w*(j?1:.7),i)*(pr.isP?.9:1),cost=j<3?minSal(PY()):m*[.2,.3,.45][j-3];s+=Math.max(0,m-cost)*.92**i}return s};
+  return{cur:Math.min(v,run(TV_FVW[fv-15]??0)),pot:Math.max(v,run(TV_FVW[Math.min(80,fv+5)]??0))}}
 let TBX=null;
 async function tbCtx(msg){
   if(TBX?.season===season)return TBX;
@@ -1937,14 +1973,14 @@ async function tbCtx(msg){
   for(const [tid,t] of Object.entries(PD.teams))for(const p of t.players){
     const r=p.isP?pR[p.id]:hR[p.id]||pR[p.id],m=tbMlbVal(p,r,{h:p.isP?null:hR[p.id],pi:pR[p.id],h1:PD.h1,h2:PD.h2}),P=L.P[p.id]||{};
     const a={id:p.id,name:p.name,team:+tid,pos:p.b==='X'?(P.pos||''):p.b,age:p.age,kind:'mlb',on40:true,isP:p.isP,thr:P.thr,bats:P.bats,
-      sal:p.sal||0,tax:p.ov??p.tax??p.sal??0,war:r?m.t:null,cw:r?.WAR||0,b:r?bucketOf(r):null,y0:m.y0,fut:m.fut,v:m.v,yrs:m.yrs,
+      sal:p.sal||0,tax:p.ov??p.tax??p.sal??0,war:r?m.t:null,cw:r?.WAR||0,b:r?bucketOf(r):null,y0:m.y0,fut:m.fut,v:m.v,cur:m.cur,pot:m.pot,q:m.q,yrs:m.yrs,
       ctl:ctlText({id:p.id,debut:P.debut}),line:r?(r.kind==='p'?`${fmt(r.IP,1)} IP, ${fmt(r.ERA,2)} ERA, ${fmt(r.WAR??0,1)} WAR`:`${r.PA} PA, ${fmt(r['wRC+'],0)} wRC+, ${fmt(r.WAR??0,1)} WAR`):'no '+season+' MLB stats'};
     const pr=poolBy[p.id];
-    if(pr){const pv=tbProVal(pr,ctOf(p.id)?.fa?ctOf(p.id).fa-PY():6);a.fv=pr.fv;a.lv=pr.lv;a.cr=pr.cr;a.rk=prRankText(pr);if(pv>a.v){a.kind='pro';a.y0=0;a.fut=pv;a.v=pv;a.line=prospectLine(pr)}}
+    if(pr){const left=ctOf(p.id)?.fa?ctOf(p.id).fa-PY():6,pv=tbProVal(pr,left);a.fv=pr.fv;a.lv=pr.lv;a.cr=pr.cr;a.rk=prRankText(pr);if(pv>a.v){const pp=tvProPaths(pr,pv,left);a.kind='pro';a.y0=0;a.fut=pv;a.v=pv;a.cur=Math.max(a.cur,pp.cur);a.pot=Math.max(a.pot,pp.pot);a.line=prospectLine(pr)}}
     if(myG(p.id)?.ovr!=null)a.line+=` · your grade ${myG(p.id).ovr}`;
     a.boost=Math.max(a.v,0)/500;A[p.id]=a;byTeam[tid].mlb.push(a)}
-  pool.forEach(pr=>{if(A[pr.id]||!byTeam[pr.org])return;const v=tbProVal(pr);
-    const a={cr:pr.cr,rk:prRankText(pr),id:pr.id,name:pr.name,team:pr.org,pos:pr.pos,age:pr.age,kind:'pro',on40:false,isP:pr.isP,thr:pr.throws,bats:pr.bats,sal:0,tax:0,war:null,cw:0,b:null,y0:0,fut:v,v,fv:pr.fv,lv:pr.lv,line:prospectLine(pr),club:pr.club,boost:v/600};
+  pool.forEach(pr=>{if(A[pr.id]||!byTeam[pr.org])return;const v=tbProVal(pr),pp=tvProPaths(pr,v);
+    const a={cr:pr.cr,rk:prRankText(pr),id:pr.id,name:pr.name,team:pr.org,pos:pr.pos,age:pr.age,kind:'pro',on40:false,isP:pr.isP,thr:pr.throws,bats:pr.bats,sal:0,tax:0,war:null,cw:0,b:null,y0:0,fut:v,v,cur:pp.cur,pot:pp.pot,fv:pr.fv,lv:pr.lv,line:prospectLine(pr),club:pr.club,boost:v/600};
     if(myG(pr.id)?.ovr!=null)a.line+=` · your grade ${myG(pr.id).ovr}`;
     A[pr.id]=a;byTeam[pr.org].pro.push(a)});
   for(const id in byTeam){byTeam[id].mlb.sort((a,b)=>b.v-a.v);byTeam[id].pro.sort((a,b)=>b.v-a.v)}
@@ -2040,6 +2076,10 @@ function tbAdd(id,from,to){
 }
 const tbSgn=v=>(v<0?'−':'+')+$m(Math.abs(v));
 const tbVal=v=>`<span class="${v>=0?'vpos':'vneg'}">${tbSgn(v)}</span>`;
+/* trade value display: the 0-10 rating beside the dollars, and the Now / Potential / Trade line */
+const tvMoney=v=>(v<0?'−':'')+$m(Math.abs(v));
+const tvCell=a=>{const r=tvRate(a.v);return `<span class="tv"><b class="tv-r${r>=8?' hi':r>=6?' md':''}" title="Trade value ${r.toFixed(1)} out of 10: ${tvWord(r)}">${r.toFixed(1)}</b>${tbVal(a.v)}</span>`};
+const tvText=a=>`Now ${tvMoney(a.cur??a.v)} · Potential ${tvMoney(a.pot??a.v)} · Trade value ${tvMoney(a.v)} (${tvRate(a.v).toFixed(1)}/10, ${tvWord(tvRate(a.v))})`;
 const tbLvl=a=>a.kind==='pro'?`${a.cr?'Top 100 #'+a.cr+' · ':''}FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} proj. WAR`;
 let TBUI={tab:{},q:{},dest:{},pend:[]};
 async function tradeBuilder(box){
@@ -2053,20 +2093,20 @@ async function tradeBuilder(box){
       const rest=t.replace(/\bpos[a-z]+\b|\b[lr]hp\b/g,' ').trim();
       L=L.filter(a=>(!ps.length||ps.includes(a.pos)||(a.pos==='OF'&&ps.some(p=>OFS.includes(p)))||(ps.includes('SP')||ps.includes('RP'))&&a.isP&&a.pos==='P')&&(!hand||a.isP&&a.thr===hand)&&(!rest||nameFind([a],rest).length))}
     if(!L.length)return `<div class="empty" style="padding:14px">${q?'Nobody matches that filter.':tab==='pro'?'No prospects with stats this season.':'No roster loaded.'}</div>`;
-    return L.map(a=>`<div class="tb-row${inDeal.has(a.id)?' on':''}"><button type="button" class="main" data-tbp="${a.id}" aria-pressed="${inDeal.has(a.id)}" title="${esc(a.line)}${a.ctl?' · '+esc(a.ctl):''}">
-      <span class="nm">${inDeal.has(a.id)?'✓ ':''}${esc(a.name)}</span><span>${esc(a.pos)}</span><span>${esc(a.age)}</span><span class="note">${esc(tbLvl(a))}</span><span class="note">${a.on40?$m(a.sal):'minors'}</span><span>${tbVal(a.v)}</span></button>
+    return L.map(a=>`<div class="tb-row${inDeal.has(a.id)?' on':''}"><button type="button" class="main" data-tbp="${a.id}" aria-pressed="${inDeal.has(a.id)}" title="${esc(a.line)}${a.ctl?' · '+esc(a.ctl):''} · ${esc(tvText(a))}">
+      <span class="nm">${inDeal.has(a.id)?'✓ ':''}${esc(a.name)}</span><span>${esc(a.pos)}</span><span>${esc(a.age)}</span><span class="note">${esc(tbLvl(a))}</span><span class="note">${a.on40?$m(a.sal):'minors'}</span>${tvCell(a)}</button>
       ${tid===teamId?`<button type="button" class="lk${prot.has(a.id)?' on':''}" data-tblock="${a.id}" aria-pressed="${prot.has(a.id)}" title="${prot.has(a.id)?'Untouchable: never suggested':'Mark untouchable'}" aria-label="Untouchable">${prot.has(a.id)?'🔒':'🔓'}</button>`:''}</div>`).join('')};
   const col=tid=>{const out=TB.picks.filter(p=>p.from===tid),inc=TB.picks.filter(p=>p.to===tid),dst=tbDest(tid),tab=TBUI.tab[tid]||'mlb',st=tbSit(X,tid),T=X.PD.teams[tid];
     return `<div class="card tb-col" data-col="${tid}"><div class="tb-h"><div><b>${esc(teams[tid]?.name||'')}</b> ${tid===teamId?'<span class="badge you">Your club</span>':''}<div class="note">${esc(st)} · payroll ${$m(T?.sum.total)} · 40-man ${T?.players.length??'—'}</div></div>
       ${tid!==teamId?`<button type="button" class="x" data-tbrm="${tid}" aria-label="Remove ${esc(teams[tid]?.teamName||'')} from the deal">×</button>`:''}</div>
       <div class="tb-send"><div class="lbl">${esc(nm(tid))} send</div>${out.length?out.map(p=>{const a=X.A[p.id];return `<div class="tb-chip"><button class="pl" data-pid="${a.id}">${esc(a.name)}</button><span class="note">${esc(a.pos)} · ${esc(tbLvl(a))}</span>
         ${TB.teams.length>2?`<label class="note tb-to">to ${fsel('tbto-'+a.id,TB.teams.filter(t=>t!==tid).map(t=>[t,nm(t)]),p.to)}</label>`:`<span class="note">to ${esc(nm(p.to))}</span>`}
-        <span class="v">${tbVal(a.v)}</span><button type="button" class="x" data-tbx="${a.id}" aria-label="Take ${esc(a.name)} out of the deal">×</button></div>`}).join(''):'<div class="note" style="padding:6px 2px">Click players below to put them in the deal.</div>'}</div>
+        <span class="v">${tvCell(a)}</span><button type="button" class="x" data-tbx="${a.id}" aria-label="Take ${esc(a.name)} out of the deal">×</button><div class="tb-tv">Now <b>${tvMoney(a.cur??a.v)}</b> · Potential <b>${tvMoney(a.pot??a.v)}</b> · Trade value <b>${tvMoney(a.v)}</b> · ${esc(tvWord(tvRate(a.v)))}</div></div>`}).join(''):'<div class="note" style="padding:6px 2px">Click players below to put them in the deal.</div>'}</div>
       ${inc.length?`<div class="tb-get"><span class="lbl">${esc(nm(tid))} get</span> ${inc.map(p=>`<span class="tb-gi"><b>${esc(X.A[p.id].name)}</b> <span class="note">from ${esc(nm(p.from))}</span></span>`).join('')}</div>`:''}
       ${TB.teams.length>2?`<div class="tb-dest" role="group" aria-label="Send ${esc(nm(tid))} players you click to"><span class="lbl">Players you click go to</span>${TB.teams.filter(t=>t!==tid).map(t=>`<button type="button" aria-pressed="${t===dst}" data-tbdest="${tid}:${t}">${esc(nm(t))}</button>`).join('')}</div>`:''}
       <div class="levels tb-tabs" role="tablist"><button type="button" aria-pressed="${tab==='mlb'}" data-tbtab="${tid}:mlb">40-man (${X.byTeam[tid].mlb.length})</button><button type="button" aria-pressed="${tab==='pro'}" data-tbtab="${tid}:pro">Prospects</button></div>
       <input class="tb-filter" data-tbf="${tid}" value="${esc(TBUI.q[tid]||'')}" placeholder="Filter: name or position (e.g. second baseman, lefty reliever)" autocomplete="off" aria-label="Filter ${esc(nm(tid))} players">
-      <div class="tb-lhead"><span>Player</span><span>Pos</span><span>Age</span><span>WAR / grade</span><span>${PY()} salary</span><span>Value</span></div>
+      <div class="tb-lhead"><span>Player</span><span>Pos</span><span>Age</span><span>WAR / grade</span><span>${PY()} salary</span><span title="Trade value: rating out of 10 and surplus dollars">Trade value</span></div>
       <div class="tb-list" data-tbl="${tid}">${listRows(tid)}</div></div>`};
   const draw=()=>{
     const E=tbEval(X),S=tbSuggest(X,E),act=TB.picks.length>0,others=Object.keys(teams).map(Number).filter(id=>!TB.teams.includes(id)).sort((a,b)=>nm(a).localeCompare(nm(b)));
@@ -2114,7 +2154,7 @@ async function tradeBuilder(box){
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
-      ${act?`<details class="tf-more tb-how"><summary>How the numbers work</summary><p class="note">Value is what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star), plus a star premium for every projected win above 3 a season (that talent can’t be bought most winters), minus half his salary (the money itself shows up as each club’s luxury tax change), for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Projected WAR is a three-season pace that gives stars credit for their best full season, so one injured or down year doesn’t sink them. Only big contracts for players who are no longer stars end up near zero. Prospects are valued like front offices value them: the surplus of six cheap seasons of a player who might become a star, from where he ranks among every prospect in baseball. That ranking starts with the published Top 100 lists (MLB Pipeline and ESPN, averaged${window.GM_PROSPECTS?.asOf?', as of '+esc(new Date(GM_PROSPECTS.asOf+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})):''}), then everyone else by the Farm system tab’s stats score. The scale follows FanGraphs’ 2026 prospect-value study: the No. 1 prospect is worth about $260M, the top 10 over $160M, No. 50 about $84M and No. 100 about $60M (raised from the study's averages, since clubs pay a premium for elite prospects in real trades). Young big leaguers are expected to keep improving: about half a win a season through age 23, less each year to 26, so a 22-year-old already playing well is valued like the star he’s likely to become. Pitchers and relievers count less (more injury and bust risk), and so do prospects still years away or who have already used up some of their cheap years. Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p></details>`:''}</li></ol>`;
+      ${act?`<details class="tf-more tb-how"><summary>How the numbers work</summary><p class="note"><b>Every player has three numbers.</b> <b>Now</b> is what he’s worth if he stays exactly the player he is today. <b>Potential</b> is what he’s worth if he reaches his ceiling: young players keep growing toward a peak around 27, and his best full season counts. <b>Trade value</b> sits between them: Now, plus his chance of reaching his potential (about half for a 22-year-old, a tenth by 28) times the gap. Each is in dollars: what his projected wins would cost on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M a win for a star), minus his full salary, for every season of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with later seasons discounted and players aging from 29 on. So a young star on a cheap deal for years is worth the most, and an older star on a huge contract can be worth little or less than nothing to a club taking on his salary. Club options and arbitration years never count below zero (the club can walk away). Deferred-money deals count at their luxury-tax value. <b>The rating out of 10</b> is the trade value on an easy scale: 10 is $${TV_SCALE.at(-1)[0]}M or more (the very best assets in baseball), 8 is $${TV_SCALE[7][0]}M, 6 is $${TV_SCALE[5][0]}M, 4 is $${TV_SCALE[3][0]}M, and 1 is break-even; a bad contract shows 0. Prospects use FanGraphs’ 2026 prospect-value study for their trade value, from where they rank among every prospect in baseball (MLB Pipeline and ESPN Top 100 lists averaged${window.GM_PROSPECTS?.asOf?', as of '+esc(new Date(GM_PROSPECTS.asOf+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})):''}, then the Farm system tab’s stats score): the No. 1 prospect is worth about $200M, the top 10 over $120M, No. 50 about $62M and No. 100 about $45M, all in the same dollars as big leaguers. Their Now is six cheap seasons at the level he’d settle at if he stopped developing; their Potential is six seasons a grade above his FV. Pitchers count a little less (more injury risk), and so do prospects still years away or who have already used up some of their cheap years. Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p></details>`:''}</li></ol>`;
     /* events */
     /* open or close every club's payroll details together, and keep them that way */
     box.querySelectorAll('.tb-money').forEach(d=>d.ontoggle=()=>{if(d.open===!!TBUI.money)return;TBUI.money=d.open;box.querySelectorAll('.tb-money').forEach(x=>x.open=d.open)});
