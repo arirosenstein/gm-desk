@@ -354,7 +354,8 @@ table.stt td.wrap{white-space:normal;min-width:16em}table.stt td{vertical-align:
 .ts-chip{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:3px 9px;font-size:14px;border:1px solid var(--line);background:var(--panel);margin:2px 4px 2px 0}.ts-chip b{font-size:13px}
 .ts-chip.t-g{background:color-mix(in srgb,var(--good) 30%,var(--panel));border-color:var(--good)}.ts-chip.t-g2{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 40%,var(--line))}
 .ts-chip.t-b{background:color-mix(in srgb,var(--hot) 28%,var(--panel));border-color:var(--hot)}.ts-chip.t-b2{background:var(--bad-bg);border-color:color-mix(in srgb,var(--hot) 40%,var(--line))}
-.ts-key{margin:4px 0 0}.ts-key .ts-chip{font-size:12px;padding:1px 8px}
+.ts-key{margin:4px 0 0}
+.ts-more{margin:12px 0 0;padding:0 16px}.ts-more>summary{cursor:pointer;min-height:48px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-weight:600}.ts-more>summary .note{font-weight:400}.ts-more[open]{padding-bottom:12px}.ts-key .ts-chip{font-size:12px;padding:1px 8px}
 .ts-list li.ts-g,.ts-list li.ts-b{border-top:0;margin:6px 0;padding:8px 10px;border-radius:8px}.ts-list li.ts-g{background:var(--good-bg);border-left:4px solid var(--good)}.ts-list li.ts-b{background:var(--bad-bg);border-left:4px solid var(--hot)}
 table.ts-rc td.ts-cg{background:color-mix(in srgb,var(--good) 26%,var(--panel))}table.ts-rc td.ts-cg2{background:var(--good-bg)}table.ts-rc td.ts-cb{background:color-mix(in srgb,var(--hot) 24%,var(--panel))}table.ts-rc td.ts-cb2{background:var(--bad-bg)}
 .ts-up{color:var(--good);font-weight:600}.ts-dn{color:var(--hot);font-weight:600}
@@ -5150,6 +5151,9 @@ async function viewSummary(){
 function tsDraw(st){
   const {S,T,RO,D,L,F,H,P,past,base}=st,y=st.season,tid=teamId,tm=teams[tid],me=S[tid],ro=RO[tid]||[];
   const sy=window.scrollY;
+  /* which "more detail" sections are open, so a redraw (as slower data arrives) doesn't snap them shut */
+  const opened=new Set([...main.querySelectorAll('details.ts-more[open]')].map(d=>d.id));
+  const more=(id,title,sub,body)=>`<details class="card ts-more" id="${id}"${opened.has(id)?' open':''}><summary><span>${title}</span><span class="note">${sub}</span></summary>${body}</details>`;
   /* ---------- status tiles ---------- */
   const tile=(l,v,sm,tone='')=>`<div class="kpi${tone?' ts-k'+tone:''}"><span>${l}</span><b>${v}</b><small>${sm||'&nbsp;'}</small></div>`;
   const off=!me||today.getMonth()>=9||today.getMonth()<3||y<curSeason;
@@ -5160,20 +5164,20 @@ function tsDraw(st){
   const farmTile=tile('Farm system',F?ordinal(F.rank[tid])+' of 30':st.err.farm?'—':'<span class="spin"></span>',F?`Best: ${(F.by[tid]||[]).slice(0,2).map(p=>esc(p.name)+' ('+LVN[p.lv]+')').join(', ')||'—'}`:st.err.farm?'Couldn’t load minor-league stats':'Ranking all 30 farms…',F?tsTone(F.rank[tid]):'');
   const recTile=tile(`${y} record`,me?`${me.wins}-${me.losses}`:'—',me?`${ordinal(+me.divisionRank)} in the ${esc(DIV[me.divId]||'division')}${me.gamesBack&&me.gamesBack!=='-'?', '+esc(me.gamesBack)+' GB':''}${P&&P.n?' · '+esc(P.t[0].toLowerCase()+P.t.slice(1)):me.clinchIndicator?' · made the playoffs':''}`:'',tsRecTone(me));
   const rdTile=tile('Run differential',me?(me.runDifferential>0?'+':'')+me.runDifferential:'—',me?`${ordinal(rdR.r[tid])} of 30${pyth?' · '+esc(pyth):''}`:'',me?tsTone(rdR.r[tid]):'');
-  let tiles;
+  let tiles,moreTiles='';
   if(past){
     tiles=[recTile,rdTile,
       tile('Postseason',P?esc(P.n?(P.champ?'Champions':P.s.replace(/^Lost /,'Lost ')):'Missed'):'—',P?esc(P.t):'',P?(P.champ?'g':P.n>=3?'g':P.n?'g2':'b2'):''),
-      farmTile,
       tile(`vs ${y-1}`,dW==null?(H?'—':'<span class="spin"></span>'):(dW>0?'+':dW<0?'−':'')+Math.abs(dW)+' wins',prevMe?`${y-1}: ${prevMe.wins}-${prevMe.losses}`:'',dW==null?'':dW>=5?'g':dW>0?'g2':dW<=-5?'b':dW<0?'b2':'')].join('');
+    moreTiles=farmTile;
   }else{
     const PYr=PY(),taxY=TAXLINE[PYr]?PYr:Math.max(...Object.keys(TAXLINE).map(Number)),tax=TAXLINE[taxY];
     const pays={};for(const id in teams)pays[id]=ctTeamPay(+id);const pay=pays[tid],payR=tsRank(pays,1);
     const il=ro.filter(x=>/^D\d/.test(x.status?.code||''));
     tiles=[recTile,rdTile,
       tile(`${PYr} payroll (tax)`,pay?$m(pay):'—',pay?`${ordinal(payR.r[tid])} of 30 · ${pay>tax?`<strong style="color:var(--hot)">${$m(pay-tax)} over</strong>`:`${$m(tax-pay)} under`} the $${tax}M tax line${taxY!==PYr?` (${taxY} line; ${PYr} not set yet)`:''}`:'Contracts file not loaded',pay?(pay>tax?'b2':''):''),
-      farmTile,
-      tile('Injured list',il.length,il.length?il.slice(0,3).map(x=>esc(x.person.fullName)).join(', ')+(il.length>3?` +${il.length-3}`:''):(today.getMonth()>=9||today.getMonth()<2)?'Clubs clear the IL after the season':'Nobody on the IL',il.length>=8?'b':il.length>=5?'b2':''),
+      farmTile].join('');
+    moreTiles=[tile('Injured list',il.length,il.length?il.slice(0,3).map(x=>esc(x.person.fullName)).join(', ')+(il.length>3?` +${il.length-3}`:''):(today.getMonth()>=9||today.getMonth()<2)?'Clubs clear the IL after the season':'Nobody on the IL',il.length>=8?'b':il.length>=5?'b2':''),
       tile('40-man roster',ro.length,`${40-ro.length>0?40-ro.length+' open spot'+(40-ro.length===1?'':'s'):'Full'}`)].join('');
   }
   /* ---------- every area, ranked ---------- */
@@ -5188,7 +5192,7 @@ function tsDraw(st){
   if(W5.length<3)W5.push(...rows.filter(o=>o.main?.rank&&o.main.rank<=o.main.n-5&&o.main.rank>o.main.n/2).sort((x,z)=>z.main.rank-x.main.rank).slice(0,3-W5.length).map(o=>({...o,soft:1})));
   /* and at least three things it does well: above-average areas fill in when nothing is top-5 */
   if(S5.length<3)S5.push(...rows.filter(o=>o.main?.rank&&o.main.rank>5&&o.main.rank<=o.main.n/2).sort((x,z)=>x.main.rank-z.main.rank).slice(0,3-S5.length).map(o=>({...o,soft:1})));
-  const SMAX=6;
+  const SMAX=3; /* keep the page short: the top three each way, the rest are in the full report card */
   const who=(o)=>{if(!RV)return '';const pools=RV.who[tid];const k=o.a.r[0],list=(pools[o.a.r[1]]||[]).filter(r=>r.tags.some(t=>t.k===k)).sort((x,z)=>(z.pt||0)-(x.pt||0)).slice(0,3);
     return list.length?`<div class="note">Led by ${list.map(r=>`<button class="pl" data-pid="${r.id}">${esc(r.name)}</button>`).join(', ')}</div>`:''};
   const fmtV=(o,src)=>src==='ro'?o.a.r[2](o.ro.v):o.a.res[2](o.res.v);
@@ -5201,37 +5205,37 @@ function tsDraw(st){
   const bl=[status&&`${past&&me?`In ${y} (${me.wins}-${me.losses}) it was a `:off&&me?`Last season (${me.wins}-${me.losses}) it was a `:'A '}${status.toLowerCase()}${P&&P.n?' that '+P.t.replace(/^Lost/,'lost').replace(/^Won/,'won'):''}`,
     S5.length?`${S5.some(o=>!o.soft)?'best':'strongest'} at: ${S5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:'',
     W5.length?`weakest at: ${W5.slice(0,3).map(o=>o.a.label.toLowerCase()).join(', ')}`:''].filter(Boolean);
-  const needs=[...W5.slice(0,SMAX-Math.min(2,thinPos.length)).map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
-    ...thinPos.slice(0,W5.length>=SMAX?2:3).map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${TS_POSW[p.b]||'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${y}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
+  /* at most four fixes: weaknesses first, always leaving room for one thin position if there is one */
+  const NMAX=4,wN=W5.slice(0,NMAX-Math.min(1,thinPos.length)),pN=thinPos.slice(0,NMAX-wN.length);
+  const needs=[...wN.map(o=>`<li><button class="go ts-nd" data-tsf="${esc(o.a.need)}">Find ${esc(o.a.needTxt)}</button> <span class="note">because: ${esc(o.soft?o.a.label.toLowerCase()+' is below average':o.a.bad.toLowerCase())} (${ordinal(o.main.rank)} of ${o.main.n})</span></li>`),
+    ...pN.map(p=>`<li><button class="go ts-nd" data-tst="${p.b}">Trade for ${TS_POSW[p.b]||'a '+esc(p.b)}</button> <span class="note">because: thin at ${esc(POSNAME[p.b]||p.b).toLowerCase()} (${fmt(p.w,1)} WAR on the 40-man in ${y}, ${ordinal(p.rank)} of ${p.n})</span></li>`)];
   /* report card: each rank cell is shaded from deep green (1st) to deep red (30th) */
   const prevRk=k=>prev&&!prev.none?prev.rk[k]:null;
   const card=(o)=>{const c=(x,src)=>x?.rank?`<td class="ts-c${tsTone(x.rank,x.n)}">${esc(src==='ro'?o.a.r[2](x.v):o.a.res[2](x.v))} ${tsPill(x.rank,x.n)}</td>`:'<td><span class="note">—</span></td>';
     if(past){const pr=prevRk(o.a.k);return `<tr><td class="l">${esc(o.a.label)}</td>${c(o.res,'res')}<td>${o.res?.rank&&pr?tsMove(pr.rank-o.res.rank,`${ordinal(pr.rank)} in ${y-1}`):H?'<span class="note">—</span>':'<span class="spin"></span>'}</td></tr>`}
     return `<tr><td class="l">${esc(o.a.label)}</td>${RV?c(o.ro,'ro'):'<td><span class="note">…</span></td>'}${c(o.res,'res')}</tr>`};
   const groups=[...new Set(TS_AREAS.map(a=>a.g))];
-  /* at a glance: every area as a coloured chip */
-  const glance=groups.map(g=>`<div><h4>${esc(g)}</h4>${rows.filter(o=>o.a.g===g&&o.main?.rank).map(o=>`<span class="ts-chip t-${tsTone(o.main.rank,o.main.n)||'m'}" title="${esc(o.a.label)}: ${ordinal(o.main.rank)} of ${o.main.n}">${esc(o.a.label)}<b>${ordinal(o.main.rank)}</b></span>`).join('')}</div>`).join('');
   const pending=!past&&!D&&!st.err.tags;
   const yrs=[];for(let i=0;i<=5;i++)yrs.push(base-i);
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} team summary${past?` · ${y}`:''}</h2><div class="note">${past?`How the ${y} club did and what it did well or badly, each ranked against all 30 clubs that season`:'Where the club stands and what it does well or badly, each ranked against all 30 clubs'}</div></div></div>
-  <div class="ts-yrs" role="group" aria-label="Pick a season to look back on"><span class="note">Look back:</span>${yrs.map(Y=>`<button class="ts-yr${Y===y?' on':''}" data-tsy="${Y}" aria-pressed="${Y===y}">${Y}${Y===base?(base===curSeason&&!off?' (now)':' (latest)'):''}</button>`).join('')}<a href="#ts-trend" class="note" style="margin-left:6px">Five-season trend ↓</a></div>
+  <div class="ts-yrs" role="group" aria-label="Pick a season to look back on"><span class="note">Look back:</span>${yrs.map(Y=>`<button class="ts-yr${Y===y?' on':''}" data-tsy="${Y}" aria-pressed="${Y===y}">${Y}${Y===base?(base===curSeason&&!off?' (now)':' (latest)'):''}</button>`).join('')}<button type="button" class="pl note" data-tsopen="ts-more-trend" style="margin-left:6px">Five-season trend ↓</button></div>
   ${past?`<p class="estnote" style="margin-top:0">Looking back at <b>${y}</b>. Strengths and weaknesses are what the ${y} club actually did as a team, ranked against that season’s 30 clubs. Needs and the roster-now view only apply to today’s roster, so they’re on <button class="pl" data-tsy="${base}">${base}</button>.${y===2020?' 2020 was a 60-game season, so counting stats (home runs, steals) are much lower than other years.':''}</p>`:''}
-  <div class="kpis k6">${tiles}</div>
+  <div class="kpis">${tiles}</div>
   ${bl.length?`<p class="ts-bl ts-bl-${tsRecTone(me)||'m'}"><b>Bottom line:</b> ${esc(bl.join('; '))}.</p>`:''}
   ${pending?`<div class="empty"><span class="spin"></span>Working out strengths and weaknesses from every player’s last three seasons (takes a few seconds the first time)…</div>`:''}
   ${st.err.tags?`<div class="estnote">The player stats behind roster strengths didn’t load, so the verdicts below use ${y} team results only.</div>`:''}
-  ${pending?'':`<section class="card ts-glance" aria-label="Every area at a glance">${glance}<p class="note ts-key"><span class="ts-chip t-g">Top 5</span><span class="ts-chip t-g2">6th–10th</span><span class="ts-chip t-m">Middle</span><span class="ts-chip t-b2">21st–25th</span><span class="ts-chip t-b">Bottom 5</span></p></section>
-  <div class="ts-grid">
-    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`${S5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the top 5 of the league. These are the best spots, all above the league middle.</p>'}<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
-    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.slice(0,SMAX).map(o=>line(o,false)).join('')}</ul>${W5.length>SMAX?`<p class="note">+${W5.length-SMAX} more bottom-5 areas in the report card below.</p>`:''}`:'<p class="note">Nothing below the league middle.</p>'}</section>
+  ${pending?'':`<div class="ts-grid">
+    <section class="card ts-s"><h3>Strengths</h3>${S5.length?`${S5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the top 5 of the league. These are the best spots, all above the league middle.</p>'}<ul class="ts-list">${S5.slice(0,SMAX).map(o=>line(o,true)).join('')}</ul>${S5.length>SMAX?`<p class="note">+${S5.length-SMAX} more top-5 areas in the full report card below.</p>`:''}`:'<p class="note">Nothing in the top 5 of the league.</p>'}</section>
+    <section class="card ts-w"><h3>Weaknesses</h3>${W5.length?`${W5.some(o=>!o.soft)?'':'<p class="note">Nothing ranks in the bottom 5 of the league. These are the weakest spots, all below the league middle.</p>'}<ul class="ts-list">${W5.slice(0,SMAX).map(o=>line(o,false)).join('')}</ul>${W5.length>SMAX?`<p class="note">+${W5.length-SMAX} more bottom-5 areas in the full report card below.</p>`:''}`:'<p class="note">Nothing below the league middle.</p>'}</section>
   </div>
   ${past?'':`<h3>Needs</h3>${needs.length?`<ul class="ts-needs">${needs.join('')}</ul><p class="note">Each button opens the Player finder or Trade finder already searching for that fix.</p>`:'<p class="note">No clear holes.</p>'}`}`}
   ${tid===115?'<p class="note"><b>Coors Field:</b> the Rockies’ raw numbers (runs, OPS, ERA) are pushed up by their mile-high park. wRC+ is park-adjusted; the rest are not, so read Colorado’s ranks with that in mind.</p>':''}
-  <h3>Report card</h3><p class="note">Rank out of 30, shaded from green (best) to red (worst). ${past?`<b>${y} results</b> = what the team actually did that season. <b>Change</b> = places gained or lost since ${y-1}.`:`<b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${y} results</b> = what the team actually did.`}</p>
+  ${more('ts-more-card','Full report card',`All ${TS_AREAS.length} areas ranked 1-30${past?'':', roster now and '+y+' results'}`,`<p class="note">Rank out of 30, shaded from green (best) to red (worst). ${past?`<b>${y} results</b> = what the team actually did that season. <b>Change</b> = places gained or lost since ${y-1}.`:`<b>Roster now</b> = today’s 40-man, each player’s ${tagYearsTxt()} stats blended (this year counts most, small samples pulled toward average) and weighted by playing time. <b>${y} results</b> = what the team actually did.`}</p>
   <div class="scroll"><table class="d ts-rc"><thead><tr><th class="l">Area</th>${past?`<th>${y} results</th><th>Change from ${y-1}</th>`:`<th>Roster now</th><th>${y} results</th>`}</tr></thead><tbody>
-  ${groups.map(g=>`<tr class="ts-g"><td class="l" colspan="3">${esc(g)}</td></tr>`+rows.filter(o=>o.a.g===g).map(card).join('')).join('')}</tbody></table></div>
-  ${tsTrend(st)}
-  <p class="note">${past?'':'Strengths and weaknesses use the roster-now rank when there is one. '}Playoff odds aren’t in MLB’s free data. Farm rank adds up the Trade finder’s prospect values (level, age for level, stats) for each organization’s best 15 prospects; it is a stats-based estimate, not a scouting ranking.${past?'':` Payroll is the luxury-tax figure from the contracts file${ctAsOf()?' (as of '+esc(ctAsOf())+')':''}.`}</p>`;
+  ${groups.map(g=>`<tr class="ts-g"><td class="l" colspan="3">${esc(g)}</td></tr>`+rows.filter(o=>o.a.g===g).map(card).join('')).join('')}</tbody></table></div>`)}
+  ${more('ts-more-trend','Five-season trend','Record, finish and every area’s rank, year by year',tsTrend(st))}
+  ${more('ts-more-info',past?'Farm system and notes':'Roster, injuries and notes',past?'Farm rank and how this page is worked out':'Injured list, 40-man spots, farm details and how this page is worked out',`${moreTiles?`<div class="kpis">${moreTiles}</div>`:''}<p class="note">${past?'':'Strengths and weaknesses use the roster-now rank when there is one. '}Playoff odds aren’t in MLB’s free data. Farm rank adds up the Trade finder’s prospect values (level, age for level, stats) for each organization’s best 15 prospects; it is a stats-based estimate, not a scouting ranking.${past?'':` Payroll is the luxury-tax figure from the contracts file${ctAsOf()?' (as of '+esc(ctAsOf())+')':''}.`}</p>`)}`;
+  main.querySelectorAll('[data-tsopen]').forEach(b=>b.onclick=()=>{const d=document.getElementById(b.dataset.tsopen);if(d){d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}});
   main.querySelectorAll('[data-tsf]').forEach(b=>b.onclick=()=>tsFinder(b.dataset.tsf));
   main.querySelectorAll('[data-tst]').forEach(b=>b.onclick=()=>tsTrade(b.dataset.tst));
   main.querySelectorAll('[data-tsy]').forEach(b=>b.onclick=()=>{TSY={y:+b.dataset.tsy,base,team:tid};viewSummary().then(()=>scrollTo(0,0)).catch(fail)});
