@@ -1985,9 +1985,9 @@ const tbDest=from=>{const d=TBUI.dest[from];return d&&d!==from&&TB.teams.include
 function tbPartners(X){
   const out=[],seen=new Set(TB.teams);
   for(const n of teamNeeds(X.L).slice(0,3)){const isP=n.b==='SP'||n.b==='RP';
-    const rows=(isP?X.L.Pi:X.L.H).filter(r=>r.teamId&&!seen.has(r.teamId)&&teams[r.teamId]&&bucketOf(r)===n.b&&projWAR(r)>=1.5)
+    const rows=(isP?X.L.Pi:X.L.H).filter(r=>r.teamId&&!seen.has(r.teamId)&&teams[r.teamId]&&bucketOf(r)===n.b&&projWAR(r)>=1.5&&X.A[r.id]?.team===r.teamId)
       .sort((a,b)=>(clubStatus(X.SM,b.teamId)==='Likely seller')-(clubStatus(X.SM,a.teamId)==='Likely seller')||projWAR(b)-projWAR(a));
-    for(const r of rows.slice(0,2)){seen.add(r.teamId);out.push({tid:r.teamId,why:`${r.name} could fill your ${n.b} need`,sell:clubStatus(X.SM,r.teamId)==='Likely seller'})}}
+    for(const r of rows.slice(0,2)){seen.add(r.teamId);out.push({tid:r.teamId,pid:r.id,why:`${r.name} could fill your ${n.b} need`,sell:clubStatus(X.SM,r.teamId)==='Likely seller'})}}
   return out.slice(0,5)}
 /* add a player to the deal (his club joins it if needed; a fifth club replaces the last one) */
 function tbAdd(id,from,to){
@@ -2063,7 +2063,7 @@ async function tradeBuilder(box){
           ${partners.map((t,i)=>`<div class="tb-slot"><label class="lbl" for="tbslot-${t}">${['Trading with','Third club','Fourth club'][i]}</label><div class="tb-sel"><select id="tbslot-${t}" data-tbslot="${t}">${clubOpts(t)}</select><button type="button" class="x" data-tbrm="${t}" title="Remove the ${esc(nm(t))}" aria-label="Remove the ${esc(nm(t))} from the deal">×</button></div></div>`).join('')}
           ${TB.teams.length<4?`<div class="tb-slot${ready?' add':' need'}"><label class="lbl" for="tbnew">${ready?'Add another club (optional)':'Trading with'}</label><select id="tbnew">${clubOpts(null,ready?'+ Add a club…':'Choose a club…')}</select></div>`:''}
         </div>
-        ${sug.length?(()=>{const chips=l=>l.map(x=>`<button type="button" class="chip" data-tbadd="${x.tid}" title="Add the ${esc(nm(x.tid))} to the deal"><b>+ ${esc(nm(x.tid))}</b> <span class="note">${esc(x.why)}${x.sell?' · likely seller':''}</span></button>`).join('');
+        ${sug.length?(()=>{const chips=l=>l.map(x=>`<button type="button" class="chip" data-tbadd="${x.tid}" data-tbpid="${x.pid}" title="Add the ${esc(nm(x.tid))} and ${esc(X.A[x.pid]?.name||'')} to the deal"><b>+ ${esc(nm(x.tid))}</b> <span class="note">${esc(x.why)}${x.sell?' · likely seller':''}</span></button>`).join('');
           return ready?`<details class="tf-more"><summary>Other clubs that fit your needs</summary><div class="tb-sugp">${chips(sug)}</div></details>`:`<div class="tb-sugp"><span class="note">Not sure? Good fits for your weakest spots:</span> ${chips(sug.slice(0,3))}</div>`})():''}
         <p class="note" style="margin:4px 0 0">Know who you want? Type his name in <b>Find a player</b> above and his club joins the deal.</p>
         ${pend.length?`<p class="note">Waiting for a trade partner: ${pend.map(a=>`<b>${esc(a.name)}</b>`).join(', ')} will go in once you pick a club.</p>`:''}</li>
@@ -2080,8 +2080,10 @@ async function tradeBuilder(box){
     /* events */
     /* open or close every club's payroll details together, and keep them that way */
     box.querySelectorAll('.tb-money').forEach(d=>d.ontoggle=()=>{if(d.open===!!TBUI.money)return;TBUI.money=d.open;box.querySelectorAll('.tb-money').forEach(x=>x.open=d.open)});
-    const addClub=id=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()};
-    box.querySelectorAll('[data-tbadd]').forEach(b=>b.onclick=()=>addClub(+b.dataset.tbadd));
+    const addClub=(id,pid)=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}
+      /* a suggested club comes with the player who fits your need, already headed to you */
+      if(pid&&X.A[pid]?.team===id&&TB.teams.includes(id))tbAdd(pid,id,teamId);draw()};
+    box.querySelectorAll('[data-tbadd]').forEach(b=>b.onclick=()=>addClub(+b.dataset.tbadd,+b.dataset.tbpid||null));
     if($('#tbnew'))$('#tbnew').onchange=e=>addClub(+e.target.value);
     /* swap a club for another: its players leave the deal; players headed to it go to the new club instead */
     box.querySelectorAll('[data-tbslot]').forEach(sel=>sel.onchange=()=>{const old=+sel.dataset.tbslot,nw=+sel.value;if(!nw||nw===old||TB.teams.includes(nw))return draw();
