@@ -2010,13 +2010,18 @@ function tbNorm(X){
 }
 /* where a clicked player goes: the club picked in his column's "Send to" buttons, else you (or, for your players, the first other club) */
 const tbDest=from=>{const d=TBUI.dest[from];return d&&d!==from&&TB.teams.includes(d)?d:from===teamId?TB.teams.find(t=>t!==teamId)??null:teamId};
-/* clubs worth calling: the best players at your three thinnest spots on other clubs, likely sellers first */
+/* clubs worth calling: the highest-impact players at your three thinnest spots on other clubs. Impact is the builder's projected WAR
+   (a three-season pace that credits stars for their best full season); a likely seller gets a small nudge, never enough to put a role player ahead of a star */
 function tbPartners(X){
   const out=[],seen=new Set(TB.teams);
-  for(const n of teamNeeds(X.L).slice(0,3)){const isP=n.b==='SP'||n.b==='RP';
-    const rows=(isP?X.L.Pi:X.L.H).filter(r=>r.teamId&&!seen.has(r.teamId)&&teams[r.teamId]&&bucketOf(r)===n.b&&projWAR(r)>=1.5&&X.A[r.id]?.team===r.teamId)
-      .sort((a,b)=>(clubStatus(X.SM,b.teamId)==='Likely seller')-(clubStatus(X.SM,a.teamId)==='Likely seller')||projWAR(b)-projWAR(a));
-    for(const r of rows.slice(0,2)){seen.add(r.teamId);out.push({tid:r.teamId,pid:r.id,why:`${r.name} could fill your ${n.b} need`,sell:clubStatus(X.SM,r.teamId)==='Likely seller'})}}
+  for(const n of teamNeeds(X.L).slice(0,3)){const isP=n.b==='SP'||n.b==='RP',min=n.b==='RP'?1.5:3;
+    const war=r=>X.A[r.id]?.war??projWAR(r),sell=r=>clubStatus(X.SM,r.teamId)==='Likely seller';
+    const all=(isP?X.L.Pi:X.L.H).filter(r=>r.teamId&&teams[r.teamId]&&bucketOf(r)===n.b&&X.A[r.id]?.team===r.teamId&&war(r)>=1.5)
+      .sort((a,b)=>war(b)+(sell(b)?.5:0)-war(a)-(sell(a)?.5:0));
+    /* impact players first; only if a spot has none does a lesser upgrade show */
+    const rows=[...all.filter(r=>war(r)>=min),...all.filter(r=>war(r)<min)];
+    let k=0;for(const r of rows){if(k>=2)break;if(seen.has(r.teamId))continue;seen.add(r.teamId);k++;
+      out.push({tid:r.teamId,pid:r.id,why:`${r.name} (${fmt(war(r),1)} proj. WAR) could fill your ${n.b} need`,sell:sell(r)})}}
   return out.slice(0,5)}
 /* add a player to the deal (his club joins it if needed; a fifth club replaces the last one) */
 function tbAdd(id,from,to){
