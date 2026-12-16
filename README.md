@@ -50,6 +50,7 @@ Scouting notes are saved in your own browser, so they are not shared between peo
 - `index.html`: the app
 - `staff.js`: each club's front office, copied from the club's directory on MLB.com (dated). Seven clubs don't publish one, so their entries come from club announcements and news and list fewer people. To refresh it, ask Claude to "refresh staff.js"
 - `contracts.js`: real contracts for every 40-man player (from Spotrac). Keep it next to `index.html`; if you open `index.html` on its own, it loads the copy from the live site instead. To refresh it, ask Claude to "update the contracts file"
+- `prospects.js`: the published Top 100 prospect lists (MLB Pipeline and ESPN) that set the order of the Farm system tab's top prospects and how much the Trade Finder values each prospect (FanGraphs' 2026 prospect-value scale: the No. 1 prospect is worth about $200M, like two or three seasons of an All-Star). Keep it next to `index.html`; it falls back to the live site copy too. To refresh it, ask Claude to "update the prospect rankings file"
 - `archive/v1.html`: the first prototype (scores, standings, rosters), kept for reference
 
 ## Working on it together

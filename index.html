@@ -439,10 +439,12 @@ table.pen th.pch{text-align:center;font-size:12px;line-height:1.2}tr.rot-off td{
 </header>
 <main id="main"><div class="empty"><span class="spin"></span>Loading from MLB…</div></main>
 <dialog id="dlg"><div class="dh"><div><h2 id="dn"></h2><div id="dm" class="note" style="color:var(--chalk2)"></div><div id="dx2" class="xlb"></div></div><button id="dx">Close</button></div><div class="db" id="dbody"></div></dialog>
-<script>window.GM_CT_READY=new Promise(r=>window.__ctDone=r);setTimeout(()=>window.__ctDone(),10000);</script>
+<script>window.GM_CT_READY=new Promise(r=>window.__ctDone=r);setTimeout(()=>window.__ctDone(),10000);window.GM_PR_READY=new Promise(r=>window.__prDone=r);setTimeout(()=>window.__prDone(),10000);</script>
 <!-- real contracts (data file next to this page; falls back to the live site copy if this page was opened on its own) -->
 <!-- front-office snapshot (data file next to this page; falls back to the live site copy) -->
 <script src="staff.js" onerror="(function(){var s=document.createElement('script');s.src='https://arirosenstein.github.io/gm-desk/staff.js';s.onload=function(){if(location.hash==='#staff')dispatchEvent(new HashChangeEvent('hashchange'))};document.head.appendChild(s)})()"></script>
+<!-- published top-100 prospect rankings (data file next to this page; falls back to the live site copy) -->
+<script src="prospects.js" onload="__prDone()" onerror="(function(){var s=document.createElement('script');s.src='https://arirosenstein.github.io/gm-desk/prospects.js';s.onload=s.onerror=function(){__prDone()};document.head.appendChild(s)})()"></script>
 <script src="contracts.js" onload="__ctDone()" onerror="(function(){var s=document.createElement('script');s.src='https://arirosenstein.github.io/gm-desk/contracts.js';s.onload=s.onerror=function(){__ctDone()};document.head.appendChild(s)})()"></script>
 <script>
 {
@@ -708,10 +710,27 @@ const milbPool=()=>mcache('mpool',async()=>{
     const age=s.stat?.age;if(!age||age>27)continue;
     if(best[pl.id]&&best[pl.id].lv<=sp)continue;
     best[pl.id]={id:pl.id,name:pl.fullName,pos:pl.primaryPosition?.abbreviation||'',age,lv:sp,isP,st:s.stat,org:club.org,club:club.name,bats:pl.batSide?.code,throws:pl.pitchHand?.code,country:pl.birthCountry||''}}
-  const out=Object.values(best).map(p=>{p.value=prospectValue(p);p.rs=prospectRank(p);return p}).sort((a,b)=>b.rs-a.rs);
-  /* estimated future grade (FV) from where he ranks among every prospect in baseball: about 15 are 70s, the top 100 or so are 60+, a typical club has 6 to 10 at 55+ */
-  out.forEach((p,i)=>p.fv=i<15?70:i<45?65:i<110?60:i<260?55:i<520?50:i<900?45:40);
+  const stat=Object.values(best).map(p=>{p.value=prospectValue(p);p.rs=prospectRank(p);return p}).sort((a,b)=>b.rs-a.rs);
+  /* the published Top 100 lists (prospects.js) come first, in consensus order; everyone else follows in stats order */
+  await Promise.race([window.GM_PR_READY||Promise.resolve(),new Promise(r=>setTimeout(r,4000))]);
+  const C=prConsensus(),pk=n=>normName(n).replace(/ (jr|sr|ii|iii)$/,''),byName={};
+  for(const p of stat)(byName[pk(p.name)]||(byName[pk(p.name)]=[])).push(p);
+  const listed=[];
+  for(const c of C){const m=byName[pk(c.n)];if(!m)continue;
+    const p=m.length>1&&m.find(x=>teams[x.org]?.teamName===c.t)||m[0];if(p.cr)continue;
+    Object.assign(p,{cr:c.cr,er:c.cr,ranks:c.ranks});listed.push(p)}
+  const rest=stat.filter(p=>!p.cr);
+  /* the best unlisted prospects slot in just after the Top 100 lists, spaced out a little since the lists are deeper than any one club's view */
+  rest.forEach((p,k)=>p.er=Math.round(Math.max(C.length,100)+1.2*(k+1)));
+  const out=[...listed,...rest];
+  /* estimated future grade (FV), like FanGraphs' scale: only a handful of 70s, roughly the top 20 at 65+, the top 60 at 60+, the top 130 at 55+ */
+  out.forEach(p=>{const r=p.er;p.fv=r<=5?70:r<=20?65:r<=60?60:r<=130?55:r<=260?50:r<=520?45:40});
   return out});
+/* the published Top 100 lists in consensus order: the average of a player's MLB Pipeline and ESPN ranks (a list he's missing from counts as 125) */
+function prConsensus(){const D=window.GM_PROSPECTS;if(!D?.rows)return [];
+  return D.rows.map(([m,e,fv,n,t,pos])=>({n,t,pos,fv,avg:((m??125)+(e??125))/2,ranks:{mlb:m,espn:e,espnFV:fv}}))
+    .sort((a,b)=>a.avg-b.avg||(a.ranks.mlb??999)-(b.ranks.mlb??999)).map((c,i)=>({...c,cr:i+1}))}
+const prRankText=p=>p?.ranks?[p.ranks.mlb&&'MLB Pipeline #'+p.ranks.mlb,p.ranks.espn&&'ESPN #'+p.ranks.espn].filter(Boolean).join(' · '):'';
 /* ranking score for the farm tab: the Trade finder's prospect value, with older players and relievers marked down, since clubs and scouts value youth and starting pitchers more */
 function prospectRank(p){const s=p.st||{};
   const agePen=p.age>=27?.55:p.age>=26?.7:p.age>=25?.85:1;
@@ -783,21 +802,21 @@ async function farmPros(body){
   const OS=orgSummary(pool),me=OS.find(o=>o.id===teamId);
   const graded=mine.map(p=>({p,g:farmGrade(p)}));
   const hits=graded.filter(x=>!x.p.isP).length,arms=graded.length-hits;
-  body.innerHTML=`<div class="estnote"><b>These grades are estimates, not scouts’ grades.</b> GM Desk works them out from each player’s ${season} minor league stats, his age and how high a level he reached, the same way as the scouting report on every player card. They can’t see things only scouts see, like how hard a pitcher throws or how a swing looks, so treat them as a starting point. MLB’s own prospect rankings (MLB Pipeline) aren’t in the free data feed: <a href="${pipeUrl(teamId)}" target="_blank" rel="noopener">see the ${esc(tm?.teamName||'')} Top 30 on MLB.com</a>.</div>
+  body.innerHTML=`<div class="estnote"><b>These grades are estimates, not scouts’ grades.</b> GM Desk works them out from each player’s ${season} minor league stats, his age and how high a level he reached, the same way as the scouting report on every player card. They can’t see things only scouts see, like how hard a pitcher throws or how a swing looks, so treat them as a starting point. The order starts from the published Top 100 lists (MLB Pipeline and ESPN, in the file <code>prospects.js</code>; ask Claude to “update the prospect rankings file” to refresh it). Club Top 30 lists aren’t in the free data feed: <a href="${pipeUrl(teamId)}" target="_blank" rel="noopener">see the ${esc(tm?.teamName||'')} Top 30 on MLB.com</a>.</div>
   <div class="kpis">
     <div class="kpi mine"><span>Farm system rank (estimate)</span><b>${me?ordinal(me.rank):'—'}</b><small>of 30 · farm score ${me?fmt(me.score,1):'—'}</small></div>
     <div class="kpi"><span>Prospects graded 55 or better</span><b>${me?.g55??'—'}</b><small>future everyday players or mid-rotation arms</small></div>
     <div class="kpi"><span>Top prospect</span><b style="font-size:24px">${mine[0]?esc(mine[0].name):'—'}</b><small>${mine[0]?esc(mine[0].pos)+', '+mine[0].age+', '+esc(LEVEL[mine[0].lv]):''}</small></div>
     <div class="kpi"><span>Top 30 mix</span><b>${hits} / ${arms}</b><small>hitters / pitchers</small></div></div>
   <h3>Top ${mine.length} prospects</h3>
-  <p class="note">Players 27 and under who are still prospects (no big-league games before ${season}, and not past MLB’s rookie limits of 130 at-bats or 50 innings), ranked by score: level reached × how well he played × how young he is for that level, with players 25 and older and relievers marked down because they have less room to grow. Click a name for the full scouting report and stats.</p>
+  <p class="note">Players 27 and under who are still prospects (no big-league games before ${season}, and not past MLB’s rookie limits of 130 at-bats or 50 innings), ranked first by the published Top 100 lists (MLB Pipeline and ESPN, averaged; the ranks show under his name), then everyone else by score: level reached × how well he played × how young he is for that level, with players 25 and older and relievers marked down because they have less room to grow. Click a name for the full scouting report and stats.</p>
   ${mine.length?`<div class="scroll"><table class="d"><thead><tr>${['#','Player','Pos','Age','Level','Est. grade','Projects as','Strengths','Concerns',`${season} line`,'Score'].map((h,i)=>`<th data-i="${i}" scope="col"${[1,2,4,6,7,8,9].includes(i)?' class="l"':''}>${h}</th>`).join('')}</tr></thead><tbody>
   ${graded.map(({p,g},i)=>{const T=g.tools,str=T?T.filter(t=>t[1]>=60):[],wk=T?T.filter(t=>t[1]<=40):[];
-    return `<tr><td>${i+1}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button><br><span class="note">${esc(p.club)}</span></td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
+    return `<tr><td>${i+1}</td><td class="l"><button class="pl" data-pid="${p.id}">${esc(p.name)}</button><br><span class="note">${esc(p.club)}</span>${p.cr?`<br><span class="note up">${esc(prRankText(p))}</span>`:''}</td><td class="l">${esc(p.pos)}</td><td>${p.age}${TYP[p.lv]-p.age>=1.5?'<br><span class="note up">young</span>':''}</td><td class="l"><span hidden>${p.lv}</span>${esc(LVN[p.lv])}</td>
     <td><b style="color:${gradeColor(g.ovr)}">${g.ovr}</b></td><td class="l">${esc(g.role.replace(/^an? /,''))}</td>
     <td class="l wrapc">${!T?'<span class="note">too few games to grade tools</span>':str.length?str.map(toolChip).join(''):'<span class="note">no standout tool yet</span>'}</td><td class="l wrapc">${!T?'':wk.length?wk.map(toolChip).join(''):'<span class="note">none glaring</span>'}</td>
     <td class="l"><span class="note">${esc(prospectLine(p))}</span></td><td>${fmt(p.rs,1)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">No prospects with stats this season.</div>'}
-  <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player’s score ranks among every prospect in baseball: about the top 15 get 70, the top 110 get 60 or better, and the top 260 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
+  <p class="note"><b>The 20-80 scale</b> is how scouts grade players: 50 is an average big leaguer, 60 is above average (“plus”), 70 is well above (“plus-plus”), 40 is below average and 80 is the best in baseball. A tool at 60 or more is listed as a strength; 40 or less is a concern. Each tool comes from stats: contact from batting average and strikeouts, power from extra-base hits, discipline from walks, speed from steals; for pitchers, strikeouts, walks, home runs allowed and runs allowed. The overall grade adds a bonus for being young for the level, or a discount for being old. Players with fewer than 60 trips to the plate (or batters faced) don’t get tool grades. <b>Est. grade</b> is the overall future grade, set by where the player ranks among every prospect in baseball (Top 100 lists first, then score), on FanGraphs’ scale: only the top 5 get 70, the top 20 get 65 or better, the top 60 get 60 or better and the top 130 get 55 or better. “Projects as” is the big-league role that grade usually means.</p>`;
 }
 /* ---------- Top 100 prospects across baseball, and the top 100 born outside the U.S., Canada and Puerto Rico ----------
    Same pool, scores and estimated grades as the Farm system tab (milbPool / farmGrade). MLB Pipeline's real lists aren't in the free feed, so they're linked. */
@@ -1781,9 +1800,18 @@ const acRow=(name,sub)=>`<b>${esc(name)}</b> <span class="note">${esc(sub)}</spa
      more per win for stars, because a 6-win player in one roster spot is worth more than three 2-win players in three.
      Per win: under 1 WAR $7.4M, 1-2 $8.6M, 2-3 $10.5M, 3-4 $11.1M, 4+ $13.2M (2025-26 market), growing 5% a year.
      Aging uses the same study's assumption: about 0.4 WAR lost a year from age 27 (a little gained before 26).
-   - Prospects: from where he ranks among every prospect in baseball (the Farm system tab's ranking), on a scale like
-     published prospect-value studies (scaled up 30% for today's higher price of a win): a top-15 prospect is worth
-     roughly $100-145M, a top-100 about $45-65M, a 50 grade $13M.
+   - Prospects (tbProVal): surplus value of his six cheap seasons of team control, from where he ranks among every
+     prospect in baseball. The ranking starts from the published Top 100 lists (prospects.js: MLB Pipeline and ESPN,
+     averaged), then everyone else by the Farm system tab's stats score. The dollar scale follows FanGraphs' July 2026
+     prospect-value study (Ben Clemens: 70 FV $195M, 65 FV $95M, 60 FV $82M, 55 FV $55M, 50 FV $45M, 45 FV $14.5M):
+     the consensus No. 1 prospect is worth about $200M, about what two or three seasons of an All-Star cost, the top 10
+     $120M+, No. 50 about $62M, No. 100 about $45M. It falls steeply because almost all of a prospect's value is the
+     chance he becomes a star on a near-minimum salary. Then:
+       pitchers count less below the top 15 (more injury risk and bust risk: x0.86 to 0.72, from the same study),
+       relievers x0.6, first basemen and DHs x0.9 (the bat has to carry him);
+       ETA: a year away x1.08, two years x1, then about 6% less for each extra year he still has to wait;
+       control: a prospect who already has big-league service time has fewer cheap years left, so his value shrinks
+       in proportion (never below 40%).
    - Each club weighs value by its situation: contenders pay more for this season's wins, likely sellers want years
      of control and prospects. The change in a club's luxury tax bill counts against it.
    - Verdict: a club says yes when what it gets is worth at least what it gives; "close" within 12% (or $4M). */
@@ -1794,8 +1822,18 @@ const tbSave=()=>store.set('tbdeal',JSON.stringify(TB));
 /* what a season of w WAR is worth in $M at 2025-26 free-agent prices: the price per win rises with the player's level */
 const TB_WP=[[0,0],[1,7.4],[2,17.2],[3,31.5],[4,44.4],[5,66]];
 const tbWinPrice=w=>{if(w<=0)return w*7.4;for(let k=1;k<TB_WP.length;k++){const[a,va]=TB_WP[k-1],[b,vb]=TB_WP[k];if(w<=b)return va+(vb-va)*(w-a)/(b-a)}return w*13.2};
-const TB_DPW=14,TB_PV=[[0,110],[15,75],[45,50],[110,32],[260,18],[520,8],[900,3.5],[1500,1.5],[4000,.4]];
-const tbProVal=i=>{for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(i<=b)return 1.3*(va+(vb-va)*(i-a)/(b-a))}return .4};
+/* prospect surplus value in $M by overall prospect rank (1 = best in baseball), anchored to FanGraphs' 2026 FV values */
+const TB_DPW=14,TB_PV=[[1,200],[3,175],[5,150],[10,120],[15,100],[25,85],[50,62],[75,52],[100,45],[150,37],[250,28],[400,18],[650,11],[1000,6],[1600,3],[2500,1.5],[4000,.5]];
+const tbPvCurve=r=>{if(r<=1)return TB_PV[0][1];for(let k=1;k<TB_PV.length;k++){const[a,va]=TB_PV[k-1],[b,vb]=TB_PV[k];if(r<=b)return va+(vb-va)*(r-a)/(b-a)}return .5};
+/* pr: a milbPool prospect; left: cheap seasons of control he has left (6 for anyone who hasn't reached the majors) */
+function tbProVal(pr,left=6){
+  const r=pr.er||4000,s=pr.st||{};let v=tbPvCurve(r);
+  const rel=pr.isP&&(s.gamesPlayed||0)>=8&&(s.gamesStarted||0)<(s.gamesPlayed||0)/2;
+  if(pr.isP)v*=rel?.6:r<=15?1:r<=50?.86:r<=100?.8:.72;
+  else if(/^(1B|DH)$/.test(pr.pos))v*=.9;
+  const yrs=Math.max(0,etaOf(pr)-PY());v*=yrs<=0?1.08:yrs===1?1:.94**(yrs-1);
+  if(left<6)v*=clamp(left/6,.4,1);
+  return v}
 const tbAge=(w,a)=>a<26?w+.2:a>=27&&w>0?Math.max(0,w-.4):w;
 const TB_STAR=12,TB_SALW=.5;
 /* projected WAR for next season from three seasons of paces. h, pi: this season's hitting and pitching rows; past: [last season, the one before] */
@@ -1830,7 +1868,7 @@ async function tbCtx(msg){
   const [pool,SM]=await Promise.all([milbPool().catch(()=>[]),standingsMap().catch(()=>({}))]);
   payTotals(PD);
   const hR={},pR={};L.H.forEach(r=>hR[r.id]=r);L.Pi.forEach(r=>pR[r.id]=r);
-  const rank={};pool.forEach((p,i)=>rank[p.id]=i);const poolBy={};pool.forEach(p=>poolBy[p.id]=p);
+  const poolBy={};pool.forEach(p=>poolBy[p.id]=p);
   const A={},byTeam={};Object.keys(teams).forEach(id=>byTeam[id]={mlb:[],pro:[]});
   for(const [tid,t] of Object.entries(PD.teams))for(const p of t.players){
     const r=p.isP?pR[p.id]:hR[p.id]||pR[p.id],m=tbMlbVal(p,r,{h:p.isP?null:hR[p.id],pi:pR[p.id],h1:PD.h1,h2:PD.h2}),P=L.P[p.id]||{};
@@ -1838,10 +1876,10 @@ async function tbCtx(msg){
       sal:p.sal||0,tax:p.ov??p.tax??p.sal??0,war:r?m.t:null,cw:r?.WAR||0,b:r?bucketOf(r):null,y0:m.y0,fut:m.fut,v:m.v,yrs:m.yrs,
       ctl:ctlText({id:p.id,debut:P.debut}),line:r?(r.kind==='p'?`${fmt(r.IP,1)} IP, ${fmt(r.ERA,2)} ERA, ${fmt(r.WAR??0,1)} WAR`:`${r.PA} PA, ${fmt(r['wRC+'],0)} wRC+, ${fmt(r.WAR??0,1)} WAR`):'no '+season+' MLB stats'};
     const pr=poolBy[p.id];
-    if(pr){const pv=tbProVal(rank[p.id]);a.fv=pr.fv;a.lv=pr.lv;if(pv>a.v){a.kind='pro';a.y0=0;a.fut=pv;a.v=pv;a.line=prospectLine(pr)}}
+    if(pr){const pv=tbProVal(pr,ctOf(p.id)?.fa?ctOf(p.id).fa-PY():6);a.fv=pr.fv;a.lv=pr.lv;a.cr=pr.cr;a.rk=prRankText(pr);if(pv>a.v){a.kind='pro';a.y0=0;a.fut=pv;a.v=pv;a.line=prospectLine(pr)}}
     a.boost=Math.max(a.v,0)/500;A[p.id]=a;byTeam[tid].mlb.push(a)}
-  pool.forEach((pr,i)=>{if(A[pr.id]||!byTeam[pr.org])return;const v=tbProVal(i);
-    const a={id:pr.id,name:pr.name,team:pr.org,pos:pr.pos,age:pr.age,kind:'pro',on40:false,isP:pr.isP,thr:pr.throws,bats:pr.bats,sal:0,tax:0,war:null,cw:0,b:null,y0:0,fut:v,v,fv:pr.fv,lv:pr.lv,line:prospectLine(pr),club:pr.club,boost:v/600};
+  pool.forEach(pr=>{if(A[pr.id]||!byTeam[pr.org])return;const v=tbProVal(pr);
+    const a={cr:pr.cr,rk:prRankText(pr),id:pr.id,name:pr.name,team:pr.org,pos:pr.pos,age:pr.age,kind:'pro',on40:false,isP:pr.isP,thr:pr.throws,bats:pr.bats,sal:0,tax:0,war:null,cw:0,b:null,y0:0,fut:v,v,fv:pr.fv,lv:pr.lv,line:prospectLine(pr),club:pr.club,boost:v/600};
     A[pr.id]=a;byTeam[pr.org].pro.push(a)});
   for(const id in byTeam){byTeam[id].mlb.sort((a,b)=>b.v-a.v);byTeam[id].pro.sort((a,b)=>b.v-a.v)}
   return TBX={season,L,PD,SM,A,byTeam,sums:posWAR(L)};
@@ -1931,7 +1969,7 @@ function tbAdd(id,from,to){
 }
 const tbSgn=v=>(v<0?'−':'+')+$m(Math.abs(v));
 const tbVal=v=>`<span class="${v>=0?'vpos':'vneg'}">${tbSgn(v)}</span>`;
-const tbLvl=a=>a.kind==='pro'?`FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} proj. WAR`;
+const tbLvl=a=>a.kind==='pro'?`${a.cr?'Top 100 #'+a.cr+' · ':''}FV ${a.fv}${a.lv?' · '+LVN[a.lv]:''}`:a.war==null?'—':`${fmt(a.war,1)} proj. WAR`;
 let TBUI={tab:{},q:{},dest:{},pend:[]};
 async function tradeBuilder(box){
   box.innerHTML='<div class="empty"><span class="spin"></span>Loading every club’s 40-man roster and farm system for the trade builder…</div>';
@@ -2003,7 +2041,7 @@ async function tradeBuilder(box){
       ${act?`<div class="tb-rxs">${Object.values(E).map(rx).join('')}</div>`:''}
       ${S.length?`<h4 class="tb-sh">To get it done</h4><div class="tb-sug">${S.map((s,i)=>s.remove?`<div class="card"><span>Take back <b>${esc(X.A[s.remove].name)}</b> <span class="note">(${tbVal(X.A[s.remove].v)}) · ${esc(s.why)}</span></span><button type="button" data-tbx="${s.remove}">Take back</button></div>`
         :`<div class="card"><span>${s.to===teamId?'Ask the '+esc(nm(s.from))+' for':'Add'} ${s.ids.map(id=>`<b>${esc(X.A[id].name)}</b> <span class="note">(${esc(X.A[id].pos)}, ${esc(tbLvl(X.A[id]))})</span>`).join(' + ')}${s.to===teamId?'':' from the '+esc(nm(s.from))} <span class="note">· worth ${$m(s.w)} to the ${esc(nm(s.to))} · ${esc(s.why)}</span></span><button type="button" class="go" data-tbsug="${i}">Add</button></div>`).join('')}</div>`:''}
-      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star), plus a star premium for every projected win above 3 a season (that talent can’t be bought most winters), minus half his salary (the money itself shows up as each club’s luxury tax change), for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Projected WAR is a three-season pace that gives stars credit for their best full season, so one injured or down year doesn’t sink them. Only big contracts for players who are no longer stars end up near zero. Prospects are valued from where they rank among every prospect in baseball (the Farm system tab’s estimate). Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
+      ${act?`<p class="note tb-how"><b>How the numbers work.</b> Value is what a player’s projected wins are worth on the free-agent market (about $7M a win for a part-timer up to $${TB_DPW}M+ for a star), plus a star premium for every projected win above 3 a season (that talent can’t be bought most winters), minus half his salary (the money itself shows up as each club’s luxury tax change), for every year of control left on his real contract (Spotrac${ctAsOf()?', as of '+esc(ctAsOf()):''}), with aging and later years discounted. Projected WAR is a three-season pace that gives stars credit for their best full season, so one injured or down year doesn’t sink them. Only big contracts for players who are no longer stars end up near zero. Prospects are valued like front offices value them: the surplus of six cheap seasons of a player who might become a star, from where he ranks among every prospect in baseball. That ranking starts with the published Top 100 lists (MLB Pipeline and ESPN, averaged${window.GM_PROSPECTS?.asOf?', as of '+esc(new Date(GM_PROSPECTS.asOf+'T12:00').toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})):''}), then everyone else by the Farm system tab’s stats score. The scale follows FanGraphs’ 2026 prospect-value study: the No. 1 prospect is worth about $200M, as much as two or three seasons of an All-Star, the top 10 over $120M, No. 50 about $62M and No. 100 about $45M. Pitchers and relievers count less (more injury and bust risk), and so do prospects still years away or who have already used up some of their cheap years. Contenders pay more for wins this season; likely sellers want control and prospects. A club says yes when it gets at least as much as it gives, counting any change in its luxury tax bill. These are estimates to start a conversation, not a final answer. <span class="note">${esc(TB.picks.length)} player${TB.picks.length>1?'s':''} moving.</span> <a href="#payroll">Open the Payroll tab</a> for full multi-year payroll.</p>`:''}</li></ol>`;
     /* events */
     acAttach($('#tbq'),q=>nameFind(Object.values(X.A),q,10).map(a=>({a,html:acRow(a.name,`${a.pos} · ${abbr(a.team)} · ${a.kind==='pro'?'FV '+a.fv+(a.lv?' '+LVN[a.lv]:''):tbLvl(a)} · ${tbSgn(a.v)}`)})),it=>{tbAdd(it.a.id,it.a.team);draw()});
     const addClub=id=>{if(id&&!TB.teams.includes(id)&&TB.teams.length<4){TB.teams.push(id);const pend=TBUI.pend||[];TBUI.pend=[];pend.forEach(pid=>tbAdd(pid,teamId,id));tbSave()}draw()};
