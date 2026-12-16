@@ -395,7 +395,6 @@ table.pen th.pch{text-align:center;font-size:12px;line-height:1.2}tr.rot-off td{
     <h1>GM <span>Desk</span></h1>
     <div class="ctl">
       <label class="s">Club <select id="team" aria-label="Club"></select></label>
-      <label class="s">Season <select id="season" aria-label="Season"></select></label>
     </div>
   </div>
   <!-- Navigation. To add a tab: add one <a href="#key">Name<span>short description</span></a> line inside the group it belongs to
@@ -458,7 +457,7 @@ const today=new Date(), curSeason=today.getMonth()<3?today.getFullYear()-1:today
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const DIV={201:'AL East',202:'AL Central',200:'AL West',204:'NL East',205:'NL Central',203:'NL West'};
 const LEVEL={11:'Triple-A',12:'Double-A',13:'High-A',14:'Single-A',16:'Rookie'};
-let teams={}, season=+(store.get('season')||curSeason), teamId=+(store.get('team')||147), scoreDate=null, liveTimer=null, farmLevel=null;
+let teams={}, season=curSeason /* always the current season (Ari, 2026-12-16): no season picker */, teamId=+(store.get('team')||147), scoreDate=null, liveTimer=null, farmLevel=null;
 /* ---------- team colours ----------
    Each club's colours (hex only, no logos): [band, highlight, accent].
    band = the masthead, game tiles and dialog headers; highlight = "Desk" in the title and live text on that band;
@@ -5162,11 +5161,6 @@ async function tsHist(base,tid){const ys=[];for(let y=base-6;y<=base;y++)ys.push
 const tsTone=(rank,n=30)=>!rank?'':rank<=5?'g':rank<=10?'g2':rank>n-5?'b':rank>n-10?'b2':'';
 const tsPct2=me=>me?+me.winningPercentage:NaN;
 const tsRecTone=me=>{const p=tsPct2(me);return isNaN(p)?'':p>=.58?'g':p>=.53?'g2':p<=.42?'b':p<=.47?'b2':''};
-/* a sentence about one season */
-function tsYearLine(h){if(!h||h.none)return '';const me=h.me,ar=TS_AREAS.filter(a=>h.rk[a.k]).map(a=>({a,...h.rk[a.k]}));
-  const best=ar.filter(x=>x.rank<=8).sort((x,z)=>x.rank-z.rank).slice(0,3),worst=ar.filter(x=>x.rank>x.n-8).sort((x,z)=>z.rank-x.rank).slice(0,3);
-  const parts=[me?`${me.wins}-${me.losses}, ${ordinal(+me.divisionRank)} in the ${DIV[me.divId]||'division'}`:'',h.P?h.P.t:''].filter(Boolean).join('. ');
-  return {head:parts,best,worst}}
 let TSY=null;
 let TSRUN=0;
 async function viewSummary(){
@@ -5254,9 +5248,7 @@ function tsDraw(st){
     return `<tr><td class="l">${esc(o.a.label)}</td>${RV?c(o.ro,'ro'):'<td><span class="note">…</span></td>'}${c(o.res,'res')}</tr>`};
   const groups=[...new Set(TS_AREAS.map(a=>a.g))];
   const pending=!past&&!D&&!st.err.tags;
-  const yrs=[];for(let i=0;i<=5;i++)yrs.push(base-i);
   main.innerHTML=`<div class="head"><div><h2>${esc(tm?.name||'')} team summary${past?` · ${y}`:''}</h2><div class="note">${past?`How the ${y} club did and what it did well or badly, each ranked against all 30 clubs that season`:'Where the club stands and what it does well or badly, each ranked against all 30 clubs'}</div></div></div>
-  <div class="ts-yrs" role="group" aria-label="Pick a season to look back on"><span class="note">Look back:</span>${yrs.map(Y=>`<button class="ts-yr${Y===y?' on':''}" data-tsy="${Y}" aria-pressed="${Y===y}">${Y}${Y===base?(base===curSeason&&!off?' (now)':' (latest)'):''}</button>`).join('')}<button type="button" class="pl note" data-tsopen="ts-more-trend" style="margin-left:6px">Five-season trend ↓</button></div>
   ${past?`<p class="estnote" style="margin-top:0">Looking back at <b>${y}</b>. Strengths and weaknesses are what the ${y} club actually did as a team, ranked against that season’s 30 clubs. Needs and the roster-now view only apply to today’s roster, so they’re on <button class="pl" data-tsy="${base}">${base}</button>.${y===2020?' 2020 was a 60-game season, so counting stats (home runs, steals) are much lower than other years.':''}</p>`:''}
   <div class="kpis">${tiles}</div>
   ${bl.length?`<p class="ts-bl ts-bl-${tsRecTone(me)||'m'}"><b>Bottom line:</b> ${esc(bl.join('; '))}.</p>`:''}
@@ -5301,19 +5293,14 @@ function tsTrend(st){const {H,base}=st,y=st.season;
   const li=x=>`<li><b>${esc(x.a.label)}</b> <span class="note">${ordinal(x.from)} in ${first} → ${ordinal(x.to)} in ${last}</span> ${tsMove(x.d)}</li>`;
   const wf=H[first].me,wl=H[last].me;
   const story=wf&&wl?`From ${first} to ${last} the club went from ${wf.wins}-${wf.losses} to ${wl.wins}-${wl.losses}${ys.filter(Y=>H[Y].P?.n).length?`, reaching the playoffs in ${ys.filter(Y=>H[Y].P?.n).length} of ${ys.length} seasons${ys.some(Y=>H[Y].P?.champ)?` and winning the World Series in ${ys.filter(Y=>H[Y].P?.champ).join(' and ')}`:''}`:', without a playoff trip'}.`:'';
-  const yl=ys.slice().reverse().map(Y=>{const L=tsYearLine(H[Y]);if(!L)return '';
-    return `<li class="${Y===y?'on':''}"><div class="ts-yh"><button class="pl" data-tsy="${Y}"><b>${Y}</b></button> <span class="ts-dot t-${tsRecTone(H[Y].me)||'m'}"></span> ${esc(L.head)}</div>
-      <div class="ts-yb">${L.best.length?`<span class="ts-up">Strong:</span> ${L.best.map(x=>`<span class="ts-chip t-${tsTone(x.rank,x.n)}">${esc(x.a.label)}<b>${ordinal(x.rank)}</b></span>`).join('')}`:''}
-      ${L.worst.length?`<span class="ts-dn">Weak:</span> ${L.worst.map(x=>`<span class="ts-chip t-${tsTone(x.rank,x.n)}">${esc(x.a.label)}<b>${ordinal(x.rank)}</b></span>`).join('')}`:''}</div></li>`}).join('');
   return `<h3 id="ts-trend">Five-season trend, ${first}–${last}</h3>
   ${story?`<p class="ts-bl">${esc(story)}</p>`:''}
   <div class="ts-grid">
     <section class="card ts-s"><h3>Getting better</h3>${up.length?`<ul class="ts-list">${up.map(li).join('')}</ul>`:'<p class="note">No area climbed 5 or more places.</p>'}</section>
     <section class="card ts-w"><h3>Getting worse</h3>${dn.length?`<ul class="ts-list">${dn.map(li).join('')}</ul>`:'<p class="note">No area fell 5 or more places.</p>'}</section>
   </div>
-  <h3 style="margin-top:16px">Season by season</h3><ul class="ts-years">${yl}</ul>
-  <h3 style="margin-top:16px">Ranks by season</h3><p class="note">What each club actually did as a team, ranked against the 30 clubs that season (green = top 10, red = bottom 10). The last column is places gained or lost from ${first} to ${last}. Click a year to see that season’s full summary.</p>
-  <div class="scroll"><table class="d ts-rc ts-tr"><thead><tr><th class="l">Area</th>${ys.map(Y=>`<th${on(Y)}><button class="pl" data-tsy="${Y}">${Y}</button></th>`).join('')}<th>${first}→${last}</th></tr></thead><tbody>
+  <h3 style="margin-top:16px">Ranks by season</h3><p class="note">What each club actually did as a team, ranked against the 30 clubs that season (green = top 10, red = bottom 10). The last column is places gained or lost from ${first} to ${last}.</p>
+  <div class="scroll"><table class="d ts-rc ts-tr"><thead><tr><th class="l">Area</th>${ys.map(Y=>`<th${on(Y)}>${Y}</th>`).join('')}<th>${first}→${last}</th></tr></thead><tbody>
   ${recRow}${finRow}${poRow}${rankRow('Run differential',h=>h.rdRank?{rank:h.rdRank,n:30}:null)}${areaRows}</tbody></table></div>`}
 
 /* ---------- pitchers: workload, bullpen availability, rotation schedule and start log ----------
@@ -5728,9 +5715,7 @@ initNav();
     const list=t.teams.slice().sort((a,b)=>a.name.localeCompare(b.name));
     $('#team').innerHTML=list.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
     if(!teams[teamId])teamId=list[0].id;$('#team').value=teamId;applyTeamTheme(teamId);
-    $('#season').innerHTML=Array.from({length:12},(_,i)=>curSeason-i).map(y=>`<option>${y}</option>`).join('');$('#season').value=season;
     $('#team').onchange=e=>{setTeam(+e.target.value);route()};
-    $('#season').onchange=e=>{season=+e.target.value;store.set('season',season);route()};
     addEventListener('hashchange',route);route();
   }catch(e){fail(e)}
 })();
